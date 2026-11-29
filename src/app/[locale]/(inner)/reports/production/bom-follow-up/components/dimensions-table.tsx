@@ -1,6 +1,7 @@
 "use client";
 
-import { Badge, Table } from "@mantine/core";
+import { useMemo } from "react";
+import { Badge, Select, Table } from "@mantine/core";
 import { ClipboardList } from "lucide-react";
 import ProtectedLink from "@/components/ui/protected-link";
 import CopyButton from "@/components/ui/copy-button";
@@ -13,9 +14,27 @@ import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionBomFollowUpDimension } from "@/types/reports";
 import ReportCard from "../../components/report-card";
+import {
+  BOM_FOLLOW_UP_SORT_OPTIONS,
+  parseBomFollowUpSort,
+  type BomFollowUpSort,
+} from "./sort";
 
-export default function DimensionsTable({ rows }: { rows: ProductionBomFollowUpDimension[] }) {
+export default function DimensionsTable({
+  rows,
+  sortBy,
+  onSortChange,
+}: {
+  rows: ProductionBomFollowUpDimension[];
+  sortBy: BomFollowUpSort;
+  onSortChange: (sort: BomFollowUpSort) => void;
+}) {
   const { locale, translate, translation } = useI18n();
+
+  const sortOptions = useMemo(
+    () => BOM_FOLLOW_UP_SORT_OPTIONS.map((option) => ({ value: option.value, label: option.getLabel(translate) })),
+    [translate],
+  );
 
   return (
     <ReportCard
@@ -26,6 +45,17 @@ export default function DimensionsTable({ rows }: { rows: ProductionBomFollowUpD
       )}
       icon={ClipboardList}
       accent="teal"
+      headerAction={
+        <Select
+          value={sortBy}
+          onChange={(value) => onSortChange(parseBomFollowUpSort(value))}
+          data={sortOptions}
+          label={translate("Sort by", "الترتيب حسب")}
+          allowDeselect={false}
+          radius="md"
+          className="w-full sm:w-72"
+        />
+      }
     >
       {rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-500">{translate("No data available", "لا توجد بيانات")}</p>

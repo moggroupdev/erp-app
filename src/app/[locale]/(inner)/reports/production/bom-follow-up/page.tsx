@@ -32,6 +32,13 @@ import OverviewStats from "./components/overview-stats";
 import CategoryBreakdown from "./components/category-breakdown";
 import DimensionsTable from "./components/dimensions-table";
 import BomFollowUpEmpty from "./components/bom-follow-up-empty";
+import {
+  DEFAULT_BOM_FOLLOW_UP_SORT,
+  getBomFollowUpSortLabel,
+  parseBomFollowUpSort,
+  sortBomFollowUpDimensions,
+  type BomFollowUpSort,
+} from "./components/sort";
 
 const PAGE_TITLE = {
   en: "Product BOM Follow-up",
@@ -59,6 +66,7 @@ export default function Page() {
   const keywordFromUrl = searchParams.get("keyword") ?? "";
   const isStandardOnly = searchParams.get("isStandard") === "true";
   const emptyOnly = searchParams.get("emptyOnly") === "true";
+  const sortBy = parseBomFollowUpSort(searchParams.get("sortBy"));
 
   const {
     value: keyword,
@@ -81,6 +89,7 @@ export default function Page() {
     keyword?: string | null;
     isStandard?: boolean | null;
     emptyOnly?: boolean | null;
+    sortBy?: BomFollowUpSort | null;
   }) {
     const params = new URLSearchParams(searchParams.toString());
 
@@ -108,6 +117,10 @@ export default function Page() {
     if ("emptyOnly" in patch) {
       if (patch.emptyOnly) params.set("emptyOnly", "true");
       else params.delete("emptyOnly");
+    }
+    if ("sortBy" in patch) {
+      if (patch.sortBy && patch.sortBy !== DEFAULT_BOM_FOLLOW_UP_SORT) params.set("sortBy", patch.sortBy);
+      else params.delete("sortBy");
     }
 
     params.delete("page");
@@ -153,6 +166,11 @@ export default function Page() {
   const printDate = new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "long" });
   const printTitle = `${translate("Report", "تقرير")} - ${reportTitle} - ${printDate}`;
 
+  const sortedDimensions = useMemo(
+    () => (data ? sortBomFollowUpDimensions(data.dimensions, sortBy, locale) : []),
+    [data, sortBy, locale],
+  );
+
   const appliedFilters = useMemo(() => {
     const items: { label: string; value: string }[] = [];
 
@@ -195,6 +213,11 @@ export default function Page() {
       });
     }
 
+    items.push({
+      label: translate("Sort by", "الترتيب حسب"),
+      value: getBomFollowUpSortLabel(sortBy, translate),
+    });
+
     return items;
   }, [
     bomStatus,
@@ -203,6 +226,7 @@ export default function Page() {
     keywordFromUrl,
     isStandardOnly,
     emptyOnly,
+    sortBy,
     categoryHelpers,
     locale,
     translate,
@@ -229,7 +253,7 @@ export default function Page() {
                   title={reportTitle}
                   overview={data.overview}
                   byCategory={data.byCategory}
-                  dimensions={data.dimensions}
+                  dimensions={sortedDimensions}
                   appliedFilters={appliedFilters}
                 />
               </PrintDocument>
@@ -345,7 +369,11 @@ export default function Page() {
           <div className="space-y-6">
             <OverviewStats overview={data.overview} />
             <CategoryBreakdown rows={data.byCategory} />
-            <DimensionsTable rows={data.dimensions} />
+            <DimensionsTable
+              rows={sortedDimensions}
+              sortBy={sortBy}
+              onSortChange={(next) => updateQuery({ sortBy: next })}
+            />
           </div>
         )
       ) : null}
