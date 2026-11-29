@@ -16,6 +16,7 @@ import type {
   PurchasingMaterialsRequisitionHistory,
   PurchasingMaterialsPriceOutliers,
   PurchasingMaterialsAveragePriceGaps,
+  ProductionBomFollowUpReport,
 } from "@/types/reports";
 
 const reportsApi = {
@@ -346,6 +347,44 @@ const reportsApi = {
       return await privateRequest<AccountingSupplierInvoicesReport>({
         url: "reports/accounting/supplier-invoices",
         params: { supplierId, from, to, groupBy },
+        signal,
+      });
+    },
+  },
+
+  production: {
+    async getBomFollowUp({
+      privateRequest,
+      bomStatus,
+      mainCategoryId,
+      keyword,
+      isStandard,
+      emptyOnly,
+      page,
+      limit,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      bomStatus?: string;
+      mainCategoryId?: string;
+      keyword?: string;
+      isStandard?: boolean;
+      emptyOnly?: boolean;
+      page?: number;
+      limit?: number;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<ProductionBomFollowUpReport>({
+        url: "reports/production/bom-follow-up",
+        params: {
+          bomStatus,
+          mainCategoryId,
+          keyword,
+          isStandard: isStandard === undefined ? undefined : String(isStandard),
+          emptyOnly: emptyOnly === undefined ? undefined : String(emptyOnly),
+          page,
+          limit,
+        },
         signal,
       });
     },

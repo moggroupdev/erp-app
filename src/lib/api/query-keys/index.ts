@@ -214,6 +214,18 @@ export const queryKeys = {
       supplierInvoices: (supplierId: string, filters?: { from?: string; to?: string; groupBy?: string }) =>
         [...queryKeys.reports.accounting.all, "supplier-invoices", supplierId, filters] as const,
     },
+    production: {
+      all: ["reports", "production"] as const,
+      bomFollowUp: (filters?: {
+        bomStatus?: string;
+        mainCategoryId?: string;
+        keyword?: string;
+        isStandard?: boolean;
+        emptyOnly?: boolean;
+        page?: number;
+        limit?: number;
+      }) => [...queryKeys.reports.production.all, "bom-follow-up", filters] as const,
+    },
   },
   dashboard: {
     all: ["dashboard"] as const,

@@ -70,6 +70,7 @@ export const PERMISSION_VALUES = [
   "download_material_purchasing_requisition_follow_up_report",
   "read_material_purchasing_requisition_history_report",
   "read_accounting_supplier_invoices_report",
+  "read_product_bom_follow_up_report",
   "add_product",
   "read_products",
   "update_product",
@@ -170,11 +171,15 @@ export const MATERIAL_PURCHASING_REPORT_PERMISSIONS = [
 /** Accounting report permissions — hub/sidebar visible if user has any. */
 export const ACCOUNTING_REPORT_PERMISSIONS = [PERMISSIONS.READ_ACCOUNTING_SUPPLIER_INVOICES_REPORT] as const;
 
+/** Production report permissions — hub/sidebar visible if user has any. */
+export const PRODUCTION_REPORT_PERMISSIONS = [PERMISSIONS.READ_PRODUCT_BOM_FOLLOW_UP_REPORT] as const;
+
 /** All report permissions — /reports index visible if user has any. */
 export const ALL_REPORT_PERMISSIONS = [
   ...MATERIAL_REPORT_PERMISSIONS,
   ...MATERIAL_PURCHASING_REPORT_PERMISSIONS,
   ...ACCOUNTING_REPORT_PERMISSIONS,
+  ...PRODUCTION_REPORT_PERMISSIONS,
 ] as const;
 
 // ================ Labels ================
@@ -958,6 +963,13 @@ export const PERMISSION_LABELS: LocalizedEntity<Permission> = {
       ar: "عرض تقرير فواتير الموردين للحسابات",
     },
   },
+  read_product_bom_follow_up_report: {
+    value: "read_product_bom_follow_up_report",
+    label: {
+      en: "Read Product BOM Follow-up Report",
+      ar: "عرض تقرير متابعة قوائم مواد المنتجات",
+    },
+  },
   read_audit_logs: {
     value: "read_audit_logs",
     label: {
@@ -1143,6 +1155,7 @@ export const PERMISSION_DOMAIN_GROUPS: PermissionDomainGroup[] = [
       "download_material_purchasing_requisition_follow_up_report",
       "read_material_purchasing_requisition_history_report",
       "read_accounting_supplier_invoices_report",
+      "read_product_bom_follow_up_report",
     ],
   },
   {
