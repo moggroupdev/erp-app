@@ -13,53 +13,71 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
       <KpiCard
         label={translate("Total dimensions", "إجمالي الأبعاد")}
         value={overview.totalDimensions}
-        hint={translate("Manufactured product dimensions in scope", "أبعاد المنتجات المصنّعة ضمن النطاق")}
+        hint={translate(
+          "All manufactured dimensions matching the current filters",
+          "كل أبعاد المنتجات المصنّعة المطابقة لعوامل التصفية الحالية",
+        )}
         icon={<Boxes size={20} />}
       />
       <KpiCard
         label={translate("Draft", "مسودة")}
         value={overview.draftCount}
-        hint={translate("BOMs still in draft", "قوائم مواد ما زالت مسودة")}
+        hint={translate(
+          "Dimensions whose BOM has not entered review yet",
+          "أبعاد لم تدخل قائمة موادها مرحلة المراجعة بعد",
+        )}
         icon={<FileEdit size={20} />}
       />
       <KpiCard
         label={translate("In Review", "قيد المراجعة")}
         value={overview.inReviewCount}
-        hint={translate("BOMs awaiting review", "قوائم مواد بانتظار المراجعة")}
+        hint={translate(
+          "Dimensions currently under BOM review",
+          "أبعاد قائمة موادها قيد المراجعة حالياً",
+        )}
         icon={<FileEdit size={20} />}
         valueClassName="text-ochre-700"
       />
       <KpiCard
         label={translate("Ready", "جاهز")}
         value={overview.readyCount}
-        hint={translate("BOMs marked ready", "قوائم مواد معلّمة كجاهزة")}
+        hint={translate(
+          "Dimensions with a BOM approved as ready for use",
+          "أبعاد قائمة موادها معتمدة وجاهزة للاستخدام",
+        )}
         icon={<CheckCircle2 size={20} />}
         valueClassName="text-teal-700"
       />
       <KpiCard
         label={translate("Ready percent", "نسبة الجاهز")}
         value={`${overview.readyPercent}%`}
-        hint={translate("Share of dimensions marked ready", "نسبة الأبعاد المعلّمة كجاهزة")}
+        hint={translate(
+          "Share of filtered dimensions marked ready",
+          "نسبة الأبعاد المعلّمة كجاهزة ضمن نتائج التصفية",
+        )}
         icon={<Percent size={20} />}
         valueClassName={reportTheme.kpi.value}
       />
       <KpiCard
         label={translate("Empty BOMs", "قوائم فارغة")}
         value={overview.emptyBomCount}
-        hint={translate("Dimensions with no active BOM lines", "أبعاد بلا بنود قائمة مواد فعّالة")}
+        hint={translate(
+          "Dimensions with no active BOM lines yet",
+          "أبعاد بلا أي بنود فعّالة في قائمة المواد",
+        )}
         icon={<ListX size={20} />}
         valueClassName={overview.emptyBomCount > 0 ? "text-ochre-700" : reportTheme.kpi.neutral}
       />
       <KpiCard
-        label={translate("Standard", "قياسي")}
+        label={translate("Standard", "نمطي")}
         value={overview.standardCount}
-        hint={translate("Standard dimensions", "أبعاد قياسية")}
+        hint={translate("Standard (catalog) dimensions", "أبعاد نمطية (من الكتالوج)")}
         icon={<Ruler size={20} />}
       />
       <KpiCard
-        label={translate("Non-standard", "غير قياسي")}
+        label={translate("Non-standard", "غير نمطي")}
         value={overview.nonStandardCount}
-        hint={translate("Custom dimensions", "أبعاد غير قياسية")}
+        hint={translate("Custom (non-catalog) dimensions", "أبعاد غير نمطية (مخصّصة)")}
         icon={<Ruler size={20} />}
       />
     </div>

@@ -357,21 +357,19 @@ const reportsApi = {
       privateRequest,
       bomStatus,
       mainCategoryId,
+      subCategoryId,
       keyword,
       isStandard,
       emptyOnly,
-      page,
-      limit,
       signal,
     }: {
       privateRequest: PrivateRequest;
       bomStatus?: string;
       mainCategoryId?: string;
+      subCategoryId?: string;
       keyword?: string;
       isStandard?: boolean;
       emptyOnly?: boolean;
-      page?: number;
-      limit?: number;
       signal?: AbortSignal;
     }) {
       return await privateRequest<ProductionBomFollowUpReport>({
@@ -379,11 +377,10 @@ const reportsApi = {
         params: {
           bomStatus,
           mainCategoryId,
+          subCategoryId,
           keyword,
           isStandard: isStandard === undefined ? undefined : String(isStandard),
           emptyOnly: emptyOnly === undefined ? undefined : String(emptyOnly),
-          page,
-          limit,
         },
         signal,
       });

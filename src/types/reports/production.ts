@@ -1,5 +1,4 @@
 import type { ProductBomStatus } from "@/lib/constants/enums/product-bom-status";
-import type { PaginatedData } from "@/types/global";
 
 export type ProductionBomFollowUpOverview = {
   totalDimensions: number;
@@ -18,7 +17,8 @@ export type ProductionBomFollowUpByCategory = {
   draftCount: number;
   inReviewCount: number;
   readyCount: number;
-  totalCount: number;
+  productCount: number;
+  dimensionCount: number;
 };
 
 export type ProductionBomFollowUpDimension = {
@@ -36,12 +36,11 @@ export type ProductionBomFollowUpDimension = {
   isStandard: boolean;
   bomStatus: ProductBomStatus;
   activeLineCount: number;
-  discontinuedLineCount: number;
   coveredDepartmentCount: number;
 };
 
 export type ProductionBomFollowUpReport = {
   overview: ProductionBomFollowUpOverview;
   byCategory: ProductionBomFollowUpByCategory[];
-  dimensions: PaginatedData<ProductionBomFollowUpDimension>;
+  dimensions: ProductionBomFollowUpDimension[];
 };

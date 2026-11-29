@@ -13,8 +13,8 @@ export default function CategoryBreakdown({ rows }: { rows: ProductionBomFollowU
     <ReportCard
       title={translate("Status by main category", "الحالة حسب الفئة الرئيسية")}
       description={translate(
-        "Draft, in review, and ready counts for each product main category in the filtered set.",
-        "أعداد المسودة وقيد المراجعة والجاهز لكل فئة رئيسية للمنتجات ضمن نتائج التصفية.",
+        "BOM readiness by product family, with product and dimension counts for planning follow-up.",
+        "جاهزية قوائم المواد حسب عائلة المنتج، مع عدد المنتجات والأبعاد لمتابعة التخطيط.",
       )}
       icon={FolderTree}
       accent="sky"
@@ -30,7 +30,8 @@ export default function CategoryBreakdown({ rows }: { rows: ProductionBomFollowU
                 <Table.Th className="text-gray-600">{translate("Draft", "مسودة")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("In Review", "قيد المراجعة")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Ready", "جاهز")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Total", "الإجمالي")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Products", "المنتجات")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Dimensions", "الأبعاد")}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -40,7 +41,8 @@ export default function CategoryBreakdown({ rows }: { rows: ProductionBomFollowU
                   <Table.Td className="tabular-nums">{row.draftCount}</Table.Td>
                   <Table.Td className="tabular-nums text-ochre-700">{row.inReviewCount}</Table.Td>
                   <Table.Td className="tabular-nums text-teal-700">{row.readyCount}</Table.Td>
-                  <Table.Td className="tabular-nums font-medium text-gray-800">{row.totalCount}</Table.Td>
+                  <Table.Td className="tabular-nums font-medium text-gray-800">{row.productCount}</Table.Td>
+                  <Table.Td className="tabular-nums font-medium text-gray-800">{row.dimensionCount}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

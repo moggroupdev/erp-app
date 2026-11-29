@@ -2,27 +2,31 @@
 
 import { useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Checkbox, TextInput } from "@mantine/core";
 import { ClipboardList, Search, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
 import useDebouncedState from "@/hooks/use-debounced-state";
+import useProductCategories from "@/hooks/reference/use-product-categories";
 import reportsApi from "@/lib/api/reports";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import {
+  getProductBomStatusLabel,
   isValidProductBomStatus,
   type ProductBomStatus,
 } from "@/lib/constants/enums/product-bom-status";
 import ErrorSection from "@/components/ui/sections/error";
 import RefetchButton from "@/components/ui/refetch-button";
 import ReportPageHeader from "@/components/ui/report-page-header";
-import PaginationHandler from "@/components/ui/pagination-handler";
+import PrintDocument from "@/components/ui/print-document";
 import SelectProductBomStatus from "@/components/global/selections/enum-based/select-product-bom-status";
 import SelectProductMain from "@/components/global/selections/reference-based/select-product-main";
+import SelectProductSub from "@/components/global/selections/reference-based/select-product-sub";
+import ProductionBomFollowUpPrintDocument from "@/components/documents/production/production-bom-follow-up-print-document";
 import ReportSkeleton from "../components/report-skeleton";
 import OverviewStats from "./components/overview-stats";
 import CategoryBreakdown from "./components/category-breakdown";
@@ -35,27 +39,26 @@ const PAGE_TITLE = {
 };
 
 const PAGE_SUBTITLE = {
-  en: "Track BOM readiness across manufactured product dimensions, with status stats and a filterable list.",
-  ar: "متابعة جاهزية قوائم المواد عبر أبعاد المنتجات المصنّعة، مع إحصائيات الحالة وقائمة قابلة للتصفية.",
+  en: "Monitor BOM readiness across manufactured product dimensions so planning and production can act on draft, in-review, and ready work.",
+  ar: "متابعة جاهزية قوائم المواد عبر أبعاد المنتجات المصنّعة، لتمكين التخطيط والإنتاج من متابعة المسودات وما قيد المراجعة وما أصبح جاهزاً.",
 };
-
-const PAGE_SIZE = 25;
 
 export default function Page() {
   const { locale, translate } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const privateRequest = usePrivateRequest();
+  const { helpers: categoryHelpers } = useProductCategories();
 
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
   const rawStatus = searchParams.get("bomStatus");
   const bomStatus = rawStatus && isValidProductBomStatus(rawStatus) ? rawStatus : null;
   const mainCategoryId = searchParams.get("mainCategoryId");
+  const subCategoryId = searchParams.get("subCategoryId");
   const keywordFromUrl = searchParams.get("keyword") ?? "";
   const isStandardOnly = searchParams.get("isStandard") === "true";
   const emptyOnly = searchParams.get("emptyOnly") === "true";
-  const page = Math.max(1, Number(searchParams.get("page")) || 1);
 
   const {
     value: keyword,
@@ -68,17 +71,16 @@ export default function Page() {
     if (keywordFromUrl !== keyword) {
       setImmediateKeyword(keywordFromUrl);
     }
-    // Sync URL → local input when browser navigation changes the keyword.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keywordFromUrl]);
 
   function updateQuery(patch: {
     bomStatus?: ProductBomStatus | null;
     mainCategoryId?: string | null;
+    subCategoryId?: string | null;
     keyword?: string | null;
     isStandard?: boolean | null;
     emptyOnly?: boolean | null;
-    page?: number | null;
   }) {
     const params = new URLSearchParams(searchParams.toString());
 
@@ -89,6 +91,11 @@ export default function Page() {
     if ("mainCategoryId" in patch) {
       if (patch.mainCategoryId) params.set("mainCategoryId", patch.mainCategoryId);
       else params.delete("mainCategoryId");
+      if (!("subCategoryId" in patch)) params.delete("subCategoryId");
+    }
+    if ("subCategoryId" in patch) {
+      if (patch.subCategoryId) params.set("subCategoryId", patch.subCategoryId);
+      else params.delete("subCategoryId");
     }
     if ("keyword" in patch) {
       if (patch.keyword?.trim()) params.set("keyword", patch.keyword.trim());
@@ -102,18 +109,9 @@ export default function Page() {
       if (patch.emptyOnly) params.set("emptyOnly", "true");
       else params.delete("emptyOnly");
     }
-    if ("page" in patch) {
-      if (patch.page && patch.page > 1) params.set("page", String(patch.page));
-      else params.delete("page");
-    } else if (
-      "bomStatus" in patch ||
-      "mainCategoryId" in patch ||
-      "keyword" in patch ||
-      "isStandard" in patch ||
-      "emptyOnly" in patch
-    ) {
-      params.delete("page");
-    }
+
+    params.delete("page");
+    params.delete("limit");
 
     const query = params.toString();
     router.replace(query ? `?${query}` : "?", { scroll: false });
@@ -131,13 +129,12 @@ export default function Page() {
     () => ({
       bomStatus: bomStatus || undefined,
       mainCategoryId: mainCategoryId || undefined,
+      subCategoryId: subCategoryId || undefined,
       keyword: keywordFromUrl.trim() || undefined,
       isStandard: isStandardOnly ? true : undefined,
       emptyOnly: emptyOnly ? true : undefined,
-      page,
-      limit: PAGE_SIZE,
     }),
-    [bomStatus, mainCategoryId, keywordFromUrl, isStandardOnly, emptyOnly, page],
+    [bomStatus, mainCategoryId, subCategoryId, keywordFromUrl, isStandardOnly, emptyOnly],
   );
 
   const { data, isFetching, error, refetch } = useQuery({
@@ -149,11 +146,67 @@ export default function Page() {
         signal,
       }),
     staleTime: staleTimes.reports.productionBomFollowUp,
-    placeholderData: keepPreviousData,
   });
 
   const errorMessage = error ? getErrorMessage(locale, error) : "";
-  const pageOffset = data ? (data.dimensions.pagination.page - 1) * data.dimensions.pagination.limit : 0;
+  const reportTitle = translate(PAGE_TITLE.en, PAGE_TITLE.ar);
+  const printDate = new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "long" });
+  const printTitle = `${translate("Report", "تقرير")} - ${reportTitle} - ${printDate}`;
+
+  const appliedFilters = useMemo(() => {
+    const items: { label: string; value: string }[] = [];
+
+    if (bomStatus) {
+      items.push({
+        label: translate("BOM Status", "حالة قائمة المواد"),
+        value: getProductBomStatusLabel(bomStatus, locale),
+      });
+    }
+    if (mainCategoryId) {
+      const main = categoryHelpers.getProductCategoryMainById(mainCategoryId);
+      items.push({
+        label: translate("Main category", "الفئة الرئيسية"),
+        value: main?.title ?? mainCategoryId,
+      });
+    }
+    if (subCategoryId) {
+      const sub = categoryHelpers.getProductCategorySubById(subCategoryId);
+      items.push({
+        label: translate("Subcategory", "الفئة الفرعية"),
+        value: sub?.title ?? subCategoryId,
+      });
+    }
+    if (keywordFromUrl.trim()) {
+      items.push({
+        label: translate("Search", "بحث"),
+        value: keywordFromUrl.trim(),
+      });
+    }
+    if (isStandardOnly) {
+      items.push({
+        label: translate("Standard", "نمطي"),
+        value: translate("Standard only", "النمطي فقط"),
+      });
+    }
+    if (emptyOnly) {
+      items.push({
+        label: translate("Empty BOMs", "قوائم فارغة"),
+        value: translate("Empty BOMs only", "القوائم الفارغة فقط"),
+      });
+    }
+
+    return items;
+  }, [
+    bomStatus,
+    mainCategoryId,
+    subCategoryId,
+    keywordFromUrl,
+    isStandardOnly,
+    emptyOnly,
+    categoryHelpers,
+    locale,
+    translate,
+  ]);
 
   return (
     <div className="space-y-6">
@@ -165,69 +218,116 @@ export default function Page() {
           { label: PAGE_TITLE },
         ]}
         icon={ClipboardList}
-        title={translate(PAGE_TITLE.en, PAGE_TITLE.ar)}
+        title={reportTitle}
         subtitle={translate(PAGE_SUBTITLE.en, PAGE_SUBTITLE.ar)}
-        sideElement={<RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />}
+        sideElement={
+          <div className="flex items-center gap-3 sm:gap-4">
+            <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
+            {data && !isFetching && !errorMessage && data.overview.totalDimensions > 0 && (
+              <PrintDocument title={printTitle} buttonType="icon" paperWidth={297} paperHeight={210}>
+                <ProductionBomFollowUpPrintDocument
+                  title={reportTitle}
+                  overview={data.overview}
+                  byCategory={data.byCategory}
+                  dimensions={data.dimensions}
+                  appliedFilters={appliedFilters}
+                />
+              </PrintDocument>
+            )}
+          </div>
+        }
       />
 
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-        <div className="col-span-1 md:col-span-3">
-          <TextInput
-            value={keyword}
-            onChange={(e) => setPendingKeyword(e.currentTarget.value)}
-            placeholder={translate("Search by product code or title...", "ابحث بكود المنتج أو عنوانه...")}
-            leftSection={<Search size={15} />}
-            radius="md"
-            rightSection={
-              keyword ? (
-                <button type="button" onClick={() => setImmediateKeyword("")}>
-                  <X size={15} />
-                </button>
-              ) : undefined
-            }
-          />
+      <section className="rounded-3xl bg-white px-5 py-5 sm:px-6">
+        <div className="mb-4">
+          <h2 className="text-sm font-semibold text-gray-800">
+            {translate("Filters", "عوامل التصفية")}
+          </h2>
+          <p className="mt-1 text-xs leading-[1.75] text-gray-500">
+            {translate(
+              "Narrow the report by status, category, product search, or BOM completeness.",
+              "ضيّق نطاق التقرير حسب الحالة أو الفئة أو بحث المنتج أو اكتمال قائمة المواد.",
+            )}
+          </p>
         </div>
 
-        <SelectProductBomStatus
-          value={bomStatus}
-          setValue={(value) => {
-            const next = typeof value === "function" ? value(bomStatus) : value;
-            updateQuery({
-              bomStatus: next && isValidProductBomStatus(next) ? next : null,
-            });
-          }}
-          placeholder={translate("Select BOM status...", "اختر حالة قائمة المواد...")}
-          clearable
-          radius="md"
-        />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="md:col-span-2 xl:col-span-4">
+            <TextInput
+              value={keyword}
+              onChange={(e) => setPendingKeyword(e.currentTarget.value)}
+              label={translate("Search", "بحث")}
+              placeholder={translate("Search by product code or title...", "ابحث بكود المنتج أو عنوانه...")}
+              leftSection={<Search size={15} />}
+              radius="md"
+              rightSection={
+                keyword ? (
+                  <button type="button" onClick={() => setImmediateKeyword("")}>
+                    <X size={15} />
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
 
-        <SelectProductMain
-          value={mainCategoryId}
-          setValue={(value) => {
-            const next = typeof value === "function" ? value(mainCategoryId) : value;
-            updateQuery({ mainCategoryId: next });
-          }}
-          placeholder={translate("Select main category...", "اختر الفئة الرئيسية...")}
-          clearable
-          searchable
-          radius="md"
-        />
-
-        <div className="col-span-1 flex flex-col gap-2 md:col-span-1">
-          <Checkbox
-            checked={isStandardOnly}
-            onChange={(e) => updateQuery({ isStandard: e.currentTarget.checked })}
-            label={translate("Standard only", "القياسي فقط")}
+          <SelectProductBomStatus
+            value={bomStatus}
+            setValue={(value) => {
+              const next = typeof value === "function" ? value(bomStatus) : value;
+              updateQuery({
+                bomStatus: next && isValidProductBomStatus(next) ? next : null,
+              });
+            }}
+            label={translate("BOM Status", "حالة قائمة المواد")}
+            placeholder={translate("All statuses", "كل الحالات")}
+            clearable
             radius="md"
           />
-          <Checkbox
-            checked={emptyOnly}
-            onChange={(e) => updateQuery({ emptyOnly: e.currentTarget.checked })}
-            label={translate("Empty BOMs only", "القوائم الفارغة فقط")}
+
+          <SelectProductMain
+            value={mainCategoryId}
+            setValue={(value) => {
+              const next = typeof value === "function" ? value(mainCategoryId) : value;
+              updateQuery({ mainCategoryId: next, subCategoryId: null });
+            }}
+            label={translate("Main category", "الفئة الرئيسية")}
+            placeholder={translate("All main categories", "كل الفئات الرئيسية")}
+            clearable
+            searchable
             radius="md"
           />
+
+          <SelectProductSub
+            value={subCategoryId}
+            setValue={(value) => {
+              const next = typeof value === "function" ? value(subCategoryId) : value;
+              updateQuery({ subCategoryId: next });
+            }}
+            mainCategoryScope={mainCategoryId ?? undefined}
+            label={translate("Subcategory", "الفئة الفرعية")}
+            placeholder={translate("All subcategories", "كل الفئات الفرعية")}
+            clearable
+            searchable
+            radius="md"
+            disabled={!mainCategoryId}
+          />
+
+          <div className="flex flex-col justify-end gap-3 pb-1">
+            <Checkbox
+              checked={isStandardOnly}
+              onChange={(e) => updateQuery({ isStandard: e.currentTarget.checked })}
+              label={translate("Standard only", "النمطي فقط")}
+              radius="md"
+            />
+            <Checkbox
+              checked={emptyOnly}
+              onChange={(e) => updateQuery({ emptyOnly: e.currentTarget.checked })}
+              label={translate("Empty BOMs only", "القوائم الفارغة فقط")}
+              radius="md"
+            />
+          </div>
         </div>
-      </div>
+      </section>
 
       {isFetching && !data ? (
         <ReportSkeleton />
@@ -245,17 +345,7 @@ export default function Page() {
           <div className="space-y-6">
             <OverviewStats overview={data.overview} />
             <CategoryBreakdown rows={data.byCategory} />
-            <div className="space-y-4">
-              <DimensionsTable rows={data.dimensions.data} pageOffset={pageOffset} />
-              <PaginationHandler
-                paginatedData={data.dimensions}
-                activePage={page}
-                setActivePage={(value) => {
-                  const next = typeof value === "function" ? value(page) : value;
-                  updateQuery({ page: next });
-                }}
-              />
-            </div>
+            <DimensionsTable rows={data.dimensions} />
           </div>
         )
       ) : null}

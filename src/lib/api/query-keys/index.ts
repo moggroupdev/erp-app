@@ -219,11 +219,10 @@ export const queryKeys = {
       bomFollowUp: (filters?: {
         bomStatus?: string;
         mainCategoryId?: string;
+        subCategoryId?: string;
         keyword?: string;
         isStandard?: boolean;
         emptyOnly?: boolean;
-        page?: number;
-        limit?: number;
       }) => [...queryKeys.reports.production.all, "bom-follow-up", filters] as const,
     },
   },
