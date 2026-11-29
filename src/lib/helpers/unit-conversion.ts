@@ -1,3 +1,4 @@
+import { supportsUnitConversions, type MaterialType } from "@/lib/constants/enums/material-types";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 
 const CONVERSION_FACTOR_DISPLAY_SCALE = 3;
@@ -156,4 +157,31 @@ export function sumDisplayQuantitiesWhenUnitsMatch<T extends { unit: MaterialUni
   if (!displayRows.every((item) => item.unit === displayRows[0].unit)) return null;
 
   return displayRows.reduce((sum, item) => sum + item.displayQuantity, 0);
+}
+
+/** True when the material has alternate units the user must choose among. */
+export function shouldShowMaterialUnitSelect(
+  materialType: MaterialType | null | undefined,
+  unitConversions: { unit: MaterialUnit }[] = [],
+): boolean {
+  return !!materialType && supportsUnitConversions(materialType) && unitConversions.length > 0;
+}
+
+/**
+ * Default unit after picking a material: base unit when there is nothing to choose,
+ * otherwise null so the user must select explicitly.
+ */
+export function getInitialMaterialUnit(
+  material:
+    | {
+        unitOfMeasurement: MaterialUnit;
+        materialType: MaterialType;
+        unitConversions?: { unit: MaterialUnit }[];
+      }
+    | null
+    | undefined,
+): MaterialUnit | null {
+  if (!material) return null;
+  if (shouldShowMaterialUnitSelect(material.materialType, material.unitConversions ?? [])) return null;
+  return material.unitOfMeasurement;
 }

@@ -119,6 +119,9 @@ export const queryKeys = {
     all: ["legacy-issue-permits"] as const,
     lists: () => [...queryKeys.legacyIssuePermits.all, "list"] as const,
     list: (filters: ListFilters) => [...queryKeys.legacyIssuePermits.lists(), filters] as const,
+    notedItems: (filters: ListFilters) => [...queryKeys.legacyIssuePermits.all, "noted-items", filters] as const,
+    emptyItemPermits: (filters: ListFilters) =>
+      [...queryKeys.legacyIssuePermits.all, "empty-item-permits", filters] as const,
     details: () => [...queryKeys.legacyIssuePermits.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.legacyIssuePermits.details(), id] as const,
     neighbors: (id: string, filters: ListFilters) =>
@@ -210,6 +213,17 @@ export const queryKeys = {
       all: ["reports", "accounting"] as const,
       supplierInvoices: (supplierId: string, filters?: { from?: string; to?: string; groupBy?: string }) =>
         [...queryKeys.reports.accounting.all, "supplier-invoices", supplierId, filters] as const,
+    },
+    production: {
+      all: ["reports", "production"] as const,
+      bomFollowUp: (filters?: {
+        bomStatus?: string;
+        mainCategoryId?: string;
+        subCategoryId?: string;
+        keyword?: string;
+        isStandard?: boolean;
+        emptyOnly?: boolean;
+      }) => [...queryKeys.reports.production.all, "bom-follow-up", filters] as const,
     },
   },
   dashboard: {

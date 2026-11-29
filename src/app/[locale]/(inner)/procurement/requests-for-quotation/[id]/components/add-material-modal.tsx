@@ -10,9 +10,9 @@ import SelectMaterial from "@/components/global/selections/remote-based/select-m
 import usePrivateRequest from "@/hooks/use-private-request";
 import requestForQuotationsApi from "@/lib/api/request-for-quotations";
 import { queryKeys } from "@/lib/api/query-keys";
-import { supportsUnitConversions } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 
@@ -37,7 +37,8 @@ export default function AddMaterialModal({
   const [notes, setNotes] = useState("");
   const [validationError, setValidationError] = useState("");
 
-  const showUnitChoices = !!material && supportsUnitConversions(material.materialType) && material.unitConversions.length > 0;
+  const showUnitChoices =
+    !!material && shouldShowMaterialUnitSelect(material.materialType, material.unitConversions);
 
   const addItem = useMutation({
     mutationFn: () => {
@@ -108,7 +109,7 @@ export default function AddMaterialModal({
           }}
           onMaterialSelect={(next) => {
             setMaterial(next);
-            setUnit(next?.unitOfMeasurement ?? null);
+            setUnit(getInitialMaterialUnit(next));
           }}
           excludeCodes={excludeCodes}
           placeholder={translate("Search by name or code...", "ابحث بالاسم أو الكود...")}
@@ -137,6 +138,8 @@ export default function AddMaterialModal({
               data={getMaterialUnitSelectOptions(material.unitOfMeasurement, material.unitConversions, locale)}
               placeholder={translate("Select unit", "اختر الوحدة")}
               searchable
+              clearable
+              error={!unit}
               required
             />
           ) : (

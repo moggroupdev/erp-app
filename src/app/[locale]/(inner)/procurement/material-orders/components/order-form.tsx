@@ -17,7 +17,7 @@ import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
-import { supportsUnitConversions, type MaterialType } from "@/lib/constants/enums/material-types";
+import { type MaterialType } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { MaterialUnitConversionSummary } from "@/types/material";
 import { Badge, Button, NumberInput, Table, TextInput } from "@mantine/core";
@@ -38,7 +38,11 @@ import {
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import { convertEnteredQuantityBetweenUnits } from "../helpers";
-import { resolveDisplayUnit, toDisplayUnitPrice } from "@/lib/helpers/unit-conversion";
+import {
+  resolveDisplayUnit,
+  shouldShowMaterialUnitSelect,
+  toDisplayUnitPrice,
+} from "@/lib/helpers/unit-conversion";
 import {
   getProductionSubDepartmentLabel,
   type ProductionSubDepartment,
@@ -111,7 +115,7 @@ function createRowKey() {
 }
 
 function showUnitSelect(row: ItemDraftRow) {
-  return !!row.materialType && supportsUnitConversions(row.materialType) && row.unitConversions.length > 0;
+  return shouldShowMaterialUnitSelect(row.materialType, row.unitConversions);
 }
 
 function getRowUnitOptions(row: ItemDraftRow, locale: Locale) {
@@ -182,13 +186,17 @@ function ItemRow({
       <Table.Td className="pt-2 align-top!">
         <span className="text-sm text-gray-700">{quantity !== null ? formatQuantity(quantity) : ""}</span>
       </Table.Td>
-      <Table.Td className="align-top! transition-colors focus-within:bg-teal-800/5">
+      <Table.Td
+        className={`align-top! transition-colors focus-within:bg-teal-800/5${
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+        }`}
+      >
         {showUnitSelect(row) ? (
           <DataSelect
             value={row.unitOfMeasurementSelected}
             setValue={(next) => {
               const resolved = typeof next === "function" ? next(row.unitOfMeasurementSelected) : next;
-              const nextUnit = (resolved as MaterialUnit | null) ?? row.unitOfMeasurement;
+              const nextUnit = (resolved as MaterialUnit | null) ?? null;
               const unlink =
                 nextUnit !== row.unitOfMeasurementSelected
                   ? { supplierQuotationItemId: null, quotationCode: null }
@@ -219,6 +227,8 @@ function ItemRow({
             variant="unstyled"
             radius={0}
             searchable
+            clearable
+            error={!!row.materialCode && !row.unitOfMeasurementSelected}
             placeholder={translate("Select unit", "اختر الوحدة")}
             styles={{ input: { minHeight: 0, height: "auto", padding: 0, minWidth: 0, cursor: "pointer" } }}
           />

@@ -17,6 +17,12 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getProductSourceTypeLabel } from "@/lib/constants/enums/product-source-types";
+import {
+  getProductBomStatusBadgeColor,
+  getProductBomStatusLabel,
+  getReadyBomDemotionWarning,
+  PRODUCT_BOM_STATUSES,
+} from "@/lib/constants/enums/product-bom-status";
 import { formatDimensionLabel, formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { getMmSourcingTypeLabel, isPurchasedMmSourcing } from "@/lib/constants/enums/mm-sourcing-types";
@@ -68,7 +74,19 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { Calculator, EllipsisVertical, Factory, Layers, Pencil, Plus, Printer, Replace, Trash2, Wallet } from "lucide-react";
+import {
+  Calculator,
+  EllipsisVertical,
+  Factory,
+  Layers,
+  Pencil,
+  Plus,
+  Printer,
+  Replace,
+  ListChecks,
+  Trash2,
+  Wallet,
+} from "lucide-react";
 import { useUser } from "@/contexts/user/hook";
 import PermissionGuard from "@/components/guards/permission";
 import LayoutBox from "@/components/ui/layout-box";
@@ -81,6 +99,7 @@ import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
 import EntityDetails, { EmptyValue, type DetailRow } from "@/components/ui/entity-details";
 import BomItemModal from "@/components/global/data-modals/bom-item-modal";
+import SetBomStatusModal from "@/components/global/data-modals/set-bom-status-modal";
 import BomPrintDocument from "@/components/documents/bom/bom-print-document";
 import BomNoCostPrintDocument from "@/components/documents/bom/bom-no-cost-print-document";
 import BomZeroPricePrintDocument from "@/components/documents/bom/bom-zero-price-print-document";
@@ -122,6 +141,8 @@ export default function Page() {
   const canAddBom = !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.ADD_PRODUCT_BOM));
   const canUpdateBom = !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.UPDATE_PRODUCT_BOM));
   const canManageBom = canAddBom || canUpdateBom;
+  const canSetBomStatus =
+    !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.SET_PRODUCT_BOM_STATUS));
   const canReadPricingFactor =
     !!user &&
     (user.isAdmin ||
@@ -142,6 +163,7 @@ export default function Page() {
 
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false);
   const [deleteAllOpened, { open: openDeleteAll, close: closeDeleteAll }] = useDisclosure(false);
+  const [setStatusOpened, { open: openSetStatus, close: closeSetStatus }] = useDisclosure(false);
   const [bulkZeroCostingOpened, { open: openBulkZeroCosting, close: closeBulkZeroCosting }] = useDisclosure(false);
   const [bulkZeroManufacturingCostOpened, { open: openBulkZeroManufacturingCost, close: closeBulkZeroManufacturingCost }] =
     useDisclosure(false);
@@ -173,6 +195,7 @@ export default function Page() {
     mutationFn: (itemId: string) => bomsApi.deleteItem({ privateRequest, itemId }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
       toast.success(translate("BOM item deleted successfully.", "تم حذف بند قائمة المواد بنجاح."));
       setItemToDelete(null);
     },
@@ -182,6 +205,7 @@ export default function Page() {
     mutationFn: () => bomsApi.deleteAll({ privateRequest, dimensionId }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
       toast.success(translate("All BOM items deleted successfully.", "تم حذف جميع بنود قائمة المواد بنجاح."));
       handleCloseDeleteAll();
     },
@@ -622,6 +646,14 @@ export default function Page() {
           ),
         },
         {
+          key: translate("BOM Status", "حالة قائمة المواد"),
+          value: (
+            <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(bom.bomStatus)} radius="md">
+              {getProductBomStatusLabel(bom.bomStatus, locale)}
+            </Badge>
+          ),
+        },
+        {
           key: translate("Main Category", "الفئة الرئيسية"),
           value: productMainCategory?.title || <EmptyValue />,
         },
@@ -669,21 +701,36 @@ export default function Page() {
           <>
             <EntityDetails title={bom.product.title} icon={Layers} rows={detailRows} />
 
+            <SetBomStatusModal
+              opened={setStatusOpened}
+              onClose={closeSetStatus}
+              dimensionId={dimensionId}
+              currentStatus={bom.bomStatus}
+            />
+
             {!hasBom ? (
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
                   <h4 className="text-lg font-semibold text-gray-900">{translate("BOM Items", "بنود قائمة المواد")}</h4>
-                  <ActionsMenu>
-                    {canAddBom && (
-                      <Menu.Item
-                        component={Link}
-                        href={getLocalizedHref(`/products/${code}/boms/${dimensionId}/create`)}
-                        leftSection={<Plus size={14} />}
-                      >
-                        {translate("Create BOM", "إنشاء قائمة مواد")}
-                      </Menu.Item>
-                    )}
-                  </ActionsMenu>
+                  {(canAddBom || canSetBomStatus) && (
+                    <ActionsMenu>
+                      {canSetBomStatus && (
+                        <Menu.Item leftSection={<ListChecks size={14} />} onClick={openSetStatus}>
+                          {translate("Change BOM Status", "تغيير حالة قائمة المواد")}
+                        </Menu.Item>
+                      )}
+                      {canAddBom && canSetBomStatus && <Menu.Divider />}
+                      {canAddBom && (
+                        <Menu.Item
+                          component={Link}
+                          href={getLocalizedHref(`/products/${code}/boms/${dimensionId}/create`)}
+                          leftSection={<Plus size={14} />}
+                        >
+                          {translate("Create BOM", "إنشاء قائمة مواد")}
+                        </Menu.Item>
+                      )}
+                    </ActionsMenu>
+                  )}
                 </div>
                 <EmptySection
                   message={translate("No BOM defined for this dimension yet.", "لا توجد قائمة مواد لهذا المقاس بعد.")}
@@ -788,6 +835,14 @@ export default function Page() {
                         <Menu.Item leftSection={<Factory size={14} />} onClick={openBulkZeroManufacturingCost}>
                           {translate("Update Zero Manufacturing Costs", "تحديث تكاليف التصنيع الصفرية")}
                         </Menu.Item>
+                      )}
+                      {canSetBomStatus && (
+                        <>
+                          <Menu.Divider />
+                          <Menu.Item leftSection={<ListChecks size={14} />} onClick={openSetStatus}>
+                            {translate("Change BOM Status", "تغيير حالة قائمة المواد")}
+                          </Menu.Item>
+                        </>
                       )}
                       {canManageBom && <Menu.Divider />}
                       {canAddBom && (
@@ -1189,6 +1244,7 @@ export default function Page() {
                   itemToUpdate={itemToUpdate}
                   setItemToUpdate={setItemToUpdate}
                   existingItems={bomItems}
+                  bomStatus={bom.bomStatus}
                 />
 
                 <Modal
@@ -1310,7 +1366,11 @@ export default function Page() {
                         )
                       : ""
                   }
-                  warning={translate("This action cannot be undone.", "هذا الإجراء لا يمكن التراجع عنه.")}
+                  warning={
+                    bom.bomStatus === PRODUCT_BOM_STATUSES.READY
+                      ? `${translate("This action cannot be undone.", "هذا الإجراء لا يمكن التراجع عنه.")} ${getReadyBomDemotionWarning(translate)}`
+                      : translate("This action cannot be undone.", "هذا الإجراء لا يمكن التراجع عنه.")
+                  }
                   action={() => {
                     if (itemToDelete) deleteMutation.mutate(itemToDelete.id);
                   }}
@@ -1326,10 +1386,17 @@ export default function Page() {
                     `You're about to permanently delete the entire BOM for this dimension (${bomItems.length} items across all production departments).`,
                     `أنت على وشك حذف قائمة المواد بالكامل لهذا المقاس بشكل دائم (${bomItems.length} بند عبر جميع أقسام الانتاج).`,
                   )}
-                  warning={translate(
-                    "This removes every BOM row for this dimension and cannot be undone.",
-                    "سيؤدي هذا إلى إزالة كل صفوف قائمة المواد لهذا المقاس ولا يمكن التراجع عنه.",
-                  )}
+                  warning={
+                    bom.bomStatus === PRODUCT_BOM_STATUSES.READY
+                      ? `${translate(
+                          "This removes every BOM row for this dimension and cannot be undone.",
+                          "سيؤدي هذا إلى إزالة كل صفوف قائمة المواد لهذا المقاس ولا يمكن التراجع عنه.",
+                        )} ${getReadyBomDemotionWarning(translate)}`
+                      : translate(
+                          "This removes every BOM row for this dimension and cannot be undone.",
+                          "سيؤدي هذا إلى إزالة كل صفوف قائمة المواد لهذا المقاس ولا يمكن التراجع عنه.",
+                        )
+                  }
                   action={() => {
                     if (canConfirmDeleteAll) deleteAllMutation.mutate();
                   }}

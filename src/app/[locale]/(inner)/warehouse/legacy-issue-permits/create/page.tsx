@@ -32,9 +32,10 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { LEGACY_ISSUE_PERMIT_TYPES, type LegacyIssuePermitType } from "@/lib/constants/enums/legacy-issue-permit-types";
 import type { LegacyIssuePermitMaintenanceOrderType } from "@/lib/constants/enums/legacy-issue-permit-maintenance-order-types";
-import { supportsUnitConversions, type MaterialType } from "@/lib/constants/enums/material-types";
+import { type MaterialType } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
+import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
 import { Button, Checkbox, NumberInput, Table, TextInput, Textarea } from "@mantine/core";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
@@ -87,7 +88,7 @@ function createEmptyRow(): ItemDraftRow {
 }
 
 function showUnitSelect(row: ItemDraftRow) {
-  return !!row.materialType && supportsUnitConversions(row.materialType) && row.unitConversions.length > 0;
+  return shouldShowMaterialUnitSelect(row.materialType, row.unitConversions);
 }
 
 function isEmptyRow(row: ItemDraftRow) {
@@ -185,20 +186,26 @@ function SortableItemRow({
           styles={{ input: { minHeight: 0, height: "auto", padding: 0 } }}
         />
       </Table.Td>
-      <Table.Td className="transition-colors focus-within:bg-teal-50/60">
+      <Table.Td
+        className={`transition-colors focus-within:bg-teal-50/60${
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+        }`}
+      >
         {showUnitSelect(row) ? (
           <DataSelect
             value={row.unitOfMeasurementSelected}
             setValue={(next) => {
               const resolved = typeof next === "function" ? next(row.unitOfMeasurementSelected) : next;
               onUpdate(row.key, {
-                unitOfMeasurementSelected: (resolved as MaterialUnit | null) ?? row.unitOfMeasurement,
+                unitOfMeasurementSelected: (resolved as MaterialUnit | null) ?? null,
               });
             }}
             data={getRowUnitOptions(row, locale)}
             variant="unstyled"
             radius={0}
             searchable
+            clearable
+            error={!!row.materialCode && !row.unitOfMeasurementSelected}
             placeholder={translate("Select unit", "اختر الوحدة")}
             styles={{ input: { minHeight: 0, height: "auto", padding: 0, cursor: "pointer" } }}
           />
@@ -394,7 +401,7 @@ export default function Page() {
       materialType: material?.materialType ?? null,
       unitOfMeasurement: material?.unitOfMeasurement ?? null,
       unitConversions: material?.unitConversions ?? [],
-      unitOfMeasurementSelected: material?.unitOfMeasurement ?? null,
+      unitOfMeasurementSelected: getInitialMaterialUnit(material),
     });
     setValidationError("");
   }

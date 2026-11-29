@@ -10,6 +10,7 @@ import {
   ACCOUNTING_REPORT_PERMISSIONS,
   MATERIAL_PURCHASING_REPORT_PERMISSIONS,
   MATERIAL_REPORT_PERMISSIONS,
+  PRODUCTION_REPORT_PERMISSIONS,
 } from "@/lib/constants/enums/permissions";
 
 const PAGE_TITLE = { en: "Reports", ar: "التقارير" };
@@ -68,6 +69,18 @@ export default function Page() {
                   ar: "تقارير الفواتير والمالية للحسابات، بدءاً بتفاصيل فواتير المورد حسب المورد.",
                 },
                 href: "/reports/accounting",
+              }}
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={PRODUCTION_REPORT_PERMISSIONS}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Production Reports", ar: "تقارير الإنتاج" },
+                description: {
+                  en: "Manufacturing readiness reports, starting with product BOM status follow-up across dimensions.",
+                  ar: "تقارير جاهزية التصنيع، بدءاً بمتابعة حالات قوائم مواد المنتجات عبر الأبعاد.",
+                },
+                href: "/reports/production",
               }}
             />
           </PermissionGuard>

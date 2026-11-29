@@ -10,18 +10,24 @@ import usePrivateRequest from "@/hooks/use-private-request";
 import materialsApi from "@/lib/api/materials";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatMoney } from "@/lib/helpers/format-money";
-import { resolveDisplayUnit, toDisplayUnitPrice } from "@/lib/helpers/unit-conversion";
-import { isManufacturedMaterial, supportsUnitConversions, type MaterialType } from "@/lib/constants/enums/material-types";
+import {
+  getInitialMaterialUnit,
+  resolveDisplayUnit,
+  shouldShowMaterialUnitSelect,
+  toDisplayUnitPrice,
+} from "@/lib/helpers/unit-conversion";
+import { isManufacturedMaterial, type MaterialType } from "@/lib/constants/enums/material-types";
 import { usesMmRecipe, type MmSourcingType } from "@/lib/constants/enums/mm-sourcing-types";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import type { BomItemWithMaterial } from "@/types/bom";
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
-import { Badge, Button, NumberInput, Table, TextInput } from "@mantine/core";
-import { Plus, Trash2 } from "lucide-react";
+import { Alert, Badge, Button, NumberInput, Table, TextInput } from "@mantine/core";
+import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
+import { getReadyBomDemotionWarning } from "@/lib/constants/enums/product-bom-status";
 import DataSelect from "@/components/ui/data-select";
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
 import SelectProductionSubDepartment from "@/components/global/selections/enum-based/select-production-sub-department";
@@ -133,15 +139,15 @@ function DraftToggle({
 }
 
 function showUnitSelect(row: BomDraftRow) {
-  return !!row.materialType && supportsUnitConversions(row.materialType) && row.unitConversions.length > 0;
+  return shouldShowMaterialUnitSelect(row.materialType, row.unitConversions);
 }
 
 function getRowUnitOptions(row: BomDraftRow, locale: Locale) {
   return getMaterialUnitSelectOptions(row.unitOfMeasurement, row.unitConversions, locale);
 }
 
-function getRowFactor(row: BomDraftRow) {
-  if (!row.unit || !row.unitOfMeasurement) return 1;
+function getRowFactor(row: BomDraftRow): number | null {
+  if (!row.unit || !row.unitOfMeasurement) return null;
   return resolveDisplayUnit(row.unit, row.unitOfMeasurement, row.unitConversions).factor;
 }
 
@@ -186,6 +192,7 @@ export default function BomDraftForm({
   departmentsWithBom = [],
   isSubmitting,
   submitError,
+  warnReadyDemotion = false,
   onSubmit,
 }: {
   mode: "create" | "edit";
@@ -199,6 +206,8 @@ export default function BomDraftForm({
   departmentsWithBom?: ProductionSubDepartment[];
   isSubmitting: boolean;
   submitError?: unknown;
+  /** When true, the confirm modal mentions demotion from ready to in review. */
+  warnReadyDemotion?: boolean;
   onSubmit: (payload: { productionSubDepartment: ProductionSubDepartment; items: BomDraftSubmitItem[] }) => Promise<void>;
 }) {
   const { locale, translate, translation } = useI18n();
@@ -267,8 +276,10 @@ export default function BomDraftForm({
   const grandTotal = useMemo(
     () =>
       rows.reduce((sum, row) => {
+        const factor = getRowFactor(row);
+        if (factor == null) return sum;
         const qty = typeof row.quantityRequired === "number" ? row.quantityRequired : 0;
-        return sum + qty * toDisplayUnitPrice(row.unitPrice, getRowFactor(row));
+        return sum + qty * toDisplayUnitPrice(row.unitPrice, factor);
       }, 0),
     [rows],
   );
@@ -284,7 +295,7 @@ export default function BomDraftForm({
       materialType: material?.materialType ?? null,
       unitOfMeasurement: material?.unitOfMeasurement ?? null,
       unitConversions: material?.unitConversions ?? [],
-      unit: material?.unitOfMeasurement ?? null,
+      unit: getInitialMaterialUnit(material),
       unitPrice: material?.unitPrice ?? 0,
       mmSourcingType: null,
     });
@@ -377,6 +388,16 @@ export default function BomDraftForm({
 
       if (!row.materialCode)
         return setValidationError(translate(`${rowLabel}: please select a material.`, `${rowLabel}: يرجى اختيار مادة.`));
+
+      if (!row.unit) {
+        const materialName = row.materialTitle || row.materialCode;
+        return setValidationError(
+          translate(
+            `${rowLabel}: please select the unit for material ${materialName}.`,
+            `${rowLabel}: يرجى اختيار الوحدة للمادة ${materialName}.`,
+          ),
+        );
+      }
 
       if (row.quantityRequired === "")
         return setValidationError(translate(`${rowLabel}: quantity is required.`, `${rowLabel}: الكمية مطلوبة.`));
@@ -508,7 +529,13 @@ export default function BomDraftForm({
       : translate("Are you sure you want to create this BOM?", "هل أنت متأكد من إنشاء قائمة المواد هذه؟");
 
   const confirmActionLabel =
-    mode === "edit" ? translate("Confirm & Update", "تأكيد وتحديث") : translate("Confirm & Create", "تأكيد وإنشاء");
+    mode === "edit"
+      ? warnReadyDemotion
+        ? translate("Update anyway", "تحديث على أي حال")
+        : translate("Confirm & Update", "تأكيد وتحديث")
+      : warnReadyDemotion
+        ? translate("Create anyway", "إنشاء على أي حال")
+        : translate("Confirm & Create", "تأكيد وإنشاء");
 
   return (
     <LayoutBox
@@ -571,8 +598,9 @@ export default function BomDraftForm({
             <Table.Tbody>
               {rows.map((row) => {
                 const quantity = typeof row.quantityRequired === "number" ? row.quantityRequired : null;
-                const displayUnitPrice = toDisplayUnitPrice(row.unitPrice, getRowFactor(row));
-                const lineTotal = quantity !== null ? quantity * displayUnitPrice : null;
+                const factor = getRowFactor(row);
+                const displayUnitPrice = factor != null ? toDisplayUnitPrice(row.unitPrice, factor) : null;
+                const lineTotal = quantity !== null && displayUnitPrice !== null ? quantity * displayUnitPrice : null;
                 const isDuplicate = !!row.materialCode && duplicateCodes.has(row.materialCode);
                 const isMmRow = !!row.materialType && isManufacturedMaterial(row.materialType);
 
@@ -616,23 +644,30 @@ export default function BomDraftForm({
                         <span className="text-sm text-gray-400">-</span>
                       )}
                     </Table.Td>
-                    <Table.Td className="transition-colors focus-within:bg-teal-50/60">
+                    <Table.Td
+                      className={`transition-colors focus-within:bg-teal-50/60${
+                        showUnitSelect(row) && row.materialCode && !row.unit ? " bg-clay-50" : ""
+                      }`}
+                    >
                       {showUnitSelect(row) ? (
                         <DataSelect
                           value={row.unit}
                           setValue={(next) => {
                             const resolved = typeof next === "function" ? next(row.unit) : next;
-                            updateRow(row.key, { unit: (resolved as MaterialUnit | null) ?? row.unitOfMeasurement });
+                            updateRow(row.key, { unit: (resolved as MaterialUnit | null) ?? null });
                           }}
                           data={getRowUnitOptions(row, locale)}
                           variant="unstyled"
                           radius={0}
                           searchable
+                          clearable
+                          error={!!row.materialCode && !row.unit}
+                          placeholder={translate("Select unit", "اختر الوحدة")}
                           styles={{ input: { minHeight: 0, height: "auto", padding: 0, cursor: "pointer" } }}
                         />
                       ) : (
                         <span className="text-sm text-gray-600">
-                          {row.unitOfMeasurement ? getMaterialUnitLabel(row.unitOfMeasurement, locale) : ""}
+                          {row.unit ? getMaterialUnitLabel(row.unit, locale) : ""}
                         </span>
                       )}
                     </Table.Td>
@@ -690,7 +725,9 @@ export default function BomDraftForm({
                       </Table.Td>
                     )}
                     <Table.Td>
-                      <span className="text-sm text-gray-600">{row.materialCode ? formatMoney(displayUnitPrice) : ""}</span>
+                      <span className="text-sm text-gray-600">
+                        {row.materialCode && displayUnitPrice !== null ? formatMoney(displayUnitPrice) : ""}
+                      </span>
                     </Table.Td>
                     <Table.Td>
                       <span className="text-sm font-medium text-gray-600">
@@ -801,12 +838,23 @@ export default function BomDraftForm({
         title={confirmTitle}
       >
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-gray-600">{confirmMessage}</p>
+          <p className="text-sm leading-[1.75] text-gray-700">{confirmMessage}</p>
+          {warnReadyDemotion && (
+            <Alert color="ochre" variant="light" radius="md" icon={<AlertTriangle size={16} />}>
+              <p className="text-sm leading-[1.75]">{getReadyBomDemotionWarning(translate)}</p>
+            </Alert>
+          )}
           <div className="flex gap-2">
             <Button variant="light" color="dark" radius="md" onClick={closeConfirm} disabled={isSubmitting} fullWidth>
               {translation.cancel}
             </Button>
-            <Button radius="md" color="teal" loading={isSubmitting} onClick={handleConfirmSubmit} fullWidth>
+            <Button
+              radius="md"
+              color={warnReadyDemotion ? "ochre" : "teal"}
+              loading={isSubmitting}
+              onClick={handleConfirmSubmit}
+              fullWidth
+            >
               {confirmActionLabel}
             </Button>
           </div>

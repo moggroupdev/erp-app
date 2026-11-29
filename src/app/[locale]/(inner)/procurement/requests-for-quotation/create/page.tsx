@@ -14,8 +14,9 @@ import usePrivateRequest from "@/hooks/use-private-request";
 import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
 import requestForQuotationsApi from "@/lib/api/request-for-quotations";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import { supportsUnitConversions, type MaterialType } from "@/lib/constants/enums/material-types";
+import { type MaterialType } from "@/lib/constants/enums/material-types";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
@@ -62,7 +63,7 @@ function emptyRow(): ItemDraft {
 }
 
 function showUnitSelect(row: ItemDraft) {
-  return !!row.materialType && supportsUnitConversions(row.materialType) && row.unitConversions.length > 0;
+  return shouldShowMaterialUnitSelect(row.materialType, row.unitConversions);
 }
 
 function isEmptyRow(row: ItemDraft) {
@@ -161,7 +162,7 @@ export default function Page() {
       materialType: material.materialType,
       unitOfMeasurement: material.unitOfMeasurement,
       unitConversions: material.unitConversions ?? [],
-      unitOfMeasurementSelected: material.unitOfMeasurement,
+      unitOfMeasurementSelected: getInitialMaterialUnit(material),
     });
   }
 
@@ -410,16 +411,22 @@ function ItemRow({
           {...cellField}
         />
       </Table.Td>
-      <Table.Td className="focus-within:bg-haze-50/60 align-top! transition-colors">
+      <Table.Td
+        className={`focus-within:bg-haze-50/60 align-top! transition-colors${
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+        }`}
+      >
         {showUnitSelect(row) ? (
           <DataSelect
             value={row.unitOfMeasurementSelected}
             setValue={(next) => {
               const resolved = typeof next === "function" ? next(row.unitOfMeasurementSelected) : next;
-              if (resolved) onUpdate(row.key, { unitOfMeasurementSelected: resolved as MaterialUnit });
+              onUpdate(row.key, { unitOfMeasurementSelected: (resolved as MaterialUnit | null) ?? null });
             }}
             data={getMaterialUnitSelectOptions(row.unitOfMeasurement, row.unitConversions, locale)}
             searchable
+            clearable
+            error={!!row.materialCode && !row.unitOfMeasurementSelected}
             placeholder={translate("Select unit", "اختر الوحدة")}
             {...cellField}
             styles={{ input: { minHeight: 0, height: "auto", padding: 0, minWidth: 0, cursor: "pointer" } }}

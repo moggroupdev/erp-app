@@ -22,6 +22,7 @@ import type {
   LegacyReceiptPermitCreatePayload,
   LegacyReceiptPermitCreateResult,
 } from "@/types/legacy-receipt-permit";
+import { getInitialMaterialUnit } from "@/lib/helpers/unit-conversion";
 import ErrorAlert from "@/components/ui/error-alert";
 import ProtectedLink from "@/components/ui/protected-link";
 import SelectSupplier from "@/components/global/selections/remote-based/select-supplier";
@@ -359,7 +360,7 @@ export default function Page() {
       materialType: material.materialType,
       unitOfMeasurement: material.unitOfMeasurement,
       unitConversions: material.unitConversions ?? [],
-      unitOfMeasurementSelected: material.unitOfMeasurement,
+      unitOfMeasurementSelected: getInitialMaterialUnit(material),
     });
   }
 

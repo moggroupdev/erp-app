@@ -7,6 +7,7 @@ import type {
   CreateBomItemDto,
   UpdateBomItemDto,
   ReplaceDepartmentBomDto,
+  SetBomStatusDto,
 } from "@/types/bom";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 
@@ -103,6 +104,22 @@ const bomsApi = {
     return await privateRequest<{ deletedCount: number }>({
       method: "DELETE",
       url: `boms/${dimensionId}/all`,
+    });
+  },
+
+  async setStatus({
+    privateRequest,
+    dimensionId,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    dimensionId: string;
+    dto: SetBomStatusDto;
+  }) {
+    return await privateRequest<{ id: string; productCode: string; bomStatus: SetBomStatusDto["bomStatus"] }>({
+      method: "PATCH",
+      url: `boms/${dimensionId}/status`,
+      data: dto,
     });
   },
 };

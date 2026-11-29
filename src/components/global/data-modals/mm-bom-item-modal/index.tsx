@@ -9,8 +9,8 @@ import mmBomsApi from "@/lib/api/mm-boms";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { queryKeys } from "@/lib/api/query-keys";
-import { supportsUnitConversions } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
+import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import type { MmBomItemWithMaterial } from "@/types/mm-bom";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import { Button, NumberInput, Textarea } from "@mantine/core";
@@ -51,7 +51,7 @@ export default function MmBomItemModal({
   const baseUnit = activeMaterial?.unitOfMeasurement ?? null;
   const unitConversions = activeMaterial?.unitConversions ?? [];
   const materialType = activeMaterial?.materialType ?? null;
-  const showUnitSelect = !!materialType && supportsUnitConversions(materialType);
+  const showUnitSelect = shouldShowMaterialUnitSelect(materialType, unitConversions);
 
   const allExcludeCodes = useMemo(
     () => [...excludeMaterialCodes, manufacturedMaterialCode],
@@ -92,11 +92,6 @@ export default function MmBomItemModal({
       setUnit(initialEditValues.unit);
     } else reset();
   }, [initialEditValues]);
-
-  useEffect(() => {
-    if (!baseUnit) return;
-    setUnit((current) => current || baseUnit);
-  }, [baseUnit]);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -192,7 +187,7 @@ export default function MmBomItemModal({
           setValue={setMaterialCode}
           onMaterialSelect={(material) => {
             setSelectedMaterial(material);
-            setUnit(material?.unitOfMeasurement ?? null);
+            setUnit(getInitialMaterialUnit(material));
           }}
           excludeCodes={allExcludeCodes}
           label={translate("Material", "المادة")}
@@ -222,6 +217,8 @@ export default function MmBomItemModal({
               label={translate("Unit", "الوحدة")}
               placeholder={translate("Select unit", "اختر الوحدة")}
               required
+              clearable
+              error={!!materialCode && !unit}
               disabled={!baseUnit}
               searchable
             />

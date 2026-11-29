@@ -15,6 +15,7 @@ import { Alexandria } from "next/font/google";
 import { Toaster } from "sonner";
 import QueryProvider from "@/providers/query";
 import UserProvider from "@/contexts/user/provider";
+import ScrollToTop from "@/components/layouts/scroll-to-top";
 
 export const metadata: Metadata = {
   applicationName: APP_NAME,
@@ -58,6 +59,7 @@ export default async function RootLayout({ params, children }: Readonly<LocaleLa
         <QueryProvider>
           <UserProvider>
             <MantineThemeProvider>
+              <ScrollToTop />
               <MantineDatesProvider locale={locale}>{children}</MantineDatesProvider>
               <Toaster
                 richColors

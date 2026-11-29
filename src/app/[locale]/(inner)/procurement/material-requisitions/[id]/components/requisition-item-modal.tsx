@@ -9,8 +9,8 @@ import materialPurchaseRequisitionsApi from "@/lib/api/material-purchase-requisi
 import materialsApi from "@/lib/api/materials";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
-import { supportsUnitConversions } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
+import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import type { MaterialPurchaseRequisitionItemDetailed } from "@/types/material-purchase-requisition";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import { Badge, Button, NumberInput, TextInput, Textarea } from "@mantine/core";
@@ -48,7 +48,7 @@ export default function RequisitionItemModal({
   const baseUnit = selectedMaterial?.unitOfMeasurement || itemToUpdate?.material?.unitOfMeasurement || null;
   const materialType = selectedMaterial?.materialType || itemToUpdate?.material?.materialType || null;
   const unitConversions = selectedMaterial?.unitConversions ?? [];
-  const showUnitSelect = !!materialType && supportsUnitConversions(materialType) && unitConversions.length > 0;
+  const showUnitSelect = shouldShowMaterialUnitSelect(materialType, unitConversions);
 
   const unitOptions = useMemo(
     () => getMaterialUnitSelectOptions(baseUnit, unitConversions, locale),
@@ -95,9 +95,9 @@ export default function RequisitionItemModal({
   }, [opened, itemToUpdate]);
 
   useEffect(() => {
-    if (!baseUnit) return;
+    if (!baseUnit || shouldShowMaterialUnitSelect(materialType, unitConversions)) return;
     setUnitOfMeasurementSelected((current) => current || baseUnit);
-  }, [baseUnit]);
+  }, [baseUnit, materialType, unitConversions]);
 
   const isEditing = !!itemToUpdate;
 
@@ -190,7 +190,7 @@ export default function RequisitionItemModal({
       (notes.trim() || null) !== itemToUpdate.notes
     : true;
 
-  const isReadyToSubmit = isDataChanged && !!materialCode;
+  const isReadyToSubmit = isDataChanged && !!materialCode && !!unitOfMeasurementSelected;
 
   return (
     <Modal
@@ -216,7 +216,7 @@ export default function RequisitionItemModal({
           setValue={setMaterialCode}
           onMaterialSelect={(material) => {
             setSelectedMaterial(material);
-            setUnitOfMeasurementSelected(material?.unitOfMeasurement ?? null);
+            setUnitOfMeasurementSelected(getInitialMaterialUnit(material));
           }}
           excludeCodes={excludeMaterialCodes.filter((code) => code !== materialCode)}
           label={translate("Material", "المادة")}
@@ -246,6 +246,8 @@ export default function RequisitionItemModal({
               label={translate("Unit", "الوحدة")}
               placeholder={translate("Select unit", "اختر الوحدة")}
               required
+              clearable
+              error={!!materialCode && !unitOfMeasurementSelected}
               disabled={!baseUnit}
               searchable
             />

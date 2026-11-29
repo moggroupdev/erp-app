@@ -14,6 +14,7 @@ import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { MmSourcingType } from "@/lib/constants/enums/mm-sourcing-types";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
+import { PRODUCT_BOM_STATUSES } from "@/lib/constants/enums/product-bom-status";
 import LayoutBox from "@/components/ui/layout-box";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -106,9 +107,11 @@ export default function Page() {
       departmentsWithBom={departmentsWithBom}
       isSubmitting={mutation.isPending}
       submitError={mutation.error}
+      warnReadyDemotion={bom?.bomStatus === PRODUCT_BOM_STATUSES.READY}
       onSubmit={async (payload) => {
         await mutation.mutateAsync(payload);
         await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
         router.push(getLocalizedHref(cancelHref));
       }}
     />

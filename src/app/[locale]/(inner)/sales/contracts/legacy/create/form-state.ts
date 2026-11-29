@@ -1,4 +1,5 @@
 import type { ProductDimension } from "@/types/product";
+import { PRODUCT_BOM_STATUSES } from "@/lib/constants/enums/product-bom-status";
 import { PRODUCT_SOURCE_TYPES, type ProductSourceType } from "@/lib/constants/enums/product-source-types";
 import { dateOnlyToTwoPmIso, toDatePickerValue } from "@/lib/helpers/datetime-picker";
 import type {
@@ -380,6 +381,7 @@ function toItemDraftFromContract(
       diameter: item.productDimension.diameter,
       height: item.productDimension.height,
       isStandard: false,
+      bomStatus: PRODUCT_BOM_STATUSES.DRAFT,
       notes: null,
       createdAt: new Date(),
       createdBy: "",

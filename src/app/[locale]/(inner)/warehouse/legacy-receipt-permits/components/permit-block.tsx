@@ -5,7 +5,7 @@ import { Badge, Button, NumberInput, Table, TextInput } from "@mantine/core";
 import { PackagePlus, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
-import { supportsUnitConversions, type MaterialType } from "@/lib/constants/enums/material-types";
+import { type MaterialType } from "@/lib/constants/enums/material-types";
 import {
   getMaterialUnitLabel,
   getMaterialUnitSelectOptions,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants/enums/material-units";
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import DataSelect from "@/components/ui/data-select";
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
@@ -88,7 +89,7 @@ export function createEmptyPermit(): PermitDraft {
 }
 
 function showUnitSelect(item: PermitItemDraft) {
-  return !!item.materialType && supportsUnitConversions(item.materialType) && item.unitConversions.length > 0;
+  return shouldShowMaterialUnitSelect(item.materialType, item.unitConversions);
 }
 
 function getItemUnitOptions(item: PermitItemDraft, locale: Locale) {
@@ -285,7 +286,13 @@ export default function PermitBlock({
                         withBrowseModal
                       />
                     </Table.Td>
-                    <Table.Td className="transition-colors focus-within:bg-haze-50/60">
+                    <Table.Td
+                      className={`transition-colors focus-within:bg-haze-50/60${
+                        showUnitSelect(item) && item.materialCode && !item.unitOfMeasurementSelected
+                          ? " bg-clay-50"
+                          : ""
+                      }`}
+                    >
                       {showUnitSelect(item) ? (
                         <DataSelect
                           data={getItemUnitOptions(item, locale)}
@@ -294,14 +301,15 @@ export default function PermitBlock({
                             const resolved =
                               typeof next === "function" ? next(item.unitOfMeasurementSelected) : next;
                             onUpdateItem(permit.key, item.key, {
-                              unitOfMeasurementSelected:
-                                (resolved as MaterialUnit | null) ?? item.unitOfMeasurement,
+                              unitOfMeasurementSelected: (resolved as MaterialUnit | null) ?? null,
                             });
                           }}
                           placeholder={translate("Select unit", "اختر الوحدة")}
                           variant="unstyled"
                           radius={0}
                           searchable
+                          clearable
+                          error={!!item.materialCode && !item.unitOfMeasurementSelected}
                           styles={{ input: { minHeight: 0, height: "auto", padding: 0, cursor: "pointer" } }}
                         />
                       ) : item.unitOfMeasurementSelected ? (

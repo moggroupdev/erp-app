@@ -15,10 +15,10 @@ import usePrivateRequest from "@/hooks/use-private-request";
 import materialPurchaseOrdersApi from "@/lib/api/material-purchase-orders";
 import { queryKeys } from "@/lib/api/query-keys";
 import { VAT_PERCENT, VAT_RATE } from "@/lib/constants/global";
-import { supportsUnitConversions } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { formatMoney } from "@/lib/helpers/format-money";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import type { MaterialPurchaseOrderDetailed, MaterialPurchaseOrderItem } from "@/types/material-purchase-order";
@@ -77,7 +77,7 @@ export default function UpdateOrderItemModal({
   }, [opened, context, item.material]);
 
   const showUnitChoices =
-    !!material && supportsUnitConversions(material.materialType) && material.unitConversions.length > 0;
+    !!material && shouldShowMaterialUnitSelect(material.materialType, material.unitConversions);
 
   const isBlocked =
     !!context &&
@@ -292,7 +292,7 @@ export default function UpdateOrderItemModal({
               }}
               onMaterialSelect={(next) => {
                 setMaterial(next);
-                setUnit(next?.unitOfMeasurement ?? null);
+                setUnit(getInitialMaterialUnit(next));
               }}
               excludeCodes={excludeMaterialCodes.filter((code) => code !== item.materialCode)}
               placeholder={translate("Search by name or code...", "ابحث بالاسم أو الكود...")}
@@ -323,6 +323,8 @@ export default function UpdateOrderItemModal({
                   data={getMaterialUnitSelectOptions(material.unitOfMeasurement, material.unitConversions, locale)}
                   placeholder={translate("Select unit", "اختر الوحدة")}
                   searchable
+                  clearable
+                  error={!unit}
                   required
                   disabled={isBlocked || updateItem.isPending}
                 />
