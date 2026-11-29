@@ -74,7 +74,7 @@ export default function LegacyIssuePermitEmptyItemPermitsPrintDocument({
         noWrapIndexes={[0, 1, 4]}
         tableClassName="break-before-avoid text-[9px] [&_td]:align-top"
         emptyLabel={translate("No permits with empty items", "لا توجد أذونات ذات بنود فارغة")}
-        columnWidths={["14%", "10%", "18%", "18%", "10%", "30%"]}
+        columnWidths={["14%", "10%", "22%", "18%", "10%", "26%"]}
       />
 
       <footer className="mt-1 flex break-inside-avoid items-center justify-between gap-4 border-t border-gray-300 pt-3 text-[10px] text-gray-700">
