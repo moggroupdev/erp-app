@@ -3,24 +3,17 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { Badge, Button, Select, Table } from "@mantine/core";
-import { ClipboardList, ExternalLink } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import ProtectedLink from "@/components/ui/protected-link";
 import CopyButton from "@/components/ui/copy-button";
 import useHasPermission from "@/hooks/use-has-permission";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
-import {
-  getProductBomStatusBadgeColor,
-  getProductBomStatusLabel,
-} from "@/lib/constants/enums/product-bom-status";
+import { getProductBomStatusBadgeColor, getProductBomStatusLabel } from "@/lib/constants/enums/product-bom-status";
 import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { ProductionBomFollowUpDimension } from "@/types/reports";
 import ReportCard from "../../components/report-card";
-import {
-  BOM_FOLLOW_UP_SORT_OPTIONS,
-  parseBomFollowUpSort,
-  type BomFollowUpSort,
-} from "./sort";
+import { BOM_FOLLOW_UP_SORT_OPTIONS, parseBomFollowUpSort, type BomFollowUpSort } from "./sort";
 
 export default function DimensionsTable({
   rows,
@@ -44,8 +37,8 @@ export default function DimensionsTable({
     <ReportCard
       title={translate("Bills of materials", "قوائم المواد")}
       description={translate(
-        "Full list of manufactured dimensions with BOM status and line coverage. Discontinued lines are excluded.",
-        "القائمة الكاملة لأبعاد المنتجات المصنّعة مع حالة قائمة المواد وتغطية البنود. البنود المتوقفة مستبعدة.",
+        "Full list of manufactured dimensions with BOM status and line coverage.",
+        "القائمة الكاملة لأبعاد المنتجات المصنّعة مع حالة قائمة المواد وتغطية البنود.",
       )}
       icon={ClipboardList}
       accent="teal"
@@ -104,9 +97,7 @@ export default function DimensionsTable({
                     {row.mainCategoryTitle} / {row.subCategoryTitle}
                   </Table.Td>
                   <Table.Td className="text-gray-800">{formatDimensionLabel(row)}</Table.Td>
-                  <Table.Td>
-                    {row.isStandard ? translate("Yes", "نعم") : translate("No", "لا")}
-                  </Table.Td>
+                  <Table.Td>{row.isStandard ? translate("Yes", "نعم") : translate("No", "لا")}</Table.Td>
                   <Table.Td>
                     <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(row.bomStatus)} radius="md">
                       {getProductBomStatusLabel(row.bomStatus, locale)}
@@ -123,7 +114,6 @@ export default function DimensionsTable({
                         color="haze"
                         size="compact-xs"
                         radius="md"
-                        rightSection={<ExternalLink size={12} />}
                       >
                         {translate("View BOM", "عرض قائمة المواد")}
                       </Button>

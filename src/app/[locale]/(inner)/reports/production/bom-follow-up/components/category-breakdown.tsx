@@ -2,6 +2,8 @@
 
 import { Table } from "@mantine/core";
 import { FolderTree } from "lucide-react";
+import ProtectedLink from "@/components/ui/protected-link";
+import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionBomFollowUpByCategory } from "@/types/reports";
 import ReportCard from "../../components/report-card";
@@ -37,7 +39,16 @@ export default function CategoryBreakdown({ rows }: { rows: ProductionBomFollowU
             <Table.Tbody>
               {rows.map((row) => (
                 <Table.Tr key={row.mainCategoryId} className="text-gray-600">
-                  <Table.Td className="font-medium text-gray-800">{row.mainCategoryTitle}</Table.Td>
+                  <Table.Td className="font-medium text-gray-800">
+                    <ProtectedLink
+                      permission={PERMISSIONS.READ_PRODUCTS}
+                      href={`/products?page=1&mainCategoryId=${encodeURIComponent(row.mainCategoryId)}`}
+                      className="text-gray-800 hover:underline"
+                      title={row.mainCategoryTitle}
+                    >
+                      {row.mainCategoryTitle}
+                    </ProtectedLink>
+                  </Table.Td>
                   <Table.Td className="tabular-nums font-medium text-gray-800">{row.productCount}</Table.Td>
                   <Table.Td className="tabular-nums font-medium text-gray-800">{row.dimensionCount}</Table.Td>
                   <Table.Td className="tabular-nums">{row.draftCount}</Table.Td>
