@@ -23,10 +23,9 @@ export default function ProductionBomFollowUpPrintDocument({
   dimensions: ProductionBomFollowUpDimension[];
   appliedFilters: PrintAppliedFilter[];
 }) {
-  const { locale, translate, translation } = useI18n();
+  const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
   const printedAt = formatDateAndTime(new Date(), locale);
-  const unit = translation.productDimensionUnit;
 
   return (
     <div className="flex flex-col gap-8 text-xs text-gray-900">
@@ -78,20 +77,20 @@ export default function ProductionBomFollowUpPrintDocument({
         <PrintTable
           headers={[
             translate("Main category", "الفئة الرئيسية"),
+            translate("Product count", "عدد المنتجات"),
+            translate("Dimension count", "عدد الأبعاد"),
             translate("Draft", "مسودة"),
             translate("In Review", "قيد المراجعة"),
             translate("Ready", "جاهز"),
-            translate("Products", "المنتجات"),
-            translate("Dimensions", "الأبعاد"),
           ]}
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           rows={byCategory.map((row) => [
             row.mainCategoryTitle,
+            String(row.productCount),
+            String(row.dimensionCount),
             String(row.draftCount),
             String(row.inReviewCount),
             String(row.readyCount),
-            String(row.productCount),
-            String(row.dimensionCount),
           ])}
         />
       </section>
@@ -100,7 +99,7 @@ export default function ProductionBomFollowUpPrintDocument({
 
       <section className="flex flex-col gap-2.5">
         <PrintSectionHeading
-          title={translate("Dimensions", "الأبعاد")}
+          title={translate("Bills of materials", "قوائم المواد")}
           subtitle={translate(
             "Full list of manufactured dimensions. Discontinued BOM lines are excluded.",
             "القائمة الكاملة للأبعاد المصنّعة. البنود المتوقفة في قوائم المواد مستبعدة.",
@@ -110,13 +109,13 @@ export default function ProductionBomFollowUpPrintDocument({
           tableClassName="text-[9px]"
           headers={[
             "#",
-            translate("Code", "الكود"),
+            translate("Product code", "كود المنتج"),
             translate("Product", "المنتج"),
             translate("Category", "الفئة"),
-            translate("Dimension", "المقاس"),
+            translate("Dimension (cm)", "المقاس (سم)"),
             translate("Standard", "نمطي"),
-            translate("BOM Status", "حالة قائمة المواد"),
-            translate("Active lines", "بنود فعّالة"),
+            translate("Status", "الحالة"),
+            translate("Line count", "عدد البنود"),
             translate("Departments", "أقسام الإنتاج"),
           ]}
           emptyLabel={translate("No data available", "لا توجد بيانات")}
@@ -127,7 +126,7 @@ export default function ProductionBomFollowUpPrintDocument({
             row.productCode,
             row.productTitle,
             `${row.mainCategoryTitle} / ${row.subCategoryTitle}`,
-            formatDimensionLabelText(row, unit),
+            formatDimensionLabelText(row),
             row.isStandard ? translate("Yes", "نعم") : translate("No", "لا"),
             getProductBomStatusLabel(row.bomStatus, locale),
             String(row.activeLineCount),

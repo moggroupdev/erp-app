@@ -27,22 +27,22 @@ export default function CategoryBreakdown({ rows }: { rows: ProductionBomFollowU
             <Table.Thead className="bg-gray-50">
               <Table.Tr>
                 <Table.Th className="text-gray-600">{translate("Main category", "الفئة الرئيسية")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Product count", "عدد المنتجات")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Dimension count", "عدد الأبعاد")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Draft", "مسودة")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("In Review", "قيد المراجعة")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Ready", "جاهز")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Products", "المنتجات")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Dimensions", "الأبعاد")}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {rows.map((row) => (
                 <Table.Tr key={row.mainCategoryId} className="text-gray-600">
                   <Table.Td className="font-medium text-gray-800">{row.mainCategoryTitle}</Table.Td>
+                  <Table.Td className="tabular-nums font-medium text-gray-800">{row.productCount}</Table.Td>
+                  <Table.Td className="tabular-nums font-medium text-gray-800">{row.dimensionCount}</Table.Td>
                   <Table.Td className="tabular-nums">{row.draftCount}</Table.Td>
                   <Table.Td className="tabular-nums text-ochre-700">{row.inReviewCount}</Table.Td>
                   <Table.Td className="tabular-nums text-teal-700">{row.readyCount}</Table.Td>
-                  <Table.Td className="tabular-nums font-medium text-gray-800">{row.productCount}</Table.Td>
-                  <Table.Td className="tabular-nums font-medium text-gray-800">{row.dimensionCount}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

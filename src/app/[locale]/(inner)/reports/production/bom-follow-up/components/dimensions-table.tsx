@@ -1,17 +1,19 @@
 "use client";
 
 import { useMemo } from "react";
-import { Badge, Select, Table } from "@mantine/core";
-import { ClipboardList } from "lucide-react";
+import Link from "next/link";
+import { Badge, Button, Select, Table } from "@mantine/core";
+import { ClipboardList, ExternalLink } from "lucide-react";
 import ProtectedLink from "@/components/ui/protected-link";
 import CopyButton from "@/components/ui/copy-button";
+import useHasPermission from "@/hooks/use-has-permission";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import {
   getProductBomStatusBadgeColor,
   getProductBomStatusLabel,
 } from "@/lib/constants/enums/product-bom-status";
 import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
-import { useI18n } from "@/lib/i18n/hooks";
+import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { ProductionBomFollowUpDimension } from "@/types/reports";
 import ReportCard from "../../components/report-card";
 import {
@@ -29,7 +31,9 @@ export default function DimensionsTable({
   sortBy: BomFollowUpSort;
   onSortChange: (sort: BomFollowUpSort) => void;
 }) {
-  const { locale, translate, translation } = useI18n();
+  const { locale, translate } = useI18n();
+  const getLocalizedHref = useLocaleHref();
+  const canReadBoms = useHasPermission(PERMISSIONS.READ_PRODUCT_BOMS);
 
   const sortOptions = useMemo(
     () => BOM_FOLLOW_UP_SORT_OPTIONS.map((option) => ({ value: option.value, label: option.getLabel(translate) })),
@@ -38,10 +42,10 @@ export default function DimensionsTable({
 
   return (
     <ReportCard
-      title={translate("Dimensions", "الأبعاد")}
+      title={translate("Bills of materials", "قوائم المواد")}
       description={translate(
-        "Full list of manufactured dimensions with BOM status and active line coverage. Discontinued lines are excluded.",
-        "القائمة الكاملة لأبعاد المنتجات المصنّعة مع حالة قائمة المواد وتغطية البنود الفعّالة. البنود المتوقفة مستبعدة.",
+        "Full list of manufactured dimensions with BOM status and line coverage. Discontinued lines are excluded.",
+        "القائمة الكاملة لأبعاد المنتجات المصنّعة مع حالة قائمة المواد وتغطية البنود. البنود المتوقفة مستبعدة.",
       )}
       icon={ClipboardList}
       accent="teal"
@@ -65,15 +69,15 @@ export default function DimensionsTable({
             <Table.Thead className="bg-gray-50">
               <Table.Tr>
                 <Table.Th className="text-gray-600">#</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Code", "الكود")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Product code", "كود المنتج")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Product", "المنتج")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Category", "الفئة")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Dimension", "المقاس")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Dimension (cm)", "المقاس (سم)")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Standard", "نمطي")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("BOM Status", "حالة قائمة المواد")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Active lines", "بنود فعّالة")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Status", "الحالة")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Line count", "عدد البنود")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Departments", "أقسام الإنتاج")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("BOM", "قائمة المواد")}</Table.Th>
+                <Table.Th className="text-gray-600" />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -90,7 +94,8 @@ export default function DimensionsTable({
                     <ProtectedLink
                       permission={PERMISSIONS.READ_PRODUCTS}
                       href={`/products/${row.productCode}`}
-                      className="block truncate font-medium text-haze-700 hover:text-haze-800"
+                      className="block truncate font-medium text-gray-800 hover:underline"
+                      title={row.productTitle}
                     >
                       {row.productTitle}
                     </ProtectedLink>
@@ -98,9 +103,7 @@ export default function DimensionsTable({
                   <Table.Td className="text-sm text-gray-800">
                     {row.mainCategoryTitle} / {row.subCategoryTitle}
                   </Table.Td>
-                  <Table.Td className="text-gray-800">
-                    {formatDimensionLabel(row, translation.productDimensionUnit)}
-                  </Table.Td>
+                  <Table.Td className="text-gray-800">{formatDimensionLabel(row)}</Table.Td>
                   <Table.Td>
                     {row.isStandard ? translate("Yes", "نعم") : translate("No", "لا")}
                   </Table.Td>
@@ -112,13 +115,19 @@ export default function DimensionsTable({
                   <Table.Td className="tabular-nums">{row.activeLineCount}</Table.Td>
                   <Table.Td className="tabular-nums">{row.coveredDepartmentCount}</Table.Td>
                   <Table.Td>
-                    <ProtectedLink
-                      permission={PERMISSIONS.READ_PRODUCT_BOMS}
-                      href={`/products/${row.productCode}/boms/${row.dimensionId}`}
-                      className="text-sm font-medium text-haze-700 hover:text-haze-800"
-                    >
-                      {translate("Open", "فتح")}
-                    </ProtectedLink>
+                    {canReadBoms ? (
+                      <Button
+                        component={Link}
+                        href={getLocalizedHref(`/products/${row.productCode}/boms/${row.dimensionId}`)}
+                        variant="light"
+                        color="haze"
+                        size="compact-xs"
+                        radius="md"
+                        rightSection={<ExternalLink size={12} />}
+                      >
+                        {translate("View BOM", "عرض قائمة المواد")}
+                      </Button>
+                    ) : null}
                   </Table.Td>
                 </Table.Tr>
               ))}
