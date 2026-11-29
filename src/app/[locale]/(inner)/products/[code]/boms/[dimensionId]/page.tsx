@@ -21,9 +21,7 @@ import {
   getProductBomStatusBadgeColor,
   getProductBomStatusLabel,
   getReadyBomDemotionWarning,
-  isValidProductBomStatus,
   PRODUCT_BOM_STATUSES,
-  type ProductBomStatus,
 } from "@/lib/constants/enums/product-bom-status";
 import { formatDimensionLabel, formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
@@ -76,7 +74,19 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { Calculator, EllipsisVertical, Factory, Layers, Pencil, Plus, Printer, Replace, Trash2, Wallet } from "lucide-react";
+import {
+  Calculator,
+  EllipsisVertical,
+  Factory,
+  Layers,
+  Pencil,
+  Plus,
+  Printer,
+  Replace,
+  ListChecks,
+  Trash2,
+  Wallet,
+} from "lucide-react";
 import { useUser } from "@/contexts/user/hook";
 import PermissionGuard from "@/components/guards/permission";
 import LayoutBox from "@/components/ui/layout-box";
@@ -89,7 +99,7 @@ import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
 import EntityDetails, { EmptyValue, type DetailRow } from "@/components/ui/entity-details";
 import BomItemModal from "@/components/global/data-modals/bom-item-modal";
-import SelectProductBomStatus from "@/components/global/selections/enum-based/select-product-bom-status";
+import SetBomStatusModal from "@/components/global/data-modals/set-bom-status-modal";
 import BomPrintDocument from "@/components/documents/bom/bom-print-document";
 import BomNoCostPrintDocument from "@/components/documents/bom/bom-no-cost-print-document";
 import BomZeroPricePrintDocument from "@/components/documents/bom/bom-zero-price-print-document";
@@ -153,6 +163,7 @@ export default function Page() {
 
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false);
   const [deleteAllOpened, { open: openDeleteAll, close: closeDeleteAll }] = useDisclosure(false);
+  const [setStatusOpened, { open: openSetStatus, close: closeSetStatus }] = useDisclosure(false);
   const [bulkZeroCostingOpened, { open: openBulkZeroCosting, close: closeBulkZeroCosting }] = useDisclosure(false);
   const [bulkZeroManufacturingCostOpened, { open: openBulkZeroManufacturingCost, close: closeBulkZeroManufacturingCost }] =
     useDisclosure(false);
@@ -197,19 +208,6 @@ export default function Page() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
       toast.success(translate("All BOM items deleted successfully.", "تم حذف جميع بنود قائمة المواد بنجاح."));
       handleCloseDeleteAll();
-    },
-  });
-
-  const setStatusMutation = useMutation({
-    mutationFn: (bomStatus: ProductBomStatus) =>
-      bomsApi.setStatus({ privateRequest, dimensionId, dto: { bomStatus } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
-      toast.success(translate("BOM status updated successfully.", "تم تحديث حالة قائمة المواد بنجاح."));
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(locale, error));
     },
   });
 
@@ -649,18 +647,7 @@ export default function Page() {
         },
         {
           key: translate("BOM Status", "حالة قائمة المواد"),
-          value: canSetBomStatus ? (
-            <SelectProductBomStatus
-              value={bom.bomStatus}
-              setValue={(value) => {
-                if (!value || !isValidProductBomStatus(value) || value === bom.bomStatus) return;
-                setStatusMutation.mutate(value);
-              }}
-              disabled={setStatusMutation.isPending}
-              clearable={false}
-              w={200}
-            />
-          ) : (
+          value: (
             <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(bom.bomStatus)} radius="md">
               {getProductBomStatusLabel(bom.bomStatus, locale)}
             </Badge>
@@ -714,21 +701,36 @@ export default function Page() {
           <>
             <EntityDetails title={bom.product.title} icon={Layers} rows={detailRows} />
 
+            <SetBomStatusModal
+              opened={setStatusOpened}
+              onClose={closeSetStatus}
+              dimensionId={dimensionId}
+              currentStatus={bom.bomStatus}
+            />
+
             {!hasBom ? (
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
                   <h4 className="text-lg font-semibold text-gray-900">{translate("BOM Items", "بنود قائمة المواد")}</h4>
-                  <ActionsMenu>
-                    {canAddBom && (
-                      <Menu.Item
-                        component={Link}
-                        href={getLocalizedHref(`/products/${code}/boms/${dimensionId}/create`)}
-                        leftSection={<Plus size={14} />}
-                      >
-                        {translate("Create BOM", "إنشاء قائمة مواد")}
-                      </Menu.Item>
-                    )}
-                  </ActionsMenu>
+                  {(canAddBom || canSetBomStatus) && (
+                    <ActionsMenu>
+                      {canSetBomStatus && (
+                        <Menu.Item leftSection={<ListChecks size={14} />} onClick={openSetStatus}>
+                          {translate("Change BOM Status", "تغيير حالة قائمة المواد")}
+                        </Menu.Item>
+                      )}
+                      {canAddBom && canSetBomStatus && <Menu.Divider />}
+                      {canAddBom && (
+                        <Menu.Item
+                          component={Link}
+                          href={getLocalizedHref(`/products/${code}/boms/${dimensionId}/create`)}
+                          leftSection={<Plus size={14} />}
+                        >
+                          {translate("Create BOM", "إنشاء قائمة مواد")}
+                        </Menu.Item>
+                      )}
+                    </ActionsMenu>
+                  )}
                 </div>
                 <EmptySection
                   message={translate("No BOM defined for this dimension yet.", "لا توجد قائمة مواد لهذا المقاس بعد.")}
@@ -833,6 +835,14 @@ export default function Page() {
                         <Menu.Item leftSection={<Factory size={14} />} onClick={openBulkZeroManufacturingCost}>
                           {translate("Update Zero Manufacturing Costs", "تحديث تكاليف التصنيع الصفرية")}
                         </Menu.Item>
+                      )}
+                      {canSetBomStatus && (
+                        <>
+                          <Menu.Divider />
+                          <Menu.Item leftSection={<ListChecks size={14} />} onClick={openSetStatus}>
+                            {translate("Change BOM Status", "تغيير حالة قائمة المواد")}
+                          </Menu.Item>
+                        </>
                       )}
                       {canManageBom && <Menu.Divider />}
                       {canAddBom && (

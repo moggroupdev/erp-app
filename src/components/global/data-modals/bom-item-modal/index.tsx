@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useDisclosure } from "@mantine/hooks";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/hooks";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -13,17 +14,14 @@ import { isManufacturedMaterial, supportsUnitConversions } from "@/lib/constants
 import { isPurchasedMmSourcing, type MmSourcingType } from "@/lib/constants/enums/mm-sourcing-types";
 import { getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
-import {
-  getReadyBomDemotionWarning,
-  PRODUCT_BOM_STATUSES,
-  type ProductBomStatus,
-} from "@/lib/constants/enums/product-bom-status";
+import { PRODUCT_BOM_STATUSES, type ProductBomStatus } from "@/lib/constants/enums/product-bom-status";
 import type { BomItemWithMaterial } from "@/types/bom";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import { Alert, Button, Checkbox, NumberInput, Textarea } from "@mantine/core";
 import { Info } from "lucide-react";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
+import ReadyBomDemotionConfirmModal from "@/components/ui/ready-bom-demotion-confirm-modal";
 import DataSelect from "@/components/ui/data-select";
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
 import SelectProductionSubDepartment from "@/components/global/selections/enum-based/select-production-sub-department";
@@ -51,6 +49,7 @@ export default function BomItemModal({
   const queryClient = useQueryClient();
   const privateRequest = usePrivateRequest();
   const [validationError, setValidationError] = useState("");
+  const [demotionConfirmOpened, { open: openDemotionConfirm, close: closeDemotionConfirm }] = useDisclosure(false);
 
   const [materialCode, setMaterialCode] = useState<string | null>(null);
   const [selectedMaterial, setSelectedMaterial] = useState<MaterialWithUnitConversionsSelection | null>(null);
@@ -223,14 +222,15 @@ export default function BomItemModal({
     }
 
     if (bomStatus === PRODUCT_BOM_STATUSES.READY) {
-      const confirmed = window.confirm(getReadyBomDemotionWarning(translate));
-      if (!confirmed) return;
+      openDemotionConfirm();
+      return;
     }
 
     mutation.mutate();
   }
 
   function handleClose() {
+    closeDemotionConfirm();
     close();
     setTimeout(() => {
       setValidationError("");
@@ -270,6 +270,7 @@ export default function BomItemModal({
     isDataChanged;
 
   return (
+    <>
     <Modal opened={opened} onClose={handleClose} title={title} size="lg">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <SelectMaterial
@@ -415,5 +416,31 @@ export default function BomItemModal({
         {error && <ErrorAlert error={error} />}
       </form>
     </Modal>
+
+    <ReadyBomDemotionConfirmModal
+      opened={demotionConfirmOpened}
+      onClose={closeDemotionConfirm}
+      onConfirm={() => {
+        closeDemotionConfirm();
+        mutation.mutate();
+      }}
+      isPending={mutation.isPending}
+      title={
+        isUpdate
+          ? translate("Confirm update BOM item", "تأكيد تحديث بند قائمة المواد")
+          : translate("Confirm add BOM item", "تأكيد إضافة بند قائمة المواد")
+      }
+      message={
+        isUpdate
+          ? translate("Are you sure you want to update this BOM item?", "هل أنت متأكد من تحديث بند قائمة المواد هذا؟")
+          : translate("Are you sure you want to add this BOM item?", "هل أنت متأكد من إضافة بند قائمة المواد هذا؟")
+      }
+      confirmLabel={
+        isUpdate
+          ? translate("Update anyway", "تحديث على أي حال")
+          : translate("Add anyway", "إضافة على أي حال")
+      }
+    />
+    </>
   );
 }

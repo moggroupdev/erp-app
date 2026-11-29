@@ -17,11 +17,12 @@ import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit }
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import type { BomItemWithMaterial } from "@/types/bom";
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
-import { Badge, Button, NumberInput, Table, TextInput } from "@mantine/core";
-import { Plus, Trash2 } from "lucide-react";
+import { Alert, Badge, Button, NumberInput, Table, TextInput } from "@mantine/core";
+import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
+import { getReadyBomDemotionWarning } from "@/lib/constants/enums/product-bom-status";
 import DataSelect from "@/components/ui/data-select";
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
 import SelectProductionSubDepartment from "@/components/global/selections/enum-based/select-production-sub-department";
@@ -505,20 +506,19 @@ export default function BomDraftForm({
       ? translate("Confirm update BOM", "تأكيد تحديث قائمة المواد")
       : translate("Confirm create BOM", "تأكيد إنشاء قائمة المواد");
 
-  const confirmMessage = (() => {
-    const base =
-      mode === "edit"
-        ? translate("Are you sure you want to update this BOM?", "هل أنت متأكد من تحديث قائمة المواد هذه؟")
-        : translate("Are you sure you want to create this BOM?", "هل أنت متأكد من إنشاء قائمة المواد هذه؟");
-    if (!warnReadyDemotion) return base;
-    return `${base} ${translate(
-      "Saving will move this BOM from Ready to In Review.",
-      "سيؤدي الحفظ إلى نقل قائمة المواد من جاهز إلى قيد المراجعة.",
-    )}`;
-  })();
+  const confirmMessage =
+    mode === "edit"
+      ? translate("Are you sure you want to update this BOM?", "هل أنت متأكد من تحديث قائمة المواد هذه؟")
+      : translate("Are you sure you want to create this BOM?", "هل أنت متأكد من إنشاء قائمة المواد هذه؟");
 
   const confirmActionLabel =
-    mode === "edit" ? translate("Confirm & Update", "تأكيد وتحديث") : translate("Confirm & Create", "تأكيد وإنشاء");
+    mode === "edit"
+      ? warnReadyDemotion
+        ? translate("Update anyway", "تحديث على أي حال")
+        : translate("Confirm & Update", "تأكيد وتحديث")
+      : warnReadyDemotion
+        ? translate("Create anyway", "إنشاء على أي حال")
+        : translate("Confirm & Create", "تأكيد وإنشاء");
 
   return (
     <LayoutBox
@@ -811,12 +811,23 @@ export default function BomDraftForm({
         title={confirmTitle}
       >
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-gray-600">{confirmMessage}</p>
+          <p className="text-sm leading-[1.75] text-gray-700">{confirmMessage}</p>
+          {warnReadyDemotion && (
+            <Alert color="ochre" variant="light" radius="md" icon={<AlertTriangle size={16} />}>
+              <p className="text-sm leading-[1.75]">{getReadyBomDemotionWarning(translate)}</p>
+            </Alert>
+          )}
           <div className="flex gap-2">
             <Button variant="light" color="dark" radius="md" onClick={closeConfirm} disabled={isSubmitting} fullWidth>
               {translation.cancel}
             </Button>
-            <Button radius="md" color="teal" loading={isSubmitting} onClick={handleConfirmSubmit} fullWidth>
+            <Button
+              radius="md"
+              color={warnReadyDemotion ? "ochre" : "teal"}
+              loading={isSubmitting}
+              onClick={handleConfirmSubmit}
+              fullWidth
+            >
               {confirmActionLabel}
             </Button>
           </div>
