@@ -5,16 +5,18 @@ import type { ProductionBomFollowUpDimension } from "@/types/reports";
 
 export const BOM_FOLLOW_UP_SORT_VALUES = [
   "product_title",
-  "product_code",
+  "product_title_desc",
   "bom_status",
+  "bom_status_desc",
   "category",
+  "category_desc",
   "empty_first",
-  "status_then_empty",
+  "empty_first_desc",
 ] as const;
 
 export type BomFollowUpSort = (typeof BOM_FOLLOW_UP_SORT_VALUES)[number];
 
-export const DEFAULT_BOM_FOLLOW_UP_SORT: BomFollowUpSort = "product_title";
+export const DEFAULT_BOM_FOLLOW_UP_SORT: BomFollowUpSort = "bom_status_desc";
 
 const STATUS_RANK: Record<ProductBomStatus, number> = {
   [PRODUCT_BOM_STATUSES.DRAFT]: 0,
@@ -30,24 +32,40 @@ export function parseBomFollowUpSort(value: string | null | undefined): BomFollo
   return isValidBomFollowUpSort(value) ? value : DEFAULT_BOM_FOLLOW_UP_SORT;
 }
 
+function withReverseLabel(label: string, reverse: boolean, translate: (en: string, ar: string) => string) {
+  if (!reverse) return label;
+  return `${label} (${translate("reverse", "عكسي")})`;
+}
+
 export function getBomFollowUpSortLabel(
   sort: BomFollowUpSort,
   translate: (en: string, ar: string) => string,
 ) {
   switch (sort) {
-    case "product_code":
-      return translate("Product code", "كود المنتج");
+    case "product_title":
+      return translate("Product name", "اسم المنتج");
+    case "product_title_desc":
+      return withReverseLabel(translate("Product name", "اسم المنتج"), true, translate);
     case "bom_status":
       return translate("BOM status, then product name", "حالة قائمة المواد ثم اسم المنتج");
+    case "bom_status_desc":
+      return withReverseLabel(
+        translate("BOM status, then product name", "حالة قائمة المواد ثم اسم المنتج"),
+        true,
+        translate,
+      );
     case "category":
       return translate("Category, then product name", "الفئة ثم اسم المنتج");
+    case "category_desc":
+      return withReverseLabel(translate("Category, then product name", "الفئة ثم اسم المنتج"), true, translate);
     case "empty_first":
       return translate("Empty BOMs first, then product name", "القوائم الفارغة أولاً ثم اسم المنتج");
-    case "status_then_empty":
-      return translate("Status, empty first, then product name", "الحالة ثم الفارغة ثم اسم المنتج");
-    case "product_title":
-    default:
-      return translate("Product name", "اسم المنتج");
+    case "empty_first_desc":
+      return withReverseLabel(
+        translate("Empty BOMs first, then product name", "القوائم الفارغة أولاً ثم اسم المنتج"),
+        true,
+        translate,
+      );
   }
 }
 
@@ -70,9 +88,14 @@ function compareDimensionTieBreak(a: ProductionBomFollowUpDimension, b: Producti
   return compareText(a.dimensionId, b.dimensionId, locale);
 }
 
-function compareProductTitle(a: ProductionBomFollowUpDimension, b: ProductionBomFollowUpDimension, locale: Locale) {
+function compareProductTitle(
+  a: ProductionBomFollowUpDimension,
+  b: ProductionBomFollowUpDimension,
+  locale: Locale,
+  reverse = false,
+) {
   const byTitle = compareText(a.productTitle, b.productTitle, locale);
-  if (byTitle !== 0) return byTitle;
+  if (byTitle !== 0) return reverse ? -byTitle : byTitle;
   return compareDimensionTieBreak(a, b, locale);
 }
 
@@ -89,38 +112,30 @@ export function sortBomFollowUpDimensions(
 
   sorted.sort((a, b) => {
     switch (sort) {
-      case "product_code": {
-        const byCode = compareText(a.productCode, b.productCode, locale);
-        if (byCode !== 0) return byCode;
-        return compareDimensionTieBreak(a, b, locale);
-      }
-      case "bom_status": {
-        const byStatus = STATUS_RANK[a.bomStatus] - STATUS_RANK[b.bomStatus];
-        if (byStatus !== 0) return byStatus;
-        return compareProductTitle(a, b, locale);
-      }
-      case "category": {
-        const byMain = compareText(a.mainCategoryTitle, b.mainCategoryTitle, locale);
-        if (byMain !== 0) return byMain;
-        const bySub = compareText(a.subCategoryTitle, b.subCategoryTitle, locale);
-        if (bySub !== 0) return bySub;
-        return compareProductTitle(a, b, locale);
-      }
-      case "empty_first": {
-        const byEmpty = Number(isEmptyBom(b)) - Number(isEmptyBom(a));
-        if (byEmpty !== 0) return byEmpty;
-        return compareProductTitle(a, b, locale);
-      }
-      case "status_then_empty": {
-        const byStatus = STATUS_RANK[a.bomStatus] - STATUS_RANK[b.bomStatus];
-        if (byStatus !== 0) return byStatus;
-        const byEmpty = Number(isEmptyBom(b)) - Number(isEmptyBom(a));
-        if (byEmpty !== 0) return byEmpty;
-        return compareProductTitle(a, b, locale);
-      }
       case "product_title":
-      default:
         return compareProductTitle(a, b, locale);
+      case "product_title_desc":
+        return compareProductTitle(a, b, locale, true);
+      case "bom_status":
+      case "bom_status_desc": {
+        const byStatus = STATUS_RANK[a.bomStatus] - STATUS_RANK[b.bomStatus];
+        if (byStatus !== 0) return sort === "bom_status_desc" ? -byStatus : byStatus;
+        return compareProductTitle(a, b, locale);
+      }
+      case "category":
+      case "category_desc": {
+        const byMain = compareText(a.mainCategoryTitle, b.mainCategoryTitle, locale);
+        if (byMain !== 0) return sort === "category_desc" ? -byMain : byMain;
+        const bySub = compareText(a.subCategoryTitle, b.subCategoryTitle, locale);
+        if (bySub !== 0) return sort === "category_desc" ? -bySub : bySub;
+        return compareProductTitle(a, b, locale);
+      }
+      case "empty_first":
+      case "empty_first_desc": {
+        const emptyFirst = Number(isEmptyBom(b)) - Number(isEmptyBom(a));
+        if (emptyFirst !== 0) return sort === "empty_first_desc" ? -emptyFirst : emptyFirst;
+        return compareProductTitle(a, b, locale);
+      }
     }
   });
 
