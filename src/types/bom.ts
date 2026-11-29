@@ -1,3 +1,4 @@
+import type { ProductBomStatus } from "@/lib/constants/enums/product-bom-status";
 import type { ProductSourceType } from "@/lib/constants/enums/product-source-types";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { MaterialType } from "@/lib/constants/enums/material-types";
@@ -81,6 +82,7 @@ export type Bom = {
   diameter: number | null;
   height: number;
   isStandard: boolean;
+  bomStatus: ProductBomStatus;
   notes: string | null;
   product: {
     code: string;
@@ -146,4 +148,8 @@ export type UpdateBomItemDto = Partial<Pick<CreateBomItemDto, "quantityRequired"
   unitOfMeasurementSelected: MaterialUnit;
   productionSubDepartment: ProductionSubDepartment;
   mmSourcingType: MmSourcingType | null;
+};
+
+export type SetBomStatusDto = {
+  bomStatus: ProductBomStatus;
 };

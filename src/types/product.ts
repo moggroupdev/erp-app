@@ -1,3 +1,4 @@
+import type { ProductBomStatus } from "@/lib/constants/enums/product-bom-status";
 import type { ProductSourceType } from "@/lib/constants/enums/product-source-types";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 
@@ -24,6 +25,7 @@ export type ProductDimension = {
   diameter: number | null;
   height: number;
   isStandard: boolean;
+  bomStatus: ProductBomStatus;
   notes: string | null;
   createdAt: Date;
   createdBy: string;

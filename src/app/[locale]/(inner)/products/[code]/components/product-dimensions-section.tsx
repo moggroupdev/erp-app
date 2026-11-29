@@ -7,6 +7,10 @@ import { useDisclosure } from "@mantine/hooks";
 import useHasPermission from "@/hooks/use-has-permission";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { isManufactured } from "@/lib/constants/enums/product-source-types";
+import {
+  getProductBomStatusBadgeColor,
+  getProductBomStatusLabel,
+} from "@/lib/constants/enums/product-bom-status";
 import type { ProductDimension, ProductWithCreator } from "@/types/product";
 import { ActionIcon, Badge, Button, FloatingPosition, Menu, Table, Tooltip } from "@mantine/core";
 import { Box, Pencil, Plus, Star } from "lucide-react";
@@ -22,7 +26,7 @@ export default function ProductDimensionsSection({
   product: ProductWithCreator;
   dimensions: ProductDimension[];
 }) {
-  const { translate, translation } = useI18n();
+  const { locale, translate, translation } = useI18n();
   const getLocalizedHref = useLocaleHref();
 
   const canUpdateProduct = useHasPermission(PERMISSIONS.UPDATE_PRODUCT);
@@ -112,6 +116,11 @@ export default function ProductDimensionsSection({
                 <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                   {translate("Standard", "نمطي")}
                 </Table.Th>
+                {manufactured && (
+                  <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                    {translate("BOM Status", "حالة قائمة المواد")}
+                  </Table.Th>
+                )}
                 {(manufactured || canUpdateProduct) && <Table.Th />}
               </Table.Tr>
             </Table.Thead>
@@ -147,6 +156,13 @@ export default function ProductDimensionsSection({
                       <EmptyValue />
                     )}
                   </Table.Td>
+                  {manufactured && (
+                    <Table.Td>
+                      <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(dimension.bomStatus)} radius="md">
+                        {getProductBomStatusLabel(dimension.bomStatus, locale)}
+                      </Badge>
+                    </Table.Td>
+                  )}
                   {(manufactured || canUpdateProduct) && (
                     <Table.Td w={0}>
                       <div className="flex items-center justify-end gap-1.5">

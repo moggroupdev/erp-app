@@ -186,6 +186,7 @@ export default function BomDraftForm({
   departmentsWithBom = [],
   isSubmitting,
   submitError,
+  warnReadyDemotion = false,
   onSubmit,
 }: {
   mode: "create" | "edit";
@@ -199,6 +200,8 @@ export default function BomDraftForm({
   departmentsWithBom?: ProductionSubDepartment[];
   isSubmitting: boolean;
   submitError?: unknown;
+  /** When true, the confirm modal mentions demotion from ready to in review. */
+  warnReadyDemotion?: boolean;
   onSubmit: (payload: { productionSubDepartment: ProductionSubDepartment; items: BomDraftSubmitItem[] }) => Promise<void>;
 }) {
   const { locale, translate, translation } = useI18n();
@@ -502,10 +505,17 @@ export default function BomDraftForm({
       ? translate("Confirm update BOM", "تأكيد تحديث قائمة المواد")
       : translate("Confirm create BOM", "تأكيد إنشاء قائمة المواد");
 
-  const confirmMessage =
-    mode === "edit"
-      ? translate("Are you sure you want to update this BOM?", "هل أنت متأكد من تحديث قائمة المواد هذه؟")
-      : translate("Are you sure you want to create this BOM?", "هل أنت متأكد من إنشاء قائمة المواد هذه؟");
+  const confirmMessage = (() => {
+    const base =
+      mode === "edit"
+        ? translate("Are you sure you want to update this BOM?", "هل أنت متأكد من تحديث قائمة المواد هذه؟")
+        : translate("Are you sure you want to create this BOM?", "هل أنت متأكد من إنشاء قائمة المواد هذه؟");
+    if (!warnReadyDemotion) return base;
+    return `${base} ${translate(
+      "Saving will move this BOM from Ready to In Review.",
+      "سيؤدي الحفظ إلى نقل قائمة المواد من جاهز إلى قيد المراجعة.",
+    )}`;
+  })();
 
   const confirmActionLabel =
     mode === "edit" ? translate("Confirm & Update", "تأكيد وتحديث") : translate("Confirm & Create", "تأكيد وإنشاء");

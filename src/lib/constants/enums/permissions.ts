@@ -81,6 +81,7 @@ export const PERMISSION_VALUES = [
   "add_product_bom",
   "read_product_boms",
   "update_product_bom",
+  "set_product_bom_status",
   "read_inventory_transactions",
   "add_inventory_transaction",
   "read_material_purchase_orders",
@@ -401,6 +402,13 @@ export const PERMISSION_LABELS: LocalizedEntity<Permission> = {
     label: {
       en: "Update BOM",
       ar: "تحديث قائمة المواد",
+    },
+  },
+  set_product_bom_status: {
+    value: "set_product_bom_status",
+    label: {
+      en: "Set BOM Status",
+      ar: "تعيين حالة قائمة المواد",
     },
   },
   read_customers: {
@@ -1046,6 +1054,7 @@ export const PERMISSION_DOMAIN_GROUPS: PermissionDomainGroup[] = [
       "add_product_bom",
       "read_product_boms",
       "update_product_bom",
+      "set_product_bom_status",
     ],
   },
   {

@@ -13,6 +13,11 @@ import { isManufacturedMaterial, supportsUnitConversions } from "@/lib/constants
 import { isPurchasedMmSourcing, type MmSourcingType } from "@/lib/constants/enums/mm-sourcing-types";
 import { getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
+import {
+  getReadyBomDemotionWarning,
+  PRODUCT_BOM_STATUSES,
+  type ProductBomStatus,
+} from "@/lib/constants/enums/product-bom-status";
 import type { BomItemWithMaterial } from "@/types/bom";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import { Alert, Button, Checkbox, NumberInput, Textarea } from "@mantine/core";
@@ -31,6 +36,7 @@ export default function BomItemModal({
   itemToUpdate,
   setItemToUpdate,
   existingItems = [],
+  bomStatus,
 }: {
   opened: boolean;
   close: () => void;
@@ -38,6 +44,7 @@ export default function BomItemModal({
   itemToUpdate: BomItemWithMaterial | null;
   setItemToUpdate: React.Dispatch<React.SetStateAction<BomItemWithMaterial | null>>;
   existingItems?: BomItemWithMaterial[];
+  bomStatus?: ProductBomStatus;
 }) {
   const { locale, translate, translation } = useI18n();
 
@@ -157,6 +164,7 @@ export default function BomItemModal({
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
       toast.success(
         isUpdate
           ? translate("BOM item updated successfully.", "تم تحديث بند قائمة المواد بنجاح.")
@@ -212,6 +220,11 @@ export default function BomItemModal({
           "البند الذي لم يعد مستخدماً يحتاج كمية قديمة أكبر من 0.",
         ),
       );
+    }
+
+    if (bomStatus === PRODUCT_BOM_STATUSES.READY) {
+      const confirmed = window.confirm(getReadyBomDemotionWarning(translate));
+      if (!confirmed) return;
     }
 
     mutation.mutate();

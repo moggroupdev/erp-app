@@ -17,6 +17,14 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getProductSourceTypeLabel } from "@/lib/constants/enums/product-source-types";
+import {
+  getProductBomStatusBadgeColor,
+  getProductBomStatusLabel,
+  getReadyBomDemotionWarning,
+  isValidProductBomStatus,
+  PRODUCT_BOM_STATUSES,
+  type ProductBomStatus,
+} from "@/lib/constants/enums/product-bom-status";
 import { formatDimensionLabel, formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { getMmSourcingTypeLabel, isPurchasedMmSourcing } from "@/lib/constants/enums/mm-sourcing-types";
@@ -81,6 +89,7 @@ import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
 import EntityDetails, { EmptyValue, type DetailRow } from "@/components/ui/entity-details";
 import BomItemModal from "@/components/global/data-modals/bom-item-modal";
+import SelectProductBomStatus from "@/components/global/selections/enum-based/select-product-bom-status";
 import BomPrintDocument from "@/components/documents/bom/bom-print-document";
 import BomNoCostPrintDocument from "@/components/documents/bom/bom-no-cost-print-document";
 import BomZeroPricePrintDocument from "@/components/documents/bom/bom-zero-price-print-document";
@@ -122,6 +131,8 @@ export default function Page() {
   const canAddBom = !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.ADD_PRODUCT_BOM));
   const canUpdateBom = !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.UPDATE_PRODUCT_BOM));
   const canManageBom = canAddBom || canUpdateBom;
+  const canSetBomStatus =
+    !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.SET_PRODUCT_BOM_STATUS));
   const canReadPricingFactor =
     !!user &&
     (user.isAdmin ||
@@ -173,6 +184,7 @@ export default function Page() {
     mutationFn: (itemId: string) => bomsApi.deleteItem({ privateRequest, itemId }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
       toast.success(translate("BOM item deleted successfully.", "تم حذف بند قائمة المواد بنجاح."));
       setItemToDelete(null);
     },
@@ -182,8 +194,22 @@ export default function Page() {
     mutationFn: () => bomsApi.deleteAll({ privateRequest, dimensionId }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
       toast.success(translate("All BOM items deleted successfully.", "تم حذف جميع بنود قائمة المواد بنجاح."));
       handleCloseDeleteAll();
+    },
+  });
+
+  const setStatusMutation = useMutation({
+    mutationFn: (bomStatus: ProductBomStatus) =>
+      bomsApi.setStatus({ privateRequest, dimensionId, dto: { bomStatus } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+      toast.success(translate("BOM status updated successfully.", "تم تحديث حالة قائمة المواد بنجاح."));
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(locale, error));
     },
   });
 
@@ -619,6 +645,25 @@ export default function Page() {
             </Badge>
           ) : (
             <EmptyValue />
+          ),
+        },
+        {
+          key: translate("BOM Status", "حالة قائمة المواد"),
+          value: canSetBomStatus ? (
+            <SelectProductBomStatus
+              value={bom.bomStatus}
+              setValue={(value) => {
+                if (!value || !isValidProductBomStatus(value) || value === bom.bomStatus) return;
+                setStatusMutation.mutate(value);
+              }}
+              disabled={setStatusMutation.isPending}
+              clearable={false}
+              w={200}
+            />
+          ) : (
+            <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(bom.bomStatus)} radius="md">
+              {getProductBomStatusLabel(bom.bomStatus, locale)}
+            </Badge>
           ),
         },
         {
@@ -1189,6 +1234,7 @@ export default function Page() {
                   itemToUpdate={itemToUpdate}
                   setItemToUpdate={setItemToUpdate}
                   existingItems={bomItems}
+                  bomStatus={bom.bomStatus}
                 />
 
                 <Modal
@@ -1310,7 +1356,11 @@ export default function Page() {
                         )
                       : ""
                   }
-                  warning={translate("This action cannot be undone.", "هذا الإجراء لا يمكن التراجع عنه.")}
+                  warning={
+                    bom.bomStatus === PRODUCT_BOM_STATUSES.READY
+                      ? `${translate("This action cannot be undone.", "هذا الإجراء لا يمكن التراجع عنه.")} ${getReadyBomDemotionWarning(translate)}`
+                      : translate("This action cannot be undone.", "هذا الإجراء لا يمكن التراجع عنه.")
+                  }
                   action={() => {
                     if (itemToDelete) deleteMutation.mutate(itemToDelete.id);
                   }}
@@ -1326,10 +1376,17 @@ export default function Page() {
                     `You're about to permanently delete the entire BOM for this dimension (${bomItems.length} items across all production departments).`,
                     `أنت على وشك حذف قائمة المواد بالكامل لهذا المقاس بشكل دائم (${bomItems.length} بند عبر جميع أقسام الانتاج).`,
                   )}
-                  warning={translate(
-                    "This removes every BOM row for this dimension and cannot be undone.",
-                    "سيؤدي هذا إلى إزالة كل صفوف قائمة المواد لهذا المقاس ولا يمكن التراجع عنه.",
-                  )}
+                  warning={
+                    bom.bomStatus === PRODUCT_BOM_STATUSES.READY
+                      ? `${translate(
+                          "This removes every BOM row for this dimension and cannot be undone.",
+                          "سيؤدي هذا إلى إزالة كل صفوف قائمة المواد لهذا المقاس ولا يمكن التراجع عنه.",
+                        )} ${getReadyBomDemotionWarning(translate)}`
+                      : translate(
+                          "This removes every BOM row for this dimension and cannot be undone.",
+                          "سيؤدي هذا إلى إزالة كل صفوف قائمة المواد لهذا المقاس ولا يمكن التراجع عنه.",
+                        )
+                  }
                   action={() => {
                     if (canConfirmDeleteAll) deleteAllMutation.mutate();
                   }}
