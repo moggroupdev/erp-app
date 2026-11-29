@@ -14,6 +14,7 @@ export type AuditLog = {
   actorRoleId: string | null;
   actorDepartmentId: string | null;
   operationId: string | null;
+  operationName: string | null;
   ipAddress: string | null;
   userAgent: string | null;
   parentTableName: string | null;

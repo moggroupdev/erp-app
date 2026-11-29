@@ -5,6 +5,7 @@ import { Table } from "@mantine/core";
 import { Eye, Filter } from "lucide-react";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
+import { truncateUuid } from "@/lib/helpers/audit-log-filters";
 import { getAuditedTableLabel } from "@/lib/constants/audit-tables";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import type { AuditLog } from "@/types/audit-log";
@@ -43,7 +44,7 @@ export default function AuditLogRow({ log, group, onFilterByOperationId }: Audit
         <Link
           href={detailHref}
           title={translate("View details", "عرض التفاصيل")}
-          className="inline-flex rounded-lg bg-haze-50 p-1.5 text-haze-600 transition-colors hover:bg-haze-100"
+          className="bg-haze-50 text-haze-600 hover:bg-haze-100 inline-flex rounded-lg p-1.5 transition-colors"
         >
           <Eye size={14} />
         </Link>
@@ -77,25 +78,31 @@ export default function AuditLogRow({ log, group, onFilterByOperationId }: Audit
         </div>
       </Table.Td>
       {group.showOperationCell && (
-        <Table.Td
-          rowSpan={group.rowSpan > 1 ? group.rowSpan : undefined}
-          className={`align-top ${stripeClass}`}
-        >
-          {log.operationId ? (
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono" title={log.operationId}>
-                {log.operationId}
-              </span>
-              {onFilterByOperationId && (
-                <button
-                  type="button"
-                  title={translate("Filter by Operation ID", "تصفية حسب معرف العملية")}
-                  onClick={() => onFilterByOperationId(log.operationId!)}
-                  className="rounded-md bg-haze-50 p-1 text-haze-600 transition-colors hover:text-haze-600"
-                >
-                  <Filter size={12.5} />
-                </button>
-              )}
+        <Table.Td rowSpan={group.rowSpan > 1 ? group.rowSpan : undefined} className={`align-top ${stripeClass}`}>
+          {log.operationName || log.operationId ? (
+            <div className="flex flex-col gap-1.5">
+              {log.operationName ? (
+                <span className="font-mono text-sm break-all text-gray-800" title={log.operationName}>
+                  {log.operationName}
+                </span>
+              ) : null}
+              {log.operationId ? (
+                <div className="flex items-center gap-1.5 text-xs text-gray-500">
+                  <span className="font-mono" title={log.operationId}>
+                    {log.operationId}
+                  </span>
+                  {onFilterByOperationId && (
+                    <button
+                      type="button"
+                      title={translate("Filter by Operation ID", "تصفية حسب معرف العملية")}
+                      onClick={() => onFilterByOperationId(log.operationId!)}
+                      className="bg-haze-50 text-haze-600 hover:text-haze-600 rounded-md p-1 transition-colors"
+                    >
+                      <Filter size={12.5} />
+                    </button>
+                  )}
+                </div>
+              ) : null}
             </div>
           ) : (
             <span className="text-gray-400">-</span>
