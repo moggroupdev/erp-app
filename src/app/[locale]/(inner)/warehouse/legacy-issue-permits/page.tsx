@@ -35,6 +35,7 @@ import NoResultsSection from "@/components/ui/sections/no-results";
 import RefetchButton from "@/components/ui/refetch-button";
 import ActionsMenu from "@/components/ui/actions-menu";
 import PrintNotedItemsModal from "./components/print-noted-items-modal";
+import PrintEmptyItemPermitsModal from "./components/print-empty-item-permits-modal";
 
 const PAGE_TITLE = { en: "Legacy Issue Permits", ar: "أذونات الصرف المرحلية" };
 
@@ -118,6 +119,8 @@ export default function Page() {
 
   const [printNotedItemsOpened, { open: openPrintNotedItems, close: closePrintNotedItems }] =
     useDisclosure(false);
+  const [printEmptyItemPermitsOpened, { open: openPrintEmptyItemPermits, close: closePrintEmptyItemPermits }] =
+    useDisclosure(false);
 
   useEffect(() => {
     router.replace(`?` + new URLSearchParams(removeEmptyParams(urlParams)), { scroll: false });
@@ -146,6 +149,9 @@ export default function Page() {
             <ActionsMenu>
               <Menu.Item leftSection={<Printer size={14} />} onClick={openPrintNotedItems}>
                 {translate("Print items with notes", "طباعة البنود ذات الملاحظات")}
+              </Menu.Item>
+              <Menu.Item leftSection={<Printer size={14} />} onClick={openPrintEmptyItemPermits}>
+                {translate("Print permits with empty items", "طباعة الأذونات ذات البنود الفارغة")}
               </Menu.Item>
               {canCreatePermit && <Menu.Divider />}
               {canCreatePermit && (
@@ -303,6 +309,10 @@ export default function Page() {
       )}
 
       <PrintNotedItemsModal opened={printNotedItemsOpened} close={closePrintNotedItems} />
+      <PrintEmptyItemPermitsModal
+        opened={printEmptyItemPermitsOpened}
+        close={closePrintEmptyItemPermits}
+      />
     </LayoutBox>
   );
 }

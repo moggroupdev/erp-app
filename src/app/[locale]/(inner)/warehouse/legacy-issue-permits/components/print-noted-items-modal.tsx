@@ -20,7 +20,7 @@ import {
 } from "@/lib/constants/enums/production-sub-departments";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import { formatDate } from "@/lib/helpers/date-formaters";
-import type { LegacyIssuePermitNotedItemsFilters } from "@/types/legacy-issue-permit";
+import type { LegacyIssuePermitPrintFilters } from "@/types/legacy-issue-permit";
 import Modal from "@/components/ui/modal";
 import PrintDocument from "@/components/ui/print-document";
 import DatePickerInput from "@/components/ui/date-picker-input";
@@ -65,7 +65,7 @@ export default function PrintNotedItemsModal({
 
   const dateRangeInvalid = Boolean(from && to && from > to);
 
-  const filters: LegacyIssuePermitNotedItemsFilters = useMemo(
+  const filters: LegacyIssuePermitPrintFilters = useMemo(
     () => ({
       from: from || undefined,
       to: to || undefined,

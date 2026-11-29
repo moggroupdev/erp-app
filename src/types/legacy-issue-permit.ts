@@ -63,6 +63,18 @@ export type LegacyIssuePermitNeighbors = {
   next: LegacyIssuePermitNeighbor | null;
 };
 
+/** Shared filters for legacy issue permit print endpoints. */
+export type LegacyIssuePermitPrintFilters = {
+  from?: string;
+  to?: string;
+  permitType?: LegacyIssuePermitType;
+  productionSubDepartment?: ProductionSubDepartment;
+  isSst?: boolean;
+  isCancelled?: boolean;
+  customerId?: string;
+  creatorId?: string;
+};
+
 /** Flat row from `GET /legacy-issue-permits/items-with-notes` for print. */
 export type LegacyIssuePermitNotedItem = {
   itemId: string;
@@ -80,15 +92,21 @@ export type LegacyIssuePermitNotedItem = {
   permitType: LegacyIssuePermitType;
 };
 
-export type LegacyIssuePermitNotedItemsFilters = {
-  from?: string;
-  to?: string;
-  permitType?: LegacyIssuePermitType;
-  productionSubDepartment?: ProductionSubDepartment;
-  isSst?: boolean;
-  isCancelled?: boolean;
-  customerId?: string;
-  creatorId?: string;
+/** Header row from `GET /legacy-issue-permits/with-empty-items` for print. */
+export type LegacyIssuePermitWithEmptyItems = {
+  id: string;
+  issuePermitNumber: string;
+  date: Date;
+  permitType: LegacyIssuePermitType;
+  productionSubDepartment: ProductionSubDepartment | null;
+  contractNumber: string | null;
+  maintenanceOrderNumber: string | null;
+  hasMultipleCustomers: boolean;
+  customer: { id: string; code: string; name: string } | null;
+  isSst: boolean;
+  isCancelled: boolean;
+  notes: string | null;
+  emptyItemCount: number;
 };
 
 // ==================== DTOs ====================

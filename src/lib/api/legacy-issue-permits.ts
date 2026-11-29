@@ -9,7 +9,8 @@ import type {
   LegacyIssuePermitItem,
   LegacyIssuePermitNeighbors,
   LegacyIssuePermitNotedItem,
-  LegacyIssuePermitNotedItemsFilters,
+  LegacyIssuePermitPrintFilters,
+  LegacyIssuePermitWithEmptyItems,
   ReorderLegacyIssuePermitItemsDto,
   UpdateLegacyIssuePermitDto,
   UpdateLegacyIssuePermitItemDto,
@@ -46,11 +47,36 @@ const legacyIssuePermitsApi = {
     signal,
   }: {
     privateRequest: PrivateRequest;
-    filters?: LegacyIssuePermitNotedItemsFilters;
+    filters?: LegacyIssuePermitPrintFilters;
     signal?: AbortSignal;
   }) {
     return await privateRequest<LegacyIssuePermitNotedItem[]>({
       url: "legacy-issue-permits/items-with-notes",
+      params: removeEmptyParams({
+        from: filters.from,
+        to: filters.to,
+        permitType: filters.permitType,
+        productionSubDepartment: filters.productionSubDepartment,
+        isSst: filters.isSst,
+        isCancelled: filters.isCancelled,
+        customerId: filters.customerId,
+        creatorId: filters.creatorId,
+      }),
+      signal,
+    });
+  },
+
+  async listWithEmptyItems({
+    privateRequest,
+    filters = {},
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    filters?: LegacyIssuePermitPrintFilters;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<LegacyIssuePermitWithEmptyItems[]>({
+      url: "legacy-issue-permits/with-empty-items",
       params: removeEmptyParams({
         from: filters.from,
         to: filters.to,
