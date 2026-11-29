@@ -76,6 +76,7 @@ import {
 } from "@mantine/core";
 import {
   Calculator,
+  Copy,
   EllipsisVertical,
   Factory,
   Layers,
@@ -112,6 +113,7 @@ import CopyButton from "@/components/ui/copy-button";
 import BomItemUnitPrice from "./components/bom-item-unit-price";
 import BulkZeroCostingModal from "./components/bulk-zero-costing-modal";
 import BulkZeroManufacturingCostModal from "./components/bulk-zero-manufacturing-cost-modal";
+import CopyBomModal from "./components/copy-bom-modal";
 import ManufacturingUnitCost from "./components/manufacturing-unit-cost";
 import type { QuantityDisplayMode } from "@/lib/helpers/bom-display";
 
@@ -139,6 +141,7 @@ export default function Page() {
   const { helpers: productCategoryHelpers } = useProductCategories();
 
   const canAddBom = !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.ADD_PRODUCT_BOM));
+  const canReadProducts = !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.READ_PRODUCTS));
   const canUpdateBom = !!user && (user.isAdmin || user.role.permissions.includes(PERMISSIONS.UPDATE_PRODUCT_BOM));
   const canManageBom = canAddBom || canUpdateBom;
   const canSetBomStatus =
@@ -162,6 +165,7 @@ export default function Page() {
   useDocumentTitle(`${bom?.product.title || translate(PAGE_TITLE.en, PAGE_TITLE.ar)} | ${translate("BOM", "قائمة المواد")}`);
 
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false);
+  const [copyBomOpened, { open: openCopyBom, close: closeCopyBom }] = useDisclosure(false);
   const [deleteAllOpened, { open: openDeleteAll, close: closeDeleteAll }] = useDisclosure(false);
   const [setStatusOpened, { open: openSetStatus, close: closeSetStatus }] = useDisclosure(false);
   const [bulkZeroCostingOpened, { open: openBulkZeroCosting, close: closeBulkZeroCosting }] = useDisclosure(false);
@@ -708,6 +712,15 @@ export default function Page() {
               currentStatus={bom.bomStatus}
             />
 
+            {copyBomOpened ? (
+              <CopyBomModal
+                opened={copyBomOpened}
+                onClose={closeCopyBom}
+                targetDimensionId={dimensionId}
+                targetProductCode={bom.product.code}
+              />
+            ) : null}
+
             {!hasBom ? (
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
@@ -727,6 +740,12 @@ export default function Page() {
                           leftSection={<Plus size={14} />}
                         >
                           {translate("Create BOM", "إنشاء قائمة مواد")}
+                        </Menu.Item>
+                      )}
+                      {canAddBom && canReadProducts && <Menu.Divider />}
+                      {canAddBom && canReadProducts && (
+                        <Menu.Item leftSection={<Copy size={14} />} onClick={openCopyBom}>
+                          {translate("Copy from another BOM", "نسخ من قائمة مواد أخرى")}
                         </Menu.Item>
                       )}
                     </ActionsMenu>
