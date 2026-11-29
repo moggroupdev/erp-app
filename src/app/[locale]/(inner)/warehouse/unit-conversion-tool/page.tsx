@@ -12,7 +12,9 @@ import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import {
   getEnteredQuantityInBaseUnit,
+  getInitialMaterialUnit,
   resolveDisplayUnit,
+  shouldShowMaterialUnitSelect,
   toDisplayQuantity,
   toDisplayUnitPrice,
 } from "@/lib/helpers/unit-conversion";
@@ -96,7 +98,7 @@ function getRowUnitOptions(row: CalculatorRow, locale: Locale) {
 }
 
 function showUnitSelect(row: CalculatorRow) {
-  return !!row.material && row.material.unitConversions.length > 0;
+  return shouldShowMaterialUnitSelect(row.material?.materialType, row.material?.unitConversions ?? []);
 }
 
 function getKnownUnits(material: MaterialWithUnitConversionsSelection): MaterialUnit[] {
@@ -291,7 +293,11 @@ function ItemRow({
           />
         ) : null}
       </Table.Td>
-      <Table.Td className={`${TABLE_COLUMN_CLASS.unit} focus-within:bg-haze-50/60 align-top! transition-colors`}>
+      <Table.Td
+        className={`${TABLE_COLUMN_CLASS.unit} focus-within:bg-haze-50/60 align-top! transition-colors${
+          showUnitSelect(row) && row.material && !row.enteredUnit ? " bg-clay-50" : ""
+        }`}
+      >
         {row.material ? (
           showUnitSelect(row) ? (
             <DataSelect
@@ -299,14 +305,16 @@ function ItemRow({
               setValue={(next) => {
                 const resolved = typeof next === "function" ? next(row.enteredUnit) : next;
                 onUpdate(row.key, {
-                  enteredUnit: (resolved as MaterialUnit | null) ?? row.material?.unitOfMeasurement ?? null,
+                  enteredUnit: (resolved as MaterialUnit | null) ?? null,
                 });
               }}
               data={getRowUnitOptions(row, locale)}
               variant="unstyled"
               radius={0}
               searchable
-              placeholder={translate("Unit", "الوحدة")}
+              clearable
+              error={!row.enteredUnit}
+              placeholder={translate("Select unit", "اختر الوحدة")}
               styles={{ input: { minHeight: 0, height: "auto", padding: 0, cursor: "pointer" } }}
             />
           ) : (
@@ -333,7 +341,13 @@ function ItemRow({
         ) : null}
       </Table.Td>
       <Table.Td className={`${TABLE_COLUMN_CLASS.otherUnits} py-2! align-top!`}>
-        <OtherUnitsCell computation={computation} locale={locale} currency={translation.currency} />
+        {showUnitSelect(row) && !row.enteredUnit ? (
+          <span className="text-clay-600 inline-block pt-1.5 text-sm">
+            {translate("Select a unit", "اختر الوحدة")}
+          </span>
+        ) : (
+          <OtherUnitsCell computation={computation} locale={locale} currency={translation.currency} />
+        )}
       </Table.Td>
       <Table.Td className={`${TABLE_COLUMN_CLASS.lineValue} pt-1.5! align-top! font-medium text-gray-800`}>
         <span className="inline-block pt-2.5!">
@@ -396,7 +410,7 @@ export default function Page() {
     updateRow(key, {
       materialCode: material?.code ?? null,
       material: material ?? null,
-      enteredUnit: material?.unitOfMeasurement ?? null,
+      enteredUnit: getInitialMaterialUnit(material),
     });
   }
 

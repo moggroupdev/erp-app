@@ -10,11 +10,12 @@ import bomsApi from "@/lib/api/boms";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { queryKeys } from "@/lib/api/query-keys";
-import { isManufacturedMaterial, supportsUnitConversions } from "@/lib/constants/enums/material-types";
+import { isManufacturedMaterial } from "@/lib/constants/enums/material-types";
 import { isPurchasedMmSourcing, type MmSourcingType } from "@/lib/constants/enums/mm-sourcing-types";
 import { getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import { PRODUCT_BOM_STATUSES, type ProductBomStatus } from "@/lib/constants/enums/product-bom-status";
+import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import type { BomItemWithMaterial } from "@/types/bom";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import { Alert, Button, Checkbox, NumberInput, Textarea } from "@mantine/core";
@@ -67,7 +68,7 @@ export default function BomItemModal({
   const baseUnit = activeMaterial?.unitOfMeasurement ?? null;
   const unitConversions = activeMaterial?.unitConversions ?? [];
   const materialType = activeMaterial?.materialType ?? null;
-  const showUnitSelect = !!materialType && supportsUnitConversions(materialType);
+  const showUnitSelect = shouldShowMaterialUnitSelect(materialType, unitConversions);
   const isMmMaterial = !!materialType && isManufacturedMaterial(materialType);
 
   const departmentMaterialCodes = useMemo(() => {
@@ -125,11 +126,6 @@ export default function BomItemModal({
       setUnit(initialEditValues.unit);
     } else reset();
   }, [initialEditValues]);
-
-  useEffect(() => {
-    if (!baseUnit) return;
-    setUnit((current) => current || baseUnit);
-  }, [baseUnit]);
 
   const resolvedMmSourcingType = isMmMaterial ? (mmSourcingType as MmSourcingType | null) : null;
 
@@ -278,7 +274,7 @@ export default function BomItemModal({
           setValue={setMaterialCode}
           onMaterialSelect={(material) => {
             setSelectedMaterial(material);
-            setUnit(material?.unitOfMeasurement ?? null);
+            setUnit(getInitialMaterialUnit(material));
             setMmSourcingType(null);
           }}
           excludeCodes={departmentMaterialCodes}
@@ -342,6 +338,8 @@ export default function BomItemModal({
               label={translate("Unit", "الوحدة")}
               placeholder={translate("Select unit", "اختر الوحدة")}
               required
+              clearable
+              error={!!materialCode && !unit}
               disabled={!baseUnit}
               searchable
             />
