@@ -38,7 +38,7 @@ function getCustomerMergeReferenceGroupLabel(
     case "customer_addresses":
       return translate("Addresses", "العناوين");
     case "customer_contact_persons":
-      return translate("Contact persons", "أشخاص الاتصال");
+      return translate("Contact persons", "جهات الاتصال");
     case "inquiries":
       return translate("Inquiries", "الاستفسارات");
     case "contracts":
@@ -389,7 +389,7 @@ function FlagClearSection({
           <li>{translate("Clear default address on the duplicate", "إزالة العنوان الافتراضي من المكرر")}</li>
         ) : null}
         {flagClear.clearRemovedPrimaryContact ? (
-          <li>{translate("Clear primary contact on the duplicate", "إزالة شخص الاتصال الأساسي من المكرر")}</li>
+          <li>{translate("Clear primary contact on the duplicate", "إزالة جهة الاتصال الأساسية من المكرر")}</li>
         ) : null}
       </ul>
     </div>

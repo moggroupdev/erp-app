@@ -69,7 +69,7 @@ export default function ContactPersonModal({ opened, close, entityType, entityId
     e.preventDefault();
     setValidationError("");
 
-    if (!name.trim()) return setValidationError(translate("Please enter the contact name.", "يرجى إدخال اسم شخص الاتصال."));
+    if (!name.trim()) return setValidationError(translate("Please enter the contact name.", "يرجى إدخال اسم جهة الاتصال."));
     if (phone && !validationRegex.globalPhone.test(phone))
       return setValidationError(translate("Please enter a valid phone number.", "يرجى إدخال رقم هاتف صالح."));
     if (email && !validationRegex.email.test(email))
@@ -87,7 +87,7 @@ export default function ContactPersonModal({ opened, close, entityType, entityId
     }, 250);
   }
 
-  const title = translate("Add Contact Person", "إضافة شخص اتصال");
+  const title = translate("Add Contact Person", "إضافة جهة اتصال");
   const isReadyToSubmit = !!name.trim();
 
   return (
@@ -132,7 +132,7 @@ export default function ContactPersonModal({ opened, close, entityType, entityId
         <Checkbox
           checked={isFirstContact || isPrimary}
           onChange={(e) => setIsPrimary(e.currentTarget.checked)}
-          label={translate("Set as primary contact", "تعيين كشخص اتصال أساسي")}
+          label={translate("Set as primary contact", "تعيين كجهة اتصال أساسية")}
           disabled={isFirstContact}
         />
 

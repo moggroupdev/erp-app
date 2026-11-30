@@ -68,7 +68,7 @@ export default function ContactPersonCard({
               {translate("Primary", "أساسي")}
             </span>
           ) : canSetPrimary ? (
-            <Tooltip withArrow label={translate("Set as primary contact", "تعيين كشخص اتصال أساسي")}>
+            <Tooltip withArrow label={translate("Set as primary contact", "تعيين كجهة اتصال أساسية")}>
               <button
                 type="button"
                 onClick={openModal}
@@ -110,13 +110,13 @@ export default function ContactPersonCard({
       <Modal
         opened={modalOpened}
         onClose={handleCloseModal}
-        title={translate("Set as primary contact", "تعيين كشخص اتصال أساسي")}
+        title={translate("Set as primary contact", "تعيين كجهة اتصال أساسية")}
       >
         <form onSubmit={handleConfirmSettingAsPrimary} className="flex flex-col gap-3">
           <p className="text-sm">
             {translate(
               "Are you sure you want to set this person as the primary contact?",
-              "هل أنت متأكد من تعيين هذا الشخص كشخص اتصال أساسي؟",
+              "هل أنت متأكد من تعيين هذا الشخص كجهة اتصال أساسية؟",
             )}
           </p>
 
