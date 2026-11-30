@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, FileButton, Textarea, TextInput } from "@mantine/core";
-import { FileText, Trash2, Upload } from "lucide-react";
+import { ActionIcon, Button, FileButton, Textarea, TextInput } from "@mantine/core";
+import { FileImage, FileText, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import usePrivateRequest from "@/hooks/use-private-request";
 import suppliersApi from "@/lib/api/suppliers";
@@ -19,6 +19,18 @@ import ErrorAlert from "@/components/ui/error-alert";
 import DatePickerInput from "@/components/ui/date-picker-input";
 
 const ACCEPT = "application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png,image/webp,.webp";
+
+function getAttachmentExt(name: string | null | undefined): string {
+  if (!name) return "";
+  const dot = name.lastIndexOf(".");
+  if (dot < 0) return "";
+  return name.slice(dot + 1).toUpperCase();
+}
+
+function isImageAttachment(name: string | null | undefined): boolean {
+  const ext = getAttachmentExt(name).toLowerCase();
+  return ext === "jpg" || ext === "jpeg" || ext === "png" || ext === "webp";
+}
 
 type Props = {
   opened: boolean;
@@ -167,14 +179,18 @@ export default function SupplierAdvancePaymentCertificateModal({
     : translate("Add Advance Payment Certificate", "إضافة شهادة دفعات مقدمة");
 
   const hadExistingFile = !!certificateToUpdate?.filename && !removeExistingFile;
-  const existingFileLabel = certificateToUpdate?.originalFilename
-    ? formatCertificateAttachmentLabel(
-        repairUtf8MojibakeFilename(certificateToUpdate.originalFilename),
-        translate("Attachment", "مرفق"),
-        48,
-      )
+  const existingFullName = certificateToUpdate?.originalFilename
+    ? repairUtf8MojibakeFilename(certificateToUpdate.originalFilename)
     : null;
-  const selectedFileLabel = file?.name || (hadExistingFile ? existingFileLabel : null);
+  const displayName = file?.name
+    ? file.name
+    : existingFullName
+      ? formatCertificateAttachmentLabel(existingFullName, translate("Attachment", "مرفق"), 52)
+      : null;
+  const fullNameTitle = file?.name || existingFullName || undefined;
+  const attachmentExt = getAttachmentExt(file?.name || existingFullName);
+  const hasAttachment = !!displayName;
+  const AttachmentIcon = isImageAttachment(file?.name || existingFullName) ? FileImage : FileText;
 
   const isDataChanged = certificateToUpdate
     ? validFrom !== certificateToUpdate.validFrom.slice(0, 10) ||
@@ -248,49 +264,97 @@ export default function SupplierAdvancePaymentCertificateModal({
           autosize
         />
 
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-gray-700">
-            {translate("Attachment (PDF or image)", "المرفق (PDF أو صورة)")}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-sm font-medium text-gray-700">
+              {translate("Attachment", "المرفق")}
+            </span>
+            <span className="text-xs text-gray-500">
+              {translate("Optional · PDF or image", "اختياري · PDF أو صورة")}
+            </span>
+          </div>
+
+          {hasAttachment ? (
+            <div className="flex items-center gap-2.5 rounded-xl border border-gray-200 bg-gray-50/80 px-3 py-2.5">
+              <div className="bg-haze-50 text-haze-600 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+                <AttachmentIcon size={16} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-gray-900" title={fullNameTitle}>
+                  {displayName}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {file
+                    ? translate("New file selected", "تم اختيار ملف جديد")
+                    : attachmentExt
+                      ? translate(`${attachmentExt} file`, `ملف ${attachmentExt}`)
+                      : translate("Attached file", "ملف مرفق")}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <FileButton resetRef={resetFileRef} onChange={handleFileChange} accept={ACCEPT}>
+                  {(props) => (
+                    <ActionIcon
+                      {...props}
+                      variant="light"
+                      color="haze"
+                      radius="md"
+                      aria-label={translate("Replace file", "استبدال الملف")}
+                    >
+                      <RefreshCw size={14} />
+                    </ActionIcon>
+                  )}
+                </FileButton>
+                {(hadExistingFile || !!file) && (
+                  <ActionIcon
+                    type="button"
+                    variant="light"
+                    color="clay"
+                    radius="md"
+                    aria-label={translate("Remove file", "إزالة الملف")}
+                    onClick={() => {
+                      if (file) {
+                        setFile(null);
+                        resetFileRef.current?.();
+                        return;
+                      }
+                      handleRemoveExistingFile();
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </ActionIcon>
+                )}
+              </div>
+            </div>
+          ) : (
             <FileButton resetRef={resetFileRef} onChange={handleFileChange} accept={ACCEPT}>
               {(props) => (
-                <Button {...props} variant="light" color="haze" radius="md" leftSection={<Upload size={14} />}>
-                  {selectedFileLabel
-                    ? translate("Replace file", "استبدال الملف")
-                    : translate("Choose file", "اختر ملفاً")}
-                </Button>
+                <button
+                  {...props}
+                  type="button"
+                  className="border-haze-200 hover:border-haze-300 hover:bg-haze-50/40 flex w-full items-center gap-3 rounded-xl border border-dashed bg-white px-3 py-3 text-start transition-colors"
+                >
+                  <div className="bg-haze-50 text-haze-600 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+                    <Upload size={16} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-gray-900">
+                      {translate("Choose a file", "اختر ملفاً")}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {translate("PDF, JPEG, PNG, or WEBP", "PDF أو JPEG أو PNG أو WEBP")}
+                    </p>
+                  </div>
+                </button>
               )}
             </FileButton>
-            {isUpdate && hadExistingFile && !file && (
-              <Button
-                type="button"
-                variant="light"
-                color="clay"
-                radius="md"
-                leftSection={<Trash2 size={14} />}
-                onClick={handleRemoveExistingFile}
-              >
-                {translate("Remove file", "إزالة الملف")}
-              </Button>
-            )}
-          </div>
-          {selectedFileLabel && (
-            <span className="inline-flex max-w-full items-center gap-1.5 text-sm text-gray-600">
-              <FileText size={14} className="shrink-0" />
-              <span className="truncate" title={file?.name || existingFileLabel || undefined}>
-                {file?.name || existingFileLabel}
-              </span>
-            </span>
           )}
+
           {removeExistingFile && !file && (
             <p className="text-xs text-clay-600">
               {translate("The current attachment will be removed on save.", "سيتم إزالة المرفق الحالي عند الحفظ.")}
             </p>
           )}
-          <p className="text-xs text-gray-500">
-            {translate("Optional. PDF, JPEG, PNG, or WEBP.", "اختياري. PDF أو JPEG أو PNG أو WEBP.")}
-          </p>
         </div>
 
         <div className="flex gap-2 pt-1">
