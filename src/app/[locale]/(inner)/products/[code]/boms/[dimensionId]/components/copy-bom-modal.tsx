@@ -144,10 +144,11 @@ export default function CopyBomModal({
     activeSourceItems.length > 0 &&
     !copyMutation.isPending;
 
-  function handleProductCodeChange(next: string | null) {
-    setSelectedProductCode(next);
+  function handleProductCodeChange(next: React.SetStateAction<string | null>) {
+    const resolved = typeof next === "function" ? next(selectedProductCode) : next;
+    setSelectedProductCode(resolved);
     setSelectedSourceDimensionId(null);
-    if (!next) setSelectedProduct(null);
+    if (!resolved) setSelectedProduct(null);
   }
 
   function handleClose() {
