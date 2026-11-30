@@ -3,11 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, FileButton, Textarea, TextInput } from "@mantine/core";
-import { FileText, Upload } from "lucide-react";
+import { FileText, Trash2, Upload } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import usePrivateRequest from "@/hooks/use-private-request";
 import suppliersApi from "@/lib/api/suppliers";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import {
+  formatCertificateAttachmentLabel,
+  repairUtf8MojibakeFilename,
+} from "@/lib/helpers/certificate-filename";
 import { queryKeys } from "@/lib/api/query-keys";
 import type { SupplierAdvancePaymentCertificate } from "@/types/supplier";
 import Modal from "@/components/ui/modal";
@@ -43,6 +47,7 @@ export default function SupplierAdvancePaymentCertificateModal({
   const [noticeDate, setNoticeDate] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [removeExistingFile, setRemoveExistingFile] = useState(false);
 
   const isUpdate = !!certificateToUpdate;
 
@@ -57,6 +62,7 @@ export default function SupplierAdvancePaymentCertificateModal({
       setNoticeDate(certificateToUpdate.noticeDate ? certificateToUpdate.noticeDate.slice(0, 10) : null);
       setNotes(certificateToUpdate.notes || "");
       setFile(null);
+      setRemoveExistingFile(false);
     } else {
       reset();
     }
@@ -73,6 +79,7 @@ export default function SupplierAdvancePaymentCertificateModal({
     setNoticeDate(null);
     setNotes("");
     setFile(null);
+    setRemoveExistingFile(false);
     resetFileRef.current?.();
   }
 
@@ -95,6 +102,7 @@ export default function SupplierAdvancePaymentCertificateModal({
           certificateId: certificateToUpdate.id,
           dto,
           file,
+          removeFile: removeExistingFile && !file,
         });
       }
 
@@ -143,12 +151,44 @@ export default function SupplierAdvancePaymentCertificateModal({
     }, 250);
   }
 
+  function handleFileChange(next: File | null) {
+    setFile(next);
+    if (next) setRemoveExistingFile(false);
+  }
+
+  function handleRemoveExistingFile() {
+    setFile(null);
+    resetFileRef.current?.();
+    setRemoveExistingFile(true);
+  }
+
   const title = isUpdate
     ? translate("Edit Advance Payment Certificate", "تعديل شهادة الدفعات المقدمة")
     : translate("Add Advance Payment Certificate", "إضافة شهادة دفعات مقدمة");
 
-  const existingFileLabel = certificateToUpdate?.originalFilename;
-  const selectedFileLabel = file?.name || existingFileLabel;
+  const hadExistingFile = !!certificateToUpdate?.filename && !removeExistingFile;
+  const existingFileLabel = certificateToUpdate?.originalFilename
+    ? formatCertificateAttachmentLabel(
+        repairUtf8MojibakeFilename(certificateToUpdate.originalFilename),
+        translate("Attachment", "مرفق"),
+        48,
+      )
+    : null;
+  const selectedFileLabel = file?.name || (hadExistingFile ? existingFileLabel : null);
+
+  const isDataChanged = certificateToUpdate
+    ? validFrom !== certificateToUpdate.validFrom.slice(0, 10) ||
+      validTo !== certificateToUpdate.validTo.slice(0, 10) ||
+      (requestNumber.trim() || null) !== certificateToUpdate.requestNumber ||
+      (officeReferenceNumber.trim() || null) !== certificateToUpdate.officeReferenceNumber ||
+      (issuedNumber.trim() || null) !== certificateToUpdate.issuedNumber ||
+      (noticeDate || null) !== (certificateToUpdate.noticeDate ? certificateToUpdate.noticeDate.slice(0, 10) : null) ||
+      (notes.trim() || null) !== certificateToUpdate.notes ||
+      !!file ||
+      removeExistingFile
+    : true;
+
+  const isReadyToSubmit = !!validFrom && !!validTo && (isUpdate ? isDataChanged : true);
 
   return (
     <Modal opened={opened} onClose={handleClose} title={title}>
@@ -213,7 +253,7 @@ export default function SupplierAdvancePaymentCertificateModal({
             {translate("Attachment (PDF or image)", "المرفق (PDF أو صورة)")}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <FileButton resetRef={resetFileRef} onChange={setFile} accept={ACCEPT}>
+            <FileButton resetRef={resetFileRef} onChange={handleFileChange} accept={ACCEPT}>
               {(props) => (
                 <Button {...props} variant="light" color="haze" radius="md" leftSection={<Upload size={14} />}>
                   {selectedFileLabel
@@ -222,13 +262,32 @@ export default function SupplierAdvancePaymentCertificateModal({
                 </Button>
               )}
             </FileButton>
-            {selectedFileLabel && (
-              <span className="inline-flex max-w-full items-center gap-1.5 text-sm text-gray-600">
-                <FileText size={14} className="shrink-0" />
-                <span className="truncate">{file?.name || existingFileLabel}</span>
-              </span>
+            {isUpdate && hadExistingFile && !file && (
+              <Button
+                type="button"
+                variant="light"
+                color="clay"
+                radius="md"
+                leftSection={<Trash2 size={14} />}
+                onClick={handleRemoveExistingFile}
+              >
+                {translate("Remove file", "إزالة الملف")}
+              </Button>
             )}
           </div>
+          {selectedFileLabel && (
+            <span className="inline-flex max-w-full items-center gap-1.5 text-sm text-gray-600">
+              <FileText size={14} className="shrink-0" />
+              <span className="truncate" title={file?.name || existingFileLabel || undefined}>
+                {file?.name || existingFileLabel}
+              </span>
+            </span>
+          )}
+          {removeExistingFile && !file && (
+            <p className="text-xs text-clay-600">
+              {translate("The current attachment will be removed on save.", "سيتم إزالة المرفق الحالي عند الحفظ.")}
+            </p>
+          )}
           <p className="text-xs text-gray-500">
             {translate("Optional. PDF, JPEG, PNG, or WEBP.", "اختياري. PDF أو JPEG أو PNG أو WEBP.")}
           </p>
@@ -238,7 +297,14 @@ export default function SupplierAdvancePaymentCertificateModal({
           <Button variant="light" color="dark" radius="md" onClick={handleClose} fullWidth disabled={mutation.isPending}>
             {translation.cancel}
           </Button>
-          <Button type="submit" color="haze" radius="md" loading={mutation.isPending} fullWidth>
+          <Button
+            type="submit"
+            color="haze"
+            radius="md"
+            loading={mutation.isPending}
+            disabled={!isReadyToSubmit}
+            fullWidth
+          >
             {isUpdate ? translate("Save changes", "حفظ التعديلات") : translate("Add certificate", "إضافة الشهادة")}
           </Button>
         </div>

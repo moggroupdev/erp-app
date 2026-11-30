@@ -200,14 +200,16 @@ const suppliersApi = {
     certificateId,
     dto,
     file,
+    removeFile = false,
   }: {
     privateRequest: PrivateRequest;
     id: string;
     certificateId: string;
     dto: UpdateSupplierAdvancePaymentCertificateDto;
     file?: File | null;
+    removeFile?: boolean;
   }) {
-    const data = buildCertificateFormData(dto, file);
+    const data = buildCertificateFormData(dto, file, removeFile);
     return await privateRequest<SupplierAdvancePaymentCertificate>({
       method: "PATCH",
       url: `suppliers/${id}/advance-payment-certificates/${certificateId}`,
@@ -227,6 +229,25 @@ const suppliersApi = {
     return await privateRequest<SupplierAdvancePaymentCertificate>({
       method: "DELETE",
       url: `suppliers/${id}/advance-payment-certificates/${certificateId}`,
+    });
+  },
+
+  async getAdvancePaymentCertificateFileBlob({
+    privateRequest,
+    id,
+    certificateId,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    certificateId: string;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<Blob>({
+      url: `suppliers/${id}/advance-payment-certificates/${certificateId}/file`,
+      params: { _t: Date.now() },
+      blob: true,
+      signal,
     });
   },
 
@@ -253,6 +274,7 @@ const suppliersApi = {
 function buildCertificateFormData(
   dto: CreateSupplierAdvancePaymentCertificateDto | UpdateSupplierAdvancePaymentCertificateDto,
   file?: File | null,
+  removeFile = false,
 ) {
   const data = new FormData();
   if (dto.validFrom != null) data.append("validFrom", dto.validFrom);
@@ -263,6 +285,7 @@ function buildCertificateFormData(
   if ("noticeDate" in dto) data.append("noticeDate", dto.noticeDate ?? "");
   if ("notes" in dto) data.append("notes", dto.notes ?? "");
   if (file) data.append("file", file);
+  else if (removeFile) data.append("removeFile", "true");
   return data;
 }
 

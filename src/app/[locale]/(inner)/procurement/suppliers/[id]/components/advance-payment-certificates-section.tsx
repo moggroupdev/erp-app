@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
 import { Badge, Button, Menu, Table } from "@mantine/core";
-import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Download, ExternalLink, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import usePrivateRequest from "@/hooks/use-private-request";
 import useHasPermission from "@/hooks/use-has-permission";
 import suppliersApi from "@/lib/api/suppliers";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatDate } from "@/lib/helpers/date-formaters";
+import { formatCertificateAttachmentLabel, repairUtf8MojibakeFilename } from "@/lib/helpers/certificate-filename";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
@@ -75,6 +76,7 @@ export default function AdvancePaymentCertificatesSection({
   const [deleteOpened, { open: openDelete, close: closeDelete }] = useDisclosure(false);
   const [certificateToUpdate, setCertificateToUpdate] = useState<SupplierAdvancePaymentCertificate | null>(null);
   const [certificateToDelete, setCertificateToDelete] = useState<SupplierAdvancePaymentCertificate | null>(null);
+  const [fileActionError, setFileActionError] = useState("");
 
   const certificatesQuery = useQuery({
     queryKey: queryKeys.suppliers.advancePaymentCertificates(supplierId),
@@ -94,14 +96,35 @@ export default function AdvancePaymentCertificatesSection({
     },
   });
 
-  const downloadMutation = useMutation({
+  const openFileMutation = useMutation({
+    mutationFn: async (certificate: SupplierAdvancePaymentCertificate) => {
+      const blob = await suppliersApi.getAdvancePaymentCertificateFileBlob({
+        privateRequest,
+        id: supplierId,
+        certificateId: certificate.id,
+      });
+      const url = URL.createObjectURL(blob);
+      const opened = window.open(url, "_blank", "noopener,noreferrer");
+      if (!opened) {
+        URL.revokeObjectURL(url);
+        throw new Error(translate("Please allow pop-ups to open the file.", "يرجى السماح بالنوافذ المنبثقة لفتح الملف."));
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+    onError: (error) => setFileActionError(getErrorMessage(locale, error)),
+  });
+
+  const downloadFileMutation = useMutation({
     mutationFn: (certificate: SupplierAdvancePaymentCertificate) =>
       suppliersApi.downloadAdvancePaymentCertificateFile({
         privateRequest,
         id: supplierId,
         certificateId: certificate.id,
-        originalFilename: certificate.originalFilename,
+        originalFilename: certificate.originalFilename
+          ? repairUtf8MojibakeFilename(certificate.originalFilename)
+          : "certificate",
       }),
+    onError: (error) => setFileActionError(getErrorMessage(locale, error)),
   });
 
   if (!canRead) return null;
@@ -109,6 +132,7 @@ export default function AdvancePaymentCertificatesSection({
   const certificates = certificatesQuery.data || [];
   const loading = certificatesQuery.isFetching;
   const errorMessage = certificatesQuery.error ? getErrorMessage(locale, certificatesQuery.error) : "";
+  const showRowActions = canEdit && (canUpdate || canDelete);
 
   function handleOpenCreate() {
     setCertificateToUpdate(null);
@@ -175,6 +199,8 @@ export default function AdvancePaymentCertificatesSection({
         )}
       </div>
 
+      {fileActionError && <p className="text-clay-600 text-sm">{fileActionError}</p>}
+
       {loading ? (
         <LoadingSection message={translate("Loading certificates", "جاري تحميل الشهادات")} />
       ) : errorMessage ? (
@@ -198,13 +224,21 @@ export default function AdvancePaymentCertificatesSection({
                 <Table.Th>{translate("Request number", "رقم الطلب")}</Table.Th>
                 <Table.Th>{translate("Issued / notice", "الصادر / الإخطار")}</Table.Th>
                 <Table.Th>{translate("File", "الملف")}</Table.Th>
-                {(canEdit && (canUpdate || canDelete)) && <Table.Th />}
+                {showRowActions && <Table.Th />}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {certificates.map((certificate) => {
                 const status = getCertificateStatus(certificate.validFrom, certificate.validTo);
                 const statusUi = getStatusPresentation(status, translate);
+                const fileLabel = formatCertificateAttachmentLabel(
+                  certificate.originalFilename,
+                  translate("Attachment", "مرفق"),
+                );
+                const fileBusy =
+                  (openFileMutation.isPending && openFileMutation.variables?.id === certificate.id) ||
+                  (downloadFileMutation.isPending && downloadFileMutation.variables?.id === certificate.id);
+
                 return (
                   <Table.Tr key={certificate.id}>
                     <Table.Td className="whitespace-nowrap">
@@ -232,46 +266,70 @@ export default function AdvancePaymentCertificatesSection({
                     </Table.Td>
                     <Table.Td>
                       {certificate.filename ? (
-                        <Button
-                          variant="subtle"
-                          color="haze"
-                          size="compact-sm"
-                          radius="md"
-                          leftSection={<FileText size={14} />}
-                          loading={downloadMutation.isPending && downloadMutation.variables?.id === certificate.id}
-                          onClick={() => downloadMutation.mutate(certificate)}
-                        >
-                          {certificate.originalFilename || translate("Download", "تنزيل")}
-                        </Button>
+                        <Menu offset={8} withinPortal withArrow>
+                          <Menu.Target>
+                            <Button
+                              variant="subtle"
+                              color="haze"
+                              size="compact-sm"
+                              radius="md"
+                              loading={fileBusy}
+                              leftSection={<FileText size={14} />}
+                              rightSection={<ChevronDown size={14} />}
+                              className="max-w-60"
+                              title={
+                                certificate.originalFilename
+                                  ? repairUtf8MojibakeFilename(certificate.originalFilename)
+                                  : fileLabel
+                              }
+                            >
+                              <span className="truncate">{fileLabel}</span>
+                            </Button>
+                          </Menu.Target>
+                          <Menu.Dropdown>
+                            <Menu.Item
+                              leftSection={<ExternalLink size={14} />}
+                              onClick={() => {
+                                setFileActionError("");
+                                openFileMutation.mutate(certificate);
+                              }}
+                            >
+                              {translate("Open in new tab", "فتح في تبويب جديد")}
+                            </Menu.Item>
+                            <Menu.Item
+                              leftSection={<Download size={14} />}
+                              onClick={() => {
+                                setFileActionError("");
+                                downloadFileMutation.mutate(certificate);
+                              }}
+                            >
+                              {translate("Download the file", "تنزيل الملف")}
+                            </Menu.Item>
+                          </Menu.Dropdown>
+                        </Menu>
                       ) : (
                         <EmptyValue />
                       )}
                     </Table.Td>
-                    {canEdit && (canUpdate || canDelete) && (
+                    {showRowActions && (
                       <Table.Td>
-                        <div className="flex justify-end gap-1">
-                          {canUpdate && (
-                            <Button
-                              variant="subtle"
-                              color="dark"
-                              size="compact-sm"
-                              radius="md"
-                              onClick={() => handleOpenEdit(certificate)}
-                            >
-                              <Pencil size={14} />
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              variant="subtle"
-                              color="clay"
-                              size="compact-sm"
-                              radius="md"
-                              onClick={() => handleOpenDelete(certificate)}
-                            >
-                              <Trash2 size={14} />
-                            </Button>
-                          )}
+                        <div className="flex justify-end">
+                          <ActionsMenu>
+                            {canUpdate && (
+                              <Menu.Item leftSection={<Pencil size={14} />} onClick={() => handleOpenEdit(certificate)}>
+                                {translate("Edit", "تعديل")}
+                              </Menu.Item>
+                            )}
+                            {canDelete && (
+                              <Menu.Item
+                                color="clay"
+                                leftSection={<Trash2 size={14} />}
+                                onClick={() => handleOpenDelete(certificate)}
+                              >
+                                {translate("Delete", "حذف")}
+                              </Menu.Item>
+                            )}
+                          </ActionsMenu>
                         </div>
                       </Table.Td>
                     )}
