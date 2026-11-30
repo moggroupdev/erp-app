@@ -5,6 +5,7 @@ import type {
   BomMaterialUsage,
   CreateBomDto,
   CreateBomItemDto,
+  CopyBomDto,
   UpdateBomItemDto,
   ReplaceDepartmentBomDto,
   SetBomStatusDto,
@@ -58,6 +59,18 @@ const bomsApi = {
     dto: CreateBomItemDto;
   }) {
     return await privateRequest<BomItem>({ method: "POST", url: `boms/${dimensionId}/append`, data: dto });
+  },
+
+  async copyFrom({
+    privateRequest,
+    dimensionId,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    dimensionId: string;
+    dto: CopyBomDto;
+  }) {
+    return await privateRequest<BomItem[]>({ method: "POST", url: `boms/${dimensionId}/copy-from`, data: dto });
   },
 
   async replaceDepartment({

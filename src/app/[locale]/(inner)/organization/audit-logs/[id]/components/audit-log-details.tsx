@@ -151,6 +151,10 @@ export default function AuditLogDetails({ log }: AuditLogDetailsProps) {
         ]
       : []),
     {
+      key: translate("Operation", "العملية"),
+      value: log.operationName ? <span className="font-mono break-all">{log.operationName}</span> : <EmptyValue />,
+    },
+    {
       key: translate("Operation ID", "معرف العملية"),
       value: log.operationId ? (
         operationFilterHref ? (

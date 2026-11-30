@@ -153,3 +153,7 @@ export type UpdateBomItemDto = Partial<Pick<CreateBomItemDto, "quantityRequired"
 export type SetBomStatusDto = {
   bomStatus: ProductBomStatus;
 };
+
+export type CopyBomDto = {
+  sourceDimensionId: string;
+};
