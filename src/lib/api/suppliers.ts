@@ -5,10 +5,13 @@ import type {
   SupplierWithCreator,
   SupplierAddress,
   SupplierContactPerson,
+  SupplierAdvancePaymentCertificate,
   CreateSupplierDto,
   UpdateSupplierDto,
   CreateSupplierAddressDto,
   CreateSupplierContactPersonDto,
+  CreateSupplierAdvancePaymentCertificateDto,
+  UpdateSupplierAdvancePaymentCertificateDto,
 } from "@/types/supplier";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 
@@ -154,6 +157,113 @@ const suppliersApi = {
       url: `suppliers/${id}/contact-persons/${contactPersonId}/primary`,
     });
   },
+
+  // ========================= Advance payment certificates =========================
+
+  async listAdvancePaymentCertificates({
+    privateRequest,
+    id,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<SupplierAdvancePaymentCertificate[]>({
+      url: `suppliers/${id}/advance-payment-certificates`,
+      signal,
+    });
+  },
+
+  async addAdvancePaymentCertificate({
+    privateRequest,
+    id,
+    dto,
+    file,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: CreateSupplierAdvancePaymentCertificateDto;
+    file?: File | null;
+  }) {
+    const data = buildCertificateFormData(dto, file);
+    return await privateRequest<SupplierAdvancePaymentCertificate>({
+      method: "POST",
+      url: `suppliers/${id}/advance-payment-certificates`,
+      data,
+    });
+  },
+
+  async updateAdvancePaymentCertificate({
+    privateRequest,
+    id,
+    certificateId,
+    dto,
+    file,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    certificateId: string;
+    dto: UpdateSupplierAdvancePaymentCertificateDto;
+    file?: File | null;
+  }) {
+    const data = buildCertificateFormData(dto, file);
+    return await privateRequest<SupplierAdvancePaymentCertificate>({
+      method: "PATCH",
+      url: `suppliers/${id}/advance-payment-certificates/${certificateId}`,
+      data,
+    });
+  },
+
+  async deleteAdvancePaymentCertificate({
+    privateRequest,
+    id,
+    certificateId,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    certificateId: string;
+  }) {
+    return await privateRequest<SupplierAdvancePaymentCertificate>({
+      method: "DELETE",
+      url: `suppliers/${id}/advance-payment-certificates/${certificateId}`,
+    });
+  },
+
+  async downloadAdvancePaymentCertificateFile({
+    privateRequest,
+    id,
+    certificateId,
+    originalFilename,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    certificateId: string;
+    originalFilename: string | null;
+  }) {
+    return await privateRequest<null>({
+      url: `suppliers/${id}/advance-payment-certificates/${certificateId}/file`,
+      params: { _t: Date.now() },
+      download: true,
+      filename: originalFilename || "certificate",
+    });
+  },
 };
+
+function buildCertificateFormData(
+  dto: CreateSupplierAdvancePaymentCertificateDto | UpdateSupplierAdvancePaymentCertificateDto,
+  file?: File | null,
+) {
+  const data = new FormData();
+  if (dto.validFrom != null) data.append("validFrom", dto.validFrom);
+  if (dto.validTo != null) data.append("validTo", dto.validTo);
+  if ("requestNumber" in dto) data.append("requestNumber", dto.requestNumber ?? "");
+  if ("officeReferenceNumber" in dto) data.append("officeReferenceNumber", dto.officeReferenceNumber ?? "");
+  if ("issuedNumber" in dto) data.append("issuedNumber", dto.issuedNumber ?? "");
+  if ("noticeDate" in dto) data.append("noticeDate", dto.noticeDate ?? "");
+  if ("notes" in dto) data.append("notes", dto.notes ?? "");
+  if (file) data.append("file", file);
+  return data;
+}
 
 export default suppliersApi;

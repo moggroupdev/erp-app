@@ -28,7 +28,24 @@ export type SupplierAddress = Address & { supplierId: string };
 
 export type SupplierContactPerson = ContactPerson & { supplierId: string };
 
+export type SupplierAdvancePaymentCertificate = {
+  id: string;
+  supplierId: string;
+  validFrom: string;
+  validTo: string;
+  requestNumber: string | null;
+  officeReferenceNumber: string | null;
+  issuedNumber: string | null;
+  noticeDate: string | null;
+  notes: string | null;
+  filename: string | null;
+  originalFilename: string | null;
+  createdAt: string;
+  createdBy: string;
+};
+
 // ==================== DTOs ====================
+
 
 export type CreateSupplierDto = {
   name: string;
@@ -57,3 +74,15 @@ export type CreateSupplierContactPersonDto = {
   email: string | null;
   isPrimary: boolean;
 };
+
+export type CreateSupplierAdvancePaymentCertificateDto = {
+  validFrom: string;
+  validTo: string;
+  requestNumber: string | null;
+  officeReferenceNumber: string | null;
+  issuedNumber: string | null;
+  noticeDate: string | null;
+  notes: string | null;
+};
+
+export type UpdateSupplierAdvancePaymentCertificateDto = Partial<CreateSupplierAdvancePaymentCertificateDto>;

@@ -11,7 +11,7 @@ export type ListFilters = Record<string, string | number | boolean | null | unde
  * - `details()` - prefix for every single-item (detail) query
  * - `detail(id)`- one item by id
  *
- * Example: invalidating `queryKeys.suppliers.all` refreshes lists, details, addresses, and contact persons.
+ * Example: invalidating `queryKeys.suppliers.all` refreshes lists, details, addresses, contact persons, and certificates.
  * Invalidating `queryKeys.suppliers.detail(id)` refreshes only that supplier (and nested keys that start with it).
  */
 export const queryKeys = {
@@ -52,6 +52,8 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.suppliers.details(), id] as const,
     addresses: (id: string) => [...queryKeys.suppliers.detail(id), "addresses"] as const,
     contactPersons: (id: string) => [...queryKeys.suppliers.detail(id), "contact-persons"] as const,
+    advancePaymentCertificates: (id: string) =>
+      [...queryKeys.suppliers.detail(id), "advance-payment-certificates"] as const,
   },
   customers: {
     all: ["customers"] as const,

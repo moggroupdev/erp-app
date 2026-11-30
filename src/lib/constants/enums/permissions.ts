@@ -26,6 +26,10 @@ export const PERMISSION_VALUES = [
   "update_supplier",
   "print_suppliers_list",
   "print_supplier_quotation_request",
+  "add_supplier_advance_payment_certificate",
+  "read_supplier_advance_payment_certificates",
+  "update_supplier_advance_payment_certificate",
+  "delete_supplier_advance_payment_certificate",
   "add_customer",
   "read_customers",
   "update_customer",
@@ -330,6 +334,34 @@ export const PERMISSION_LABELS: LocalizedEntity<Permission> = {
     label: {
       en: "Print Supplier Quotation Request",
       ar: "طباعة طلب عرض سعر",
+    },
+  },
+  add_supplier_advance_payment_certificate: {
+    value: "add_supplier_advance_payment_certificate",
+    label: {
+      en: "Add Supplier Advance Payment Certificate",
+      ar: "إضافة شهادة دفعات مقدمة لمورد",
+    },
+  },
+  read_supplier_advance_payment_certificates: {
+    value: "read_supplier_advance_payment_certificates",
+    label: {
+      en: "Read Supplier Advance Payment Certificates",
+      ar: "عرض شهادات الدفعات المقدمة للموردين",
+    },
+  },
+  update_supplier_advance_payment_certificate: {
+    value: "update_supplier_advance_payment_certificate",
+    label: {
+      en: "Update Supplier Advance Payment Certificate",
+      ar: "تحديث شهادة دفعات مقدمة لمورد",
+    },
+  },
+  delete_supplier_advance_payment_certificate: {
+    value: "delete_supplier_advance_payment_certificate",
+    label: {
+      en: "Delete Supplier Advance Payment Certificate",
+      ar: "حذف شهادة دفعات مقدمة لمورد",
     },
   },
   read_products: {
@@ -1115,6 +1147,10 @@ export const PERMISSION_DOMAIN_GROUPS: PermissionDomainGroup[] = [
       "update_supplier",
       "print_suppliers_list",
       "print_supplier_quotation_request",
+      "add_supplier_advance_payment_certificate",
+      "read_supplier_advance_payment_certificates",
+      "update_supplier_advance_payment_certificate",
+      "delete_supplier_advance_payment_certificate",
       "add_material_purchase_requisition",
       "read_material_purchase_requisitions",
       "update_material_purchase_requisition",

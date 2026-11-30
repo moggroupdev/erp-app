@@ -28,6 +28,7 @@ import ContactPersonModal from "@/components/global/data-modals/contact-person-m
 import ContactPersonCard from "@/components/global/contact-person-card";
 import SupplierDetails from "./components/supplier-details";
 import SupplierQuickLinks from "./components/quick-links";
+import AdvancePaymentCertificatesSection from "./components/advance-payment-certificates-section";
 
 const PAGE_TITLE = { en: "Supplier Data", ar: "ملف المورد" };
 
@@ -247,6 +248,8 @@ export default function Page() {
                 </div>
               )}
             </section>
+
+            <AdvancePaymentCertificatesSection supplierId={supplier.id} canEdit={!isBlacklisted} />
 
             <SupplierQuickLinks supplierId={supplier.id} />
           </>
