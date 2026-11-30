@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
+import { toast } from "sonner";
 import { Badge, Button, Menu, Table } from "@mantine/core";
-import { ChevronDown, Download, ExternalLink, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Download, Ellipsis, ExternalLink, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import usePrivateRequest from "@/hooks/use-private-request";
 import useHasPermission from "@/hooks/use-has-permission";
@@ -76,7 +77,6 @@ export default function AdvancePaymentCertificatesSection({
   const [deleteOpened, { open: openDelete, close: closeDelete }] = useDisclosure(false);
   const [certificateToUpdate, setCertificateToUpdate] = useState<SupplierAdvancePaymentCertificate | null>(null);
   const [certificateToDelete, setCertificateToDelete] = useState<SupplierAdvancePaymentCertificate | null>(null);
-  const [fileActionError, setFileActionError] = useState("");
 
   const certificatesQuery = useQuery({
     queryKey: queryKeys.suppliers.advancePaymentCertificates(supplierId),
@@ -111,7 +111,7 @@ export default function AdvancePaymentCertificatesSection({
       }
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     },
-    onError: (error) => setFileActionError(getErrorMessage(locale, error)),
+    onError: (error) => toast.error(getErrorMessage(locale, error)),
   });
 
   const downloadFileMutation = useMutation({
@@ -124,7 +124,7 @@ export default function AdvancePaymentCertificatesSection({
           ? repairUtf8MojibakeFilename(certificate.originalFilename)
           : "certificate",
       }),
-    onError: (error) => setFileActionError(getErrorMessage(locale, error)),
+    onError: (error) => toast.error(getErrorMessage(locale, error)),
   });
 
   if (!canRead) return null;
@@ -199,8 +199,6 @@ export default function AdvancePaymentCertificatesSection({
         )}
       </div>
 
-      {fileActionError && <p className="text-clay-600 text-sm">{fileActionError}</p>}
-
       {loading ? (
         <LoadingSection message={translate("Loading certificates", "جاري تحميل الشهادات")} />
       ) : errorMessage ? (
@@ -234,6 +232,7 @@ export default function AdvancePaymentCertificatesSection({
                 const fileLabel = formatCertificateAttachmentLabel(
                   certificate.originalFilename,
                   translate("Attachment", "مرفق"),
+                  48,
                 );
                 const fileBusy =
                   (openFileMutation.isPending && openFileMutation.variables?.id === certificate.id) ||
@@ -269,14 +268,14 @@ export default function AdvancePaymentCertificatesSection({
                         <Menu offset={8} withinPortal withArrow>
                           <Menu.Target>
                             <Button
-                              variant="subtle"
+                              variant="light"
                               color="haze"
                               size="compact-sm"
                               radius="md"
                               loading={fileBusy}
                               leftSection={<FileText size={14} />}
                               rightSection={<ChevronDown size={14} />}
-                              className="max-w-60"
+                              className="max-w-80 min-w-56 justify-between"
                               title={
                                 certificate.originalFilename
                                   ? repairUtf8MojibakeFilename(certificate.originalFilename)
@@ -289,19 +288,13 @@ export default function AdvancePaymentCertificatesSection({
                           <Menu.Dropdown>
                             <Menu.Item
                               leftSection={<ExternalLink size={14} />}
-                              onClick={() => {
-                                setFileActionError("");
-                                openFileMutation.mutate(certificate);
-                              }}
+                              onClick={() => openFileMutation.mutate(certificate)}
                             >
                               {translate("Open in new tab", "فتح في تبويب جديد")}
                             </Menu.Item>
                             <Menu.Item
                               leftSection={<Download size={14} />}
-                              onClick={() => {
-                                setFileActionError("");
-                                downloadFileMutation.mutate(certificate);
-                              }}
+                              onClick={() => downloadFileMutation.mutate(certificate)}
                             >
                               {translate("Download the file", "تنزيل الملف")}
                             </Menu.Item>
@@ -314,22 +307,29 @@ export default function AdvancePaymentCertificatesSection({
                     {showRowActions && (
                       <Table.Td>
                         <div className="flex justify-end">
-                          <ActionsMenu>
-                            {canUpdate && (
-                              <Menu.Item leftSection={<Pencil size={14} />} onClick={() => handleOpenEdit(certificate)}>
-                                {translate("Edit", "تعديل")}
-                              </Menu.Item>
-                            )}
-                            {canDelete && (
-                              <Menu.Item
-                                color="clay"
-                                leftSection={<Trash2 size={14} />}
-                                onClick={() => handleOpenDelete(certificate)}
-                              >
-                                {translate("Delete", "حذف")}
-                              </Menu.Item>
-                            )}
-                          </ActionsMenu>
+                          <Menu offset={8} withinPortal withArrow>
+                            <Menu.Target>
+                              <Button variant="subtle" size="xs" color="gray" px="xs" radius="md">
+                                <Ellipsis size={16} />
+                              </Button>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                              {canUpdate && (
+                                <Menu.Item leftSection={<Pencil size={14} />} onClick={() => handleOpenEdit(certificate)}>
+                                  {translate("Edit", "تعديل")}
+                                </Menu.Item>
+                              )}
+                              {canDelete && (
+                                <Menu.Item
+                                  color="clay"
+                                  leftSection={<Trash2 size={14} />}
+                                  onClick={() => handleOpenDelete(certificate)}
+                                >
+                                  {translate("Delete", "حذف")}
+                                </Menu.Item>
+                              )}
+                            </Menu.Dropdown>
+                          </Menu>
                         </div>
                       </Table.Td>
                     )}
