@@ -24,6 +24,22 @@ export default function LegacyIssuePermitPrintDocument({
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
 
+  const cancellationDetails: { label: string; value: string; mono?: boolean }[] = [];
+  if (transaction.isCancelled) {
+    if (transaction.cancelledByUser) {
+      cancellationDetails.push({
+        label: translate("Cancelled by", "ألغاه"),
+        value: transaction.cancelledByUser.name,
+      });
+    }
+    if (transaction.cancellationReason?.trim()) {
+      cancellationDetails.push({
+        label: translate("Cancellation reason", "سبب الإلغاء"),
+        value: transaction.cancellationReason.trim(),
+      });
+    }
+  }
+
   const details: { label: string; value: string; mono?: boolean }[] = [
     {
       label: translate("Issue Permit Date", "تاريخ إذن الصرف"),
@@ -145,6 +161,23 @@ export default function LegacyIssuePermitPrintDocument({
         <tr>
           <td className="align-top">
             <div className="flex flex-col gap-5">
+              {cancellationDetails.length > 0 ? (
+                <>
+                  <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4">
+                    {cancellationDetails.map((detail) => (
+                      <PrintDetail
+                        key={detail.label}
+                        label={detail.label}
+                        value={detail.value}
+                        mono={detail.mono}
+                        valueClassName="text-[10px]"
+                      />
+                    ))}
+                  </section>
+                  <hr className="border-gray-300" />
+                </>
+              ) : null}
+
               <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4">
                 {details.map((detail) => (
                   <PrintDetail

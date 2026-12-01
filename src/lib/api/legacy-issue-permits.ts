@@ -2,6 +2,7 @@ import type { Dictionary, PrivateRequest } from "@/types/api";
 import type { PaginatedData } from "@/types/global";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import type {
+  CancelLegacyIssuePermitDto,
   CreateLegacyIssuePermitDto,
   CreateLegacyIssuePermitItemDto,
   LegacyIssuePermit,
@@ -132,10 +133,19 @@ const legacyIssuePermitsApi = {
     });
   },
 
-  async cancel({ privateRequest, id }: { privateRequest: PrivateRequest; id: string }) {
+  async cancel({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: CancelLegacyIssuePermitDto;
+  }) {
     return await privateRequest<LegacyIssuePermit>({
       method: "POST",
       url: `legacy-issue-permits/${id}/cancel`,
+      data: dto,
     });
   },
 

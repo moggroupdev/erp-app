@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
-import { Button, Menu } from "@mantine/core";
+import { Button, Menu, Textarea } from "@mantine/core";
 import { Ban, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw } from "lucide-react";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -59,6 +59,7 @@ export default function Page() {
   const [itemModalOpened, { open: openItemModal, close: closeItemModal }] = useDisclosure(false);
   const [cancelOpened, { open: openCancel, close: closeCancelModal }] = useDisclosure(false);
   const [restoreOpened, { open: openRestore, close: closeRestoreModal }] = useDisclosure(false);
+  const [cancellationReason, setCancellationReason] = useState("");
   const [itemToUpdate, setItemToUpdate] = useState<LegacyIssuePermitItemDetailed | null>(null);
 
   function getMainCategoryTitle(subCategoryId: string | undefined) {
@@ -85,8 +86,7 @@ export default function Page() {
     refetch: refetchNeighbors,
   } = useQuery({
     queryKey: queryKeys.legacyIssuePermits.neighbors(id, neighborParams),
-    queryFn: ({ signal }) =>
-      legacyIssuePermitsApi.getNeighbors({ privateRequest, id, params: neighborParams, signal }),
+    queryFn: ({ signal }) => legacyIssuePermitsApi.getNeighbors({ privateRequest, id, params: neighborParams, signal }),
     staleTime: staleTimes.legacyIssuePermits,
   });
 
@@ -121,8 +121,17 @@ export default function Page() {
     await queryClient.invalidateQueries({ queryKey: queryKeys.legacyIssuePermits.all });
   }
 
+  useEffect(() => {
+    if (!cancelOpened) setCancellationReason("");
+  }, [cancelOpened]);
+
   const cancelMutation = useMutation({
-    mutationFn: () => legacyIssuePermitsApi.cancel({ privateRequest, id }),
+    mutationFn: () =>
+      legacyIssuePermitsApi.cancel({
+        privateRequest,
+        id,
+        dto: { cancellationReason: cancellationReason.trim() },
+      }),
     onSuccess: async () => {
       closeCancelModal();
       await refreshPermit();
@@ -136,6 +145,8 @@ export default function Page() {
       await refreshPermit();
     },
   });
+
+  const canSubmitCancel = cancellationReason.trim().length > 0;
 
   const previous = neighbors?.previous ?? null;
   const next = neighbors?.next ?? null;
@@ -161,10 +172,7 @@ export default function Page() {
                   paperMarginBottom={16}
                   pageFooter={`${translate("Printing Date", "تاريخ الطباعة")}: ${formatDateAndTime(new Date(), locale)}`}
                 >
-                  <LegacyIssuePermitPrintDocument
-                    transaction={transaction}
-                    getMainCategoryTitle={getMainCategoryTitle}
-                  />
+                  <LegacyIssuePermitPrintDocument transaction={transaction} getMainCategoryTitle={getMainCategoryTitle} />
                 </PrintDocument>
               )}
               {transaction && canUpdatePermit && (
@@ -287,14 +295,26 @@ export default function Page() {
                 cancelMutation.reset();
               }}
               title={translate("Cancel this issue permit?", "إلغاء إذن الصرف؟")}
-              subTitle={translate(
-                "The permit will be marked as cancelled. You can still edit it afterward.",
-                "سيتم تعيين الإذن كملغي. يمكنك تعديله بعد ذلك.",
-              )}
-              action={() => cancelMutation.mutate()}
+              subTitle={translate("The permit will be marked as cancelled.", "سيتم تعيين الإذن كملغي.")}
+              action={() => {
+                if (!canSubmitCancel) return;
+                cancelMutation.mutate();
+              }}
               loading={cancelMutation.isPending}
+              disabled={!canSubmitCancel}
               error={cancelMutation.error ? getErrorMessage(locale, cancelMutation.error) : ""}
-            />
+            >
+              <Textarea
+                label={translate("Cancellation reason", "سبب الإلغاء")}
+                placeholder={translate("Enter the reason for cancellation", "أدخل سبب الإلغاء")}
+                value={cancellationReason}
+                onChange={(event) => setCancellationReason(event.currentTarget.value)}
+                required
+                minRows={3}
+                radius="md"
+                autosize
+              />
+            </DeleteModal>
             <DeleteModal
               opened={restoreOpened}
               onClose={() => {

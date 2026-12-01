@@ -114,6 +114,28 @@ export default function TransactionDetails({
         <EmptyValue />
       ),
     },
+    ...(transaction.isCancelled
+      ? [
+          ...(transaction.cancelledByUser
+            ? [
+                {
+                  key: translate("Cancelled by", "ألغاه"),
+                  value: <CreatorLink creator={transaction.cancelledByUser} />,
+                },
+              ]
+            : []),
+          ...(transaction.cancellationReason
+            ? [
+                {
+                  key: translate("Cancellation reason", "سبب الإلغاء"),
+                  value: (
+                    <span className="font-normal whitespace-pre-wrap">{transaction.cancellationReason}</span>
+                  ),
+                },
+              ]
+            : []),
+        ]
+      : []),
     {
       key: translate("Entry Date", "تاريخ الإدخال"),
       value: formatDateAndTime(transaction.createdAt, locale),
