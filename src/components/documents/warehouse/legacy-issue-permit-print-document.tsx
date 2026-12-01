@@ -23,6 +23,16 @@ export function getLegacyIssuePermitPrintTitle(
   return `${translate("Issue Permit", "إذن صرف")} - ${issuePermitNumber}`;
 }
 
+function PrintOrgHeader() {
+  return (
+    <div className="flex flex-col gap-0.5 font-semibold">
+      <p className="text-xs text-gray-800">موج العاشر من رمضـــــان</p>
+      <p className="text-xs text-gray-800">إدارة المشتريات والمخـازن</p>
+      <p className="text-xs text-gray-800">المخــــــــزن الرئيســـــــــــــــي</p>
+    </div>
+  );
+}
+
 export default function LegacyIssuePermitPrintDocument({
   transaction,
   getMainCategoryTitle,
@@ -32,10 +42,6 @@ export default function LegacyIssuePermitPrintDocument({
   const printedAt = formatDateAndTime(new Date(), locale);
 
   const details: { label: string; value: string; mono?: boolean }[] = [
-    {
-      label: translate("Printing Date", "تاريخ الطباعة"),
-      value: printedAt,
-    },
     {
       label: translate("Issue Permit Date", "تاريخ إذن الصرف"),
       value: formatDate(transaction.date, locale),
@@ -48,10 +54,6 @@ export default function LegacyIssuePermitPrintDocument({
     {
       label: translate("Issue Order Date", "تاريخ طلب الصرف"),
       value: transaction.issueOrderDate ? formatDate(transaction.issueOrderDate, locale) : "-",
-    },
-    {
-      label: translate("Creator", "المحرر"),
-      value: transaction.creator.name,
     },
     {
       label: translate("Production Department", "قسم الانتاج"),
@@ -111,11 +113,6 @@ export default function LegacyIssuePermitPrintDocument({
     });
   }
 
-  details.push({
-    label: translate("Entry Date", "تاريخ الإدخال"),
-    value: formatDateAndTime(transaction.createdAt, locale),
-  });
-
   const itemHeaders = [
     "#",
     translate("Material", "المادة"),
@@ -136,19 +133,23 @@ export default function LegacyIssuePermitPrintDocument({
     item.notes?.trim() ? <span className="whitespace-pre-wrap">{item.notes}</span> : "-",
   ]);
 
+  // thead repeats on each printed page. tfoot repeats the printing date at the bottom of each page.
   return (
     <table className="w-full border-collapse text-xs text-gray-900">
       <thead className="table-header-group break-inside-avoid">
         <tr>
           <td className="pb-5">
-            <header className="flex items-center justify-between gap-4 border-b border-gray-300 bg-white pb-2" dir="ltr">
-              <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
-              <div className="flex flex-col items-end gap-1 text-end">
-                <p className="text-[10px] font-medium tracking-wide text-gray-500">
+            <header className="grid grid-cols-3 items-center gap-4 border-b border-gray-300 bg-white pb-2">
+              <PrintOrgHeader />
+              <div className="flex flex-col items-center gap-1 text-center">
+                <p className="text-[10px] font-medium tracking-wide text-gray-500 uppercase">
                   {translate("Issue Permit", "إذن صرف")}
                   {transaction.isSst ? " (SST)" : ""}
                 </p>
                 <h1 className="font-mono text-2xl font-semibold">{transaction.issuePermitNumber}</h1>
+              </div>
+              <div className="flex justify-end">
+                <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
               </div>
             </header>
           </td>
@@ -184,10 +185,39 @@ export default function LegacyIssuePermitPrintDocument({
                   emptyLabel={translate("No items in this transaction", "لا توجد بنود في هذه الحركة")}
                 />
               </section>
+
+              <section className="break-inside-avoid pt-2">
+                <div className="flex gap-8">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <p className="text-[9px] font-semibold tracking-wide text-gray-500 uppercase">
+                      {translate("Creator", "المحرر")}
+                    </p>
+                    <p className="text-[11px] font-medium text-gray-800">{transaction.creator.name}</p>
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <p className="text-[11px] leading-relaxed font-medium text-gray-800">
+                      {translate(
+                        "I received the items listed on this permit and I acknowledge my responsibility for them",
+                        "استلمت الأصناف المبينة عليه وأقر بمسؤوليتي عنها",
+                      )}
+                    </p>
+                    <div className="mt-8 border-b border-gray-400" />
+                  </div>
+                </div>
+              </section>
             </div>
           </td>
         </tr>
       </tbody>
+      <tfoot className="table-footer-group break-inside-avoid">
+        <tr>
+          <td className="pt-3">
+            <p className="border-t border-gray-300 pt-1.5 text-[9px] text-gray-500">
+              {translate("Printing Date", "تاريخ الطباعة")}: {printedAt}
+            </p>
+          </td>
+        </tr>
+      </tfoot>
     </table>
   );
 }
