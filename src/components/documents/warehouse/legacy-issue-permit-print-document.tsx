@@ -85,7 +85,7 @@ export default function LegacyIssuePermitPrintDocument({
     const customerValue = transaction.hasMultipleCustomers
       ? translate("Multiple customers", "عملاء متعددون")
       : transaction.customer
-        ? `${transaction.customer.name} (${transaction.customer.code})`
+        ? transaction.customer.name
         : "-";
     details.push({
       label: translate("Customer", "العميل"),
@@ -145,9 +145,15 @@ export default function LegacyIssuePermitPrintDocument({
         <tr>
           <td className="align-top">
             <div className="flex flex-col gap-5">
-              <section className="grid grid-cols-2 gap-x-8 gap-y-2 text-xs sm:grid-cols-4">
+              <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4">
                 {details.map((detail) => (
-                  <PrintDetail key={detail.label} label={detail.label} value={detail.value} mono={detail.mono} />
+                  <PrintDetail
+                    key={detail.label}
+                    label={detail.label}
+                    value={detail.value}
+                    mono={detail.mono}
+                    valueClassName="text-[10px]"
+                  />
                 ))}
               </section>
 
@@ -184,7 +190,7 @@ export default function LegacyIssuePermitPrintDocument({
                     <p className="text-[11px] leading-relaxed font-medium text-gray-800">
                       {translate(
                         "I received the items listed on this permit and I acknowledge my responsibility for them",
-                        "استلمت الأصناف المبينة عليه وأقر بمسؤوليتي عنها",
+                        "استلمت الأصناف المبينة عاليه وأقر بمسؤوليتي عنها",
                       )}
                     </p>
                     <div className="mt-8 border-b border-gray-400" />
