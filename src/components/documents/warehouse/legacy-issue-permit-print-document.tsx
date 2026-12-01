@@ -1,12 +1,9 @@
 import { useI18n } from "@/lib/i18n/hooks";
 import { PrintDetail, PrintTable } from "../components";
-import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
+import { formatDate } from "@/lib/helpers/date-formaters";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
-import {
-  getLegacyIssuePermitTypeLabel,
-  LEGACY_ISSUE_PERMIT_TYPES,
-} from "@/lib/constants/enums/legacy-issue-permit-types";
+import { getLegacyIssuePermitTypeLabel, LEGACY_ISSUE_PERMIT_TYPES } from "@/lib/constants/enums/legacy-issue-permit-types";
 import { getLegacyIssuePermitMaintenanceOrderTypeLabel } from "@/lib/constants/enums/legacy-issue-permit-maintenance-order-types";
 import { getProductionSubDepartmentLabel } from "@/lib/constants/enums/production-sub-departments";
 import type { LegacyIssuePermitDetailed } from "@/types/legacy-issue-permit";
@@ -16,21 +13,8 @@ type LegacyIssuePermitPrintDocumentProps = {
   getMainCategoryTitle: (subCategoryId: string | undefined) => string | null;
 };
 
-export function getLegacyIssuePermitPrintTitle(
-  issuePermitNumber: string,
-  translate: (en: string, ar: string) => string,
-) {
+export function getLegacyIssuePermitPrintTitle(issuePermitNumber: string, translate: (en: string, ar: string) => string) {
   return `${translate("Issue Permit", "إذن صرف")} - ${issuePermitNumber}`;
-}
-
-function PrintOrgHeader() {
-  return (
-    <div className="flex flex-col gap-0.5 font-semibold">
-      <p className="text-xs text-gray-800">موج العاشر من رمضـــــان</p>
-      <p className="text-xs text-gray-800">إدارة المشتريات والمخـازن</p>
-      <p className="text-xs text-gray-800">المخــــــــزن الرئيســـــــــــــــي</p>
-    </div>
-  );
 }
 
 export default function LegacyIssuePermitPrintDocument({
@@ -39,7 +23,6 @@ export default function LegacyIssuePermitPrintDocument({
 }: LegacyIssuePermitPrintDocumentProps) {
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
-  const printedAt = formatDateAndTime(new Date(), locale);
 
   const details: { label: string; value: string; mono?: boolean }[] = [
     {
@@ -54,6 +37,10 @@ export default function LegacyIssuePermitPrintDocument({
     {
       label: translate("Issue Order Date", "تاريخ طلب الصرف"),
       value: transaction.issueOrderDate ? formatDate(transaction.issueOrderDate, locale) : "-",
+    },
+    {
+      label: "\u00A0",
+      value: "\u00A0",
     },
     {
       label: translate("Production Department", "قسم الانتاج"),
@@ -106,13 +93,6 @@ export default function LegacyIssuePermitPrintDocument({
     });
   }
 
-  if (transaction.isCancelled) {
-    details.push({
-      label: translate("Status", "الحالة"),
-      value: translate("Cancelled", "ملغي"),
-    });
-  }
-
   const itemHeaders = [
     "#",
     translate("Material", "المادة"),
@@ -133,24 +113,30 @@ export default function LegacyIssuePermitPrintDocument({
     item.notes?.trim() ? <span className="whitespace-pre-wrap">{item.notes}</span> : "-",
   ]);
 
-  // thead repeats on each printed page. tfoot repeats the printing date at the bottom of each page.
+  // thead repeats on each printed page.
   return (
     <table className="w-full border-collapse text-xs text-gray-900">
       <thead className="table-header-group break-inside-avoid">
         <tr>
           <td className="pb-5">
-            <header className="grid grid-cols-3 items-center gap-4 border-b border-gray-300 bg-white pb-2">
-              <PrintOrgHeader />
-              <div className="flex flex-col items-center gap-1 text-center">
+            <header className="flex items-center justify-between gap-4 border-b border-gray-300 bg-white pb-2">
+              <div className="flex flex-col gap-1">
                 <p className="text-[10px] font-medium tracking-wide text-gray-500 uppercase">
                   {translate("Issue Permit", "إذن صرف")}
                   {transaction.isSst ? " (SST)" : ""}
                 </p>
-                <h1 className="font-mono text-2xl font-semibold">{transaction.issuePermitNumber}</h1>
+                <div className="flex items-center gap-2">
+                  <h1 className={`font-mono text-2xl font-semibold ${transaction.isCancelled ? "line-through" : ""}`}>
+                    {transaction.issuePermitNumber}
+                  </h1>
+                  {transaction.isCancelled ? (
+                    <span className="bg-clay-100 text-clay-700 rounded-md px-2 py-0.5 text-[11px] leading-none font-semibold">
+                      {translate("Cancelled", "ملغي")}
+                    </span>
+                  ) : null}
+                </div>
               </div>
-              <div className="flex justify-end">
-                <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
-              </div>
+              <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
             </header>
           </td>
         </tr>
@@ -209,15 +195,6 @@ export default function LegacyIssuePermitPrintDocument({
           </td>
         </tr>
       </tbody>
-      <tfoot className="table-footer-group break-inside-avoid">
-        <tr>
-          <td className="pt-3">
-            <p className="border-t border-gray-300 pt-1.5 text-[9px] text-gray-500">
-              {translate("Printing Date", "تاريخ الطباعة")}: {printedAt}
-            </p>
-          </td>
-        </tr>
-      </tfoot>
     </table>
   );
 }

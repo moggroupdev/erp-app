@@ -13,6 +13,7 @@ import useHasPermission from "@/hooks/use-has-permission";
 import useMaterialCategories from "@/hooks/reference/use-material-categories";
 import legacyIssuePermitsApi from "@/lib/api/legacy-issue-permits";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
@@ -131,7 +132,8 @@ export default function Page() {
                   paperHeight={297}
                   paperMarginX={12}
                   paperMarginTop={12}
-                  paperMarginBottom={14}
+                  paperMarginBottom={16}
+                  pageFooter={`${translate("Printing Date", "تاريخ الطباعة")}: ${formatDateAndTime(new Date(), locale)}`}
                 >
                   <LegacyIssuePermitPrintDocument
                     transaction={transaction}
