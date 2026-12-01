@@ -17,6 +17,24 @@ export function getLegacyIssuePermitPrintTitle(issuePermitNumber: string, transl
   return `${translate("Issue Permit", "إذن صرف")} - ${issuePermitNumber}`;
 }
 
+function PrintOrgHeader() {
+  return (
+    <div className="flex flex-col gap-0.5 font-semibold">
+      <p className="text-xs text-gray-800">شركة بورسعيد لصناعة المعادن</p>
+      <p className="text-xs text-gray-800">موج العاشر من رمضان</p>
+    </div>
+  );
+}
+
+function SignatureLineBlock({ title }: { title: string }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <p className="text-[9px] leading-snug font-medium text-gray-800">{title}</p>
+      <div className="mt-auto border-b border-gray-400 pt-6" />
+    </div>
+  );
+}
+
 export default function LegacyIssuePermitPrintDocument({
   transaction,
   getMainCategoryTitle,
@@ -40,11 +58,14 @@ export default function LegacyIssuePermitPrintDocument({
     }
   }
 
-  const details: { label: string; value: string; mono?: boolean }[] = [
+  const dateRowDetails: { label: string; value: string; mono?: boolean }[] = [
     {
       label: translate("Issue Permit Date", "تاريخ إذن الصرف"),
       value: formatDate(transaction.date, locale),
     },
+  ];
+
+  const orderRowDetails: { label: string; value: string; mono?: boolean }[] = [
     {
       label: translate("Issue Order Number", "رقم طلب الصرف"),
       value: transaction.issueOrderNumber || "-",
@@ -54,10 +75,9 @@ export default function LegacyIssuePermitPrintDocument({
       label: translate("Issue Order Date", "تاريخ طلب الصرف"),
       value: transaction.issueOrderDate ? formatDate(transaction.issueOrderDate, locale) : "-",
     },
-    {
-      label: "\u00A0",
-      value: "\u00A0",
-    },
+  ];
+
+  const otherDetails: { label: string; value: string; mono?: boolean }[] = [
     {
       label: translate("Production Department", "قسم الانتاج"),
       value: transaction.productionSubDepartment
@@ -71,7 +91,7 @@ export default function LegacyIssuePermitPrintDocument({
   ];
 
   if (transaction.permitType === LEGACY_ISSUE_PERMIT_TYPES.CONTRACT_REVIEW) {
-    details.push({
+    otherDetails.push({
       label: translate("Contract review number", "رقم مراجعة العقد"),
       value: transaction.contractNumber || "-",
       mono: !!transaction.contractNumber,
@@ -79,7 +99,7 @@ export default function LegacyIssuePermitPrintDocument({
   }
 
   if (transaction.permitType === LEGACY_ISSUE_PERMIT_TYPES.MAINTENANCE_ORDER) {
-    details.push(
+    otherDetails.push(
       {
         label: translate("Maintenance Order Number", "رقم أمر الشغل"),
         value: transaction.maintenanceOrderNumber || "-",
@@ -103,7 +123,7 @@ export default function LegacyIssuePermitPrintDocument({
       : transaction.customer
         ? transaction.customer.name
         : "-";
-    details.push({
+    otherDetails.push({
       label: translate("Customer", "العميل"),
       value: customerValue,
     });
@@ -135,24 +155,23 @@ export default function LegacyIssuePermitPrintDocument({
       <thead className="table-header-group break-inside-avoid">
         <tr>
           <td className="pb-5">
-            <header className="flex items-center justify-between gap-4 border-b border-gray-300 bg-white pb-2">
-              <div className="flex flex-col gap-1">
-                <p className="text-[10px] font-medium tracking-wide text-gray-500 uppercase">
-                  {translate("Issue Permit", "إذن صرف")}
+            <header className="grid grid-cols-3 items-center gap-4 border-b border-gray-300 bg-white pb-2">
+              <PrintOrgHeader />
+              <div className="flex flex-col items-center gap-1 text-center">
+                <p className="text-xs font-semibold text-gray-800">
+                  {translate("Issue Permit (Materials / Tools)", "إذن صرف (مواد / عدد وأدوات)")}
                   {transaction.isSst ? " (SST)" : ""}
                 </p>
-                <div className="flex items-center gap-2">
-                  <h1 className={`font-mono text-2xl font-semibold ${transaction.isCancelled ? "line-through" : ""}`}>
-                    {transaction.issuePermitNumber}
-                  </h1>
-                  {transaction.isCancelled ? (
-                    <span className="bg-clay-100 text-clay-700 rounded-md px-2 py-0.5 text-[11px] leading-none font-semibold">
-                      {translate("Cancelled", "ملغي")}
-                    </span>
-                  ) : null}
-                </div>
+                <p className="font-mono text-lg font-semibold text-gray-800">7800</p>
+                {transaction.isCancelled ? (
+                  <span className="bg-clay-100 text-clay-700 rounded-md px-2 py-0.5 text-[11px] leading-none font-semibold">
+                    {translate("Cancelled", "ملغي")}
+                  </span>
+                ) : null}
               </div>
-              <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
+              <div className="flex justify-end">
+                <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
+              </div>
             </header>
           </td>
         </tr>
@@ -179,7 +198,31 @@ export default function LegacyIssuePermitPrintDocument({
               ) : null}
 
               <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4">
-                {details.map((detail) => (
+                {dateRowDetails.map((detail) => (
+                  <PrintDetail
+                    key={detail.label}
+                    label={detail.label}
+                    value={detail.value}
+                    mono={detail.mono}
+                    valueClassName={`text-[10px]${transaction.isCancelled && detail.mono ? " line-through" : ""}`}
+                  />
+                ))}
+              </section>
+
+              <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4">
+                {orderRowDetails.map((detail) => (
+                  <PrintDetail
+                    key={detail.label}
+                    label={detail.label}
+                    value={detail.value}
+                    mono={detail.mono}
+                    valueClassName="text-[10px]"
+                  />
+                ))}
+              </section>
+
+              <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4">
+                {otherDetails.map((detail) => (
                   <PrintDetail
                     key={detail.label}
                     label={detail.label}
@@ -212,22 +255,25 @@ export default function LegacyIssuePermitPrintDocument({
               </section>
 
               <section className="break-inside-avoid pt-2">
-                <div className="flex gap-8">
+                <div className="flex items-stretch gap-8">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-[9px] font-semibold tracking-wide text-gray-500 uppercase">
-                      {translate("Creator", "المحرر")}
+                    <p className="text-[8px] font-semibold tracking-wide text-gray-500 uppercase">
+                      {translate("Permit Editor", "محرر الإذن")}
                     </p>
-                    <p className="text-[11px] font-medium text-gray-800">{transaction.creator.name}</p>
+                    <p className="text-[9px] font-medium text-gray-800">{transaction.creator.name}</p>
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-[11px] leading-relaxed font-medium text-gray-800">
-                      {translate(
-                        "I received the items listed on this permit and I acknowledge my responsibility for them",
-                        "استلمت الأصناف المبينة عاليه وأقر بمسؤوليتي عنها",
-                      )}
-                    </p>
-                    <div className="mt-8 border-b border-gray-400" />
-                  </div>
+                  <SignatureLineBlock
+                    title={translate(
+                      "I received the items listed on this permit and I acknowledge my responsibility for them",
+                      "استلمت الأصناف المبينة وأقر بمسؤوليتي عنها",
+                    )}
+                  />
+                  <SignatureLineBlock
+                    title={translate(
+                      "Issued and recorded in the warehouse keeper ledger",
+                      "تم الصرف وقيد بدفتر أمين المخزن",
+                    )}
+                  />
                 </div>
               </section>
             </div>

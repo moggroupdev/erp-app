@@ -66,7 +66,8 @@ export default function PrintDocument({
     const style = document.createElement("style");
     style.setAttribute("data-print-document", printId);
     const isRtl = document.documentElement.dir === "rtl";
-    const footerSide = isRtl ? "left" : "right";
+    // Start of the footer line: right in RTL, left in LTR (same band as page numbers).
+    const footerSide = isRtl ? "right" : "left";
     const pageNumberRule = pageFooter
       ? `
           @bottom-${footerSide} {
@@ -77,7 +78,7 @@ export default function PrintDocument({
             vertical-align: top;
             font-weight: 400;
             color: #6b7280;
-            font-size: 7pt;
+            font-size: 5.5pt;
             line-height: 1.35;
             padding-top: 2.5mm;
           }
