@@ -42,6 +42,7 @@ const PAGE_TITLE = { en: "Legacy Issue Permits", ar: "أذونات الصرف ا
 const TRANSACTIONS_PER_PAGE = 25;
 
 const DEFAULT_SORT = "-issuePermitNumber";
+const DEFAULT_SST_FILTER = "false" as const;
 
 const SORT_OPTIONS = [
   { value: "-issuePermitNumber", en: "Issue permit number (Z-A)", ar: "رقم إذن الصرف (ي-أ)" },
@@ -57,9 +58,15 @@ const SORT_OPTIONS = [
 ] as const;
 
 type LegacyIssuePermitSort = (typeof SORT_OPTIONS)[number]["value"];
+type SstFilter = "all" | "true" | "false";
 
 function isLegacyIssuePermitSort(value: string | null): value is LegacyIssuePermitSort {
   return SORT_OPTIONS.some((option) => option.value === value);
+}
+
+function parseSstFilter(value: string | null): SstFilter {
+  if (value === "all" || value === "true" || value === "false") return value;
+  return DEFAULT_SST_FILTER;
 }
 
 export default function Page() {
@@ -84,23 +91,37 @@ export default function Page() {
   const [sortBy, setSortBy] = useState<LegacyIssuePermitSort>(
     isLegacyIssuePermitSort(initialSort) ? initialSort : DEFAULT_SORT,
   );
+  const [sstFilter, setSstFilter] = useState<SstFilter>(parseSstFilter(urlSearchParams.get("isSst")));
 
   const urlParams = {
     page: activePage.toString(),
     keyword: debouncedKeyword,
     sortBy,
+    isSst: sstFilter,
   };
 
-  const params = { limit: TRANSACTIONS_PER_PAGE, ...removeEmptyParams(urlParams) };
+  const params = {
+    limit: TRANSACTIONS_PER_PAGE,
+    ...removeEmptyParams({
+      page: activePage.toString(),
+      keyword: debouncedKeyword,
+      sortBy,
+      isSst: sstFilter === "all" ? undefined : sstFilter,
+    }),
+  };
+
+  const hasActiveFilters = !!debouncedKeyword || sstFilter !== DEFAULT_SST_FILTER;
 
   const resetAllFilters = () => {
     setActivePage(1);
     setImmediateKeyword("");
+    setSstFilter(DEFAULT_SST_FILTER);
   };
 
   const { filtersChanged, updatePreviousFilters } = useHandlePreviousFilters({
     debouncedKeyword,
     sortBy,
+    sstFilter,
   });
 
   const {
@@ -125,7 +146,7 @@ export default function Page() {
   useEffect(() => {
     router.replace(`?` + new URLSearchParams(removeEmptyParams(urlParams)), { scroll: false });
 
-    const newFilters = { debouncedKeyword, sortBy };
+    const newFilters = { debouncedKeyword, sortBy, sstFilter };
     if (filtersChanged(newFilters)) {
       updatePreviousFilters(newFilters);
       if (activePage !== 1) {
@@ -136,7 +157,7 @@ export default function Page() {
 
     window.scrollTo({ top: 0, behavior: "instant" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePage, debouncedKeyword, sortBy]);
+  }, [activePage, debouncedKeyword, sortBy, sstFilter]);
 
   return (
     <LayoutBox
@@ -185,6 +206,19 @@ export default function Page() {
           }
         />
         <Select
+          value={sstFilter}
+          onChange={(value) => setSstFilter(parseSstFilter(value))}
+          label={translate("Permit category", "فئة الإذن")}
+          data={[
+            { value: "all", label: translate("All", "الكل") },
+            { value: "true", label: translate("SST", "SST") },
+            { value: "false", label: translate("Normal", "عادي") },
+          ]}
+          allowDeselect={false}
+          radius="md"
+          className="min-w-44 sm:w-52"
+        />
+        <Select
           value={sortBy}
           onChange={(value) => {
             if (isLegacyIssuePermitSort(value)) setSortBy(value);
@@ -211,7 +245,7 @@ export default function Page() {
       ) : (
         paginatedTransactions &&
         (paginatedTransactions.data.length === 0 ? (
-          debouncedKeyword ? (
+          hasActiveFilters ? (
             <NoResultsSection
               keyword={debouncedKeyword || translate("selected filters", "الفلاتر المحددة")}
               button={{ text: translate("View All", "عرض الكل"), onClick: resetAllFilters }}

@@ -20,6 +20,8 @@ export type LegacyIssuePermit = {
   hasMultipleCustomers: boolean;
   isSst: boolean;
   isCancelled: boolean;
+  cancellationReason: string | null;
+  cancelledBy: string | null;
   notes: string | null;
   createdAt: Date;
   createdBy: string;
@@ -45,9 +47,13 @@ export type LegacyIssuePermitItemDetailed = LegacyIssuePermitItem & {
   } | null;
 };
 
-export type LegacyIssuePermitDetailed = Omit<LegacyIssuePermit, "creatorId" | "createdBy" | "customerId"> & {
+export type LegacyIssuePermitDetailed = Omit<
+  LegacyIssuePermit,
+  "creatorId" | "createdBy" | "customerId" | "cancelledBy"
+> & {
   creator: { id: string; name: string };
   createdBy: { id: string; name: string };
+  cancelledByUser: { id: string; name: string } | null;
   customer: { id: string; code: string; name: string } | null;
   items: LegacyIssuePermitItemDetailed[];
 };
@@ -132,7 +138,6 @@ export type CreateLegacyIssuePermitDto = {
   customerId: string | null;
   hasMultipleCustomers?: boolean;
   isSst?: boolean;
-  isCancelled?: boolean;
   notes: string | null;
   items: CreateLegacyIssuePermitItemDto[];
 };
@@ -140,6 +145,10 @@ export type CreateLegacyIssuePermitDto = {
 export type UpdateLegacyIssuePermitDto = Partial<Omit<CreateLegacyIssuePermitDto, "items">>;
 
 export type UpdateLegacyIssuePermitItemDto = Partial<CreateLegacyIssuePermitItemDto>;
+
+export type CancelLegacyIssuePermitDto = {
+  cancellationReason: string;
+};
 
 export type ReorderLegacyIssuePermitItemsDto = {
   itemIds: string[];

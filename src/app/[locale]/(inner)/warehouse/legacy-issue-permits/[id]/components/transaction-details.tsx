@@ -99,24 +99,9 @@ export default function TransactionDetails({
             value: transaction.hasMultipleCustomers ? (
               translate("Multiple customers", "عملاء متعددون")
             ) : transaction.customer ? (
-              <span>
-                {transaction.customer.name}{" "}
-                <span className="font-mono text-gray-500">({transaction.customer.code})</span>
-              </span>
+              transaction.customer.name
             ) : (
               <EmptyValue />
-            ),
-          },
-        ]
-      : []),
-    ...(transaction.isCancelled
-      ? [
-          {
-            key: translate("Status", "الحالة"),
-            value: (
-              <Badge size="sm" variant="light" color="clay" radius="md">
-                {translate("Cancelled", "ملغي")}
-              </Badge>
             ),
           },
         ]
@@ -129,22 +114,54 @@ export default function TransactionDetails({
         <EmptyValue />
       ),
     },
+    ...(transaction.isCancelled
+      ? [
+          ...(transaction.cancelledByUser
+            ? [
+                {
+                  key: translate("Cancelled by", "ألغاه"),
+                  value: <CreatorLink creator={transaction.cancelledByUser} />,
+                },
+              ]
+            : []),
+          ...(transaction.cancellationReason
+            ? [
+                {
+                  key: translate("Cancellation reason", "سبب الإلغاء"),
+                  value: (
+                    <span className="font-normal whitespace-pre-wrap">{transaction.cancellationReason}</span>
+                  ),
+                },
+              ]
+            : []),
+        ]
+      : []),
     {
       key: translate("Entry Date", "تاريخ الإدخال"),
       value: formatDateAndTime(transaction.createdAt, locale),
     },
   ];
 
-  return (
-    <EntityDetails
-      title={transaction.issuePermitNumber}
-      titleAside={
-        transaction.isSst ? (
+  const titleAside =
+    transaction.isSst || transaction.isCancelled ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {transaction.isSst ? (
           <Badge size="sm" variant="light" color="plum" radius="md">
             SST
           </Badge>
-        ) : undefined
-      }
+        ) : null}
+        {transaction.isCancelled ? (
+          <Badge size="sm" variant="light" color="clay" radius="md">
+            {translate("Cancelled", "ملغي")}
+          </Badge>
+        ) : null}
+      </div>
+    ) : undefined;
+
+  return (
+    <EntityDetails
+      title={transaction.issuePermitNumber}
+      titleAside={titleAside}
       icon={History}
       headerEnd={headerEnd}
       rows={rows}

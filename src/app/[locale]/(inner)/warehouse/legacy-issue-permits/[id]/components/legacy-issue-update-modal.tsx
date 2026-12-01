@@ -51,7 +51,6 @@ export default function LegacyIssuePermitUpdateModal({
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [hasMultipleCustomers, setHasMultipleCustomers] = useState(false);
   const [isSst, setIsSst] = useState(false);
-  const [isCancelled, setIsCancelled] = useState(false);
   const [notes, setNotes] = useState("");
 
   const isContractReview = permitType === LEGACY_ISSUE_PERMIT_TYPES.CONTRACT_REVIEW;
@@ -95,7 +94,6 @@ export default function LegacyIssuePermitUpdateModal({
     setCustomerId(transaction.customer?.id ?? null);
     setHasMultipleCustomers(transaction.hasMultipleCustomers);
     setIsSst(transaction.isSst);
-    setIsCancelled(transaction.isCancelled);
     setNotes(transaction.notes || "");
     setValidationError("");
   }, [opened, transaction]);
@@ -121,7 +119,6 @@ export default function LegacyIssuePermitUpdateModal({
           customerId: showsCustomerFields && !hasMultipleCustomers ? customerId : null,
           hasMultipleCustomers: showsCustomerFields ? hasMultipleCustomers : false,
           isSst,
-          isCancelled,
           notes: notes.trim() || null,
         },
       });
@@ -197,7 +194,6 @@ export default function LegacyIssuePermitUpdateModal({
     (customerId || null) !== (transaction.customer?.id || null) ||
     hasMultipleCustomers !== transaction.hasMultipleCustomers ||
     isSst !== transaction.isSst ||
-    isCancelled !== transaction.isCancelled ||
     (notes.trim() || null) !== transaction.notes;
 
   const isReadyToSubmit =
@@ -349,12 +345,6 @@ export default function LegacyIssuePermitUpdateModal({
               minRows={2}
             />
           </div>
-          <Checkbox
-            checked={isCancelled}
-            onChange={(e) => setIsCancelled(e.currentTarget.checked)}
-            label={translate("Set as cancelled", "تعيين كإذن ملغي")}
-            color="clay"
-          />
         </div>
 
         <div className="flex gap-2">

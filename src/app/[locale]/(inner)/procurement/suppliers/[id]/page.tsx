@@ -28,6 +28,7 @@ import ContactPersonModal from "@/components/global/data-modals/contact-person-m
 import ContactPersonCard from "@/components/global/contact-person-card";
 import SupplierDetails from "./components/supplier-details";
 import SupplierQuickLinks from "./components/quick-links";
+import AdvancePaymentCertificatesSection from "./components/advance-payment-certificates-section";
 
 const PAGE_TITLE = { en: "Supplier Data", ar: "ملف المورد" };
 
@@ -216,19 +217,19 @@ export default function Page() {
               />
 
               <div className="flex items-center justify-between gap-3">
-                <h4 className="text-lg font-semibold text-gray-900">{translate("Contact Persons", "أشخاص الاتصال")}</h4>
+                <h4 className="text-lg font-semibold text-gray-900">{translate("Contact Persons", "جهات الاتصال")}</h4>
 
                 <ActionsMenu>
                   {canEditSupplier && (
                     <Menu.Item leftSection={<UserRound size={14} />} onClick={openContactModal}>
-                      {translate("Add contact person", "إضافة شخص اتصال")}
+                      {translate("Add contact person", "إضافة جهة اتصال")}
                     </Menu.Item>
                   )}
                 </ActionsMenu>
               </div>
 
               {contactPersons.length === 0 ? (
-                <EmptySection message={translate("No contact persons added", "لا يوجد أشخاص اتصال مسجلون")} />
+                <EmptySection message={translate("No contact persons added", "لا توجد جهات اتصال مسجلة")} />
               ) : (
                 <div className={`grid gap-3 ${contactPersons.length > 1 ? "md:grid-cols-2" : ""}`}>
                   {contactPersons.map((contactPerson) => (
@@ -247,6 +248,8 @@ export default function Page() {
                 </div>
               )}
             </section>
+
+            <AdvancePaymentCertificatesSection supplierId={supplier.id} canEdit={!isBlacklisted} />
 
             <SupplierQuickLinks supplierId={supplier.id} />
           </>

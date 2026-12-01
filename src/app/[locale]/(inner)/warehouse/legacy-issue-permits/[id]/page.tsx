@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
-import { Button, Menu } from "@mantine/core";
-import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
+import { Button, Menu, Textarea } from "@mantine/core";
+import { Ban, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw } from "lucide-react";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -13,6 +13,7 @@ import useHasPermission from "@/hooks/use-has-permission";
 import useMaterialCategories from "@/hooks/reference/use-material-categories";
 import legacyIssuePermitsApi from "@/lib/api/legacy-issue-permits";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
@@ -21,9 +22,14 @@ import type { LegacyIssuePermitItemDetailed } from "@/types/legacy-issue-permit"
 import LayoutBox from "@/components/ui/layout-box";
 import RefetchButton from "@/components/ui/refetch-button";
 import ActionsMenu from "@/components/ui/actions-menu";
+import PrintDocument from "@/components/ui/print-document";
+import DeleteModal from "@/components/ui/delete-modal";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
+import LegacyIssuePermitPrintDocument, {
+  getLegacyIssuePermitPrintTitle,
+} from "@/components/documents/warehouse/legacy-issue-permit-print-document";
 import TransactionDetails from "./components/transaction-details";
 import LegacyIssuePermitUpdateModal from "./components/legacy-issue-update-modal";
 import LegacyIssueItemModal from "./components/legacy-issue-item-modal";
@@ -35,11 +41,14 @@ const DEFAULT_SORT = "-issuePermitNumber";
 export default function Page() {
   const { locale, translate } = useI18n();
   const canUpdatePermit = useHasPermission(PERMISSIONS.UPDATE_LEGACY_ISSUE_PERMIT);
+  const canCancelPermit = useHasPermission(PERMISSIONS.CANCEL_LEGACY_ISSUE_PERMIT);
+  const canRestorePermit = useHasPermission(PERMISSIONS.RESTORE_LEGACY_ISSUE_PERMIT);
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
   const getLocalizedHref = useLocaleHref();
   const privateRequest = usePrivateRequest();
+  const queryClient = useQueryClient();
   const { helpers } = useMaterialCategories();
 
   const sortBy = searchParams.get("sortBy") || DEFAULT_SORT;
@@ -48,6 +57,9 @@ export default function Page() {
 
   const [headerModalOpened, { open: openHeaderModal, close: closeHeaderModal }] = useDisclosure(false);
   const [itemModalOpened, { open: openItemModal, close: closeItemModal }] = useDisclosure(false);
+  const [cancelOpened, { open: openCancel, close: closeCancelModal }] = useDisclosure(false);
+  const [restoreOpened, { open: openRestore, close: closeRestoreModal }] = useDisclosure(false);
+  const [cancellationReason, setCancellationReason] = useState("");
   const [itemToUpdate, setItemToUpdate] = useState<LegacyIssuePermitItemDetailed | null>(null);
 
   function getMainCategoryTitle(subCategoryId: string | undefined) {
@@ -74,8 +86,7 @@ export default function Page() {
     refetch: refetchNeighbors,
   } = useQuery({
     queryKey: queryKeys.legacyIssuePermits.neighbors(id, neighborParams),
-    queryFn: ({ signal }) =>
-      legacyIssuePermitsApi.getNeighbors({ privateRequest, id, params: neighborParams, signal }),
+    queryFn: ({ signal }) => legacyIssuePermitsApi.getNeighbors({ privateRequest, id, params: neighborParams, signal }),
     staleTime: staleTimes.legacyIssuePermits,
   });
 
@@ -106,6 +117,37 @@ export default function Page() {
     void refetchNeighbors();
   }
 
+  async function refreshPermit() {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.legacyIssuePermits.all });
+  }
+
+  useEffect(() => {
+    if (!cancelOpened) setCancellationReason("");
+  }, [cancelOpened]);
+
+  const cancelMutation = useMutation({
+    mutationFn: () =>
+      legacyIssuePermitsApi.cancel({
+        privateRequest,
+        id,
+        dto: { cancellationReason: cancellationReason.trim() },
+      }),
+    onSuccess: async () => {
+      closeCancelModal();
+      await refreshPermit();
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: () => legacyIssuePermitsApi.restore({ privateRequest, id }),
+    onSuccess: async () => {
+      closeRestoreModal();
+      await refreshPermit();
+    },
+  });
+
+  const canSubmitCancel = cancellationReason.trim().length > 0;
+
   const previous = neighbors?.previous ?? null;
   const next = neighbors?.next ?? null;
 
@@ -118,9 +160,34 @@ export default function Page() {
           <div className="flex gap-3">
             <RefetchButton isFetching={isFetching || isNeighborsFetching} onRefetch={handleRefetch} />
             <ActionsMenu>
+              {transaction && (
+                <PrintDocument
+                  title={getLegacyIssuePermitPrintTitle(transaction.issuePermitNumber, translate)}
+                  buttonLabel={translate("Print issue permit", "طباعة إذن الصرف")}
+                  buttonType="menu"
+                  paperWidth={210}
+                  paperHeight={297}
+                  paperMarginX={12}
+                  paperMarginTop={12}
+                  paperMarginBottom={16}
+                  pageFooter={`${translate("Printing Date", "تاريخ الطباعة")}: ${formatDateAndTime(new Date(), locale)}`}
+                >
+                  <LegacyIssuePermitPrintDocument transaction={transaction} getMainCategoryTitle={getMainCategoryTitle} />
+                </PrintDocument>
+              )}
               {transaction && canUpdatePermit && (
                 <Menu.Item leftSection={<Pencil size={14} />} onClick={openHeaderModal}>
                   {translate("Edit issue permit", "تعديل إذن الصرف")}
+                </Menu.Item>
+              )}
+              {transaction && !transaction.isCancelled && canCancelPermit && (
+                <Menu.Item color="clay" leftSection={<Ban size={14} />} onClick={openCancel}>
+                  {translate("Cancel issue permit", "إلغاء إذن الصرف")}
+                </Menu.Item>
+              )}
+              {transaction && transaction.isCancelled && canRestorePermit && (
+                <Menu.Item leftSection={<RotateCcw size={14} />} onClick={openRestore}>
+                  {translate("Restore issue permit", "استعادة إذن الصرف")}
                 </Menu.Item>
               )}
             </ActionsMenu>
@@ -220,6 +287,48 @@ export default function Page() {
               excludeMaterialCodes={transaction.items
                 .map((item) => item.materialCode)
                 .filter((code): code is string => !!code)}
+            />
+            <DeleteModal
+              opened={cancelOpened}
+              onClose={() => {
+                closeCancelModal();
+                cancelMutation.reset();
+              }}
+              title={translate("Cancel this issue permit?", "إلغاء إذن الصرف؟")}
+              subTitle={translate("The permit will be marked as cancelled.", "سيتم تعيين الإذن كملغي.")}
+              action={() => {
+                if (!canSubmitCancel) return;
+                cancelMutation.mutate();
+              }}
+              loading={cancelMutation.isPending}
+              disabled={!canSubmitCancel}
+              error={cancelMutation.error ? getErrorMessage(locale, cancelMutation.error) : ""}
+            >
+              <Textarea
+                label={translate("Cancellation reason", "سبب الإلغاء")}
+                placeholder={translate("Enter the reason for cancellation", "أدخل سبب الإلغاء")}
+                value={cancellationReason}
+                onChange={(event) => setCancellationReason(event.currentTarget.value)}
+                required
+                minRows={3}
+                radius="md"
+                autosize
+              />
+            </DeleteModal>
+            <DeleteModal
+              opened={restoreOpened}
+              onClose={() => {
+                closeRestoreModal();
+                restoreMutation.reset();
+              }}
+              title={translate("Restore this issue permit?", "استعادة إذن الصرف؟")}
+              subTitle={translate(
+                "The cancelled mark will be removed and the permit will be active again.",
+                "ستُزال علامة الإلغاء ويعود الإذن نشطاً مرة أخرى.",
+              )}
+              action={() => restoreMutation.mutate()}
+              loading={restoreMutation.isPending}
+              error={restoreMutation.error ? getErrorMessage(locale, restoreMutation.error) : ""}
             />
           </>
         )
