@@ -21,9 +21,13 @@ import type { LegacyIssuePermitItemDetailed } from "@/types/legacy-issue-permit"
 import LayoutBox from "@/components/ui/layout-box";
 import RefetchButton from "@/components/ui/refetch-button";
 import ActionsMenu from "@/components/ui/actions-menu";
+import PrintDocument from "@/components/ui/print-document";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
+import LegacyIssuePermitPrintDocument, {
+  getLegacyIssuePermitPrintTitle,
+} from "@/components/documents/warehouse/legacy-issue-permit-print-document";
 import TransactionDetails from "./components/transaction-details";
 import LegacyIssuePermitUpdateModal from "./components/legacy-issue-update-modal";
 import LegacyIssueItemModal from "./components/legacy-issue-item-modal";
@@ -118,6 +122,23 @@ export default function Page() {
           <div className="flex gap-3">
             <RefetchButton isFetching={isFetching || isNeighborsFetching} onRefetch={handleRefetch} />
             <ActionsMenu>
+              {transaction && (
+                <PrintDocument
+                  title={getLegacyIssuePermitPrintTitle(transaction.issuePermitNumber, translate)}
+                  buttonLabel={translate("Print issue permit", "طباعة إذن الصرف")}
+                  buttonType="menu"
+                  paperWidth={210}
+                  paperHeight={297}
+                  paperMarginX={12}
+                  paperMarginTop={12}
+                  paperMarginBottom={14}
+                >
+                  <LegacyIssuePermitPrintDocument
+                    transaction={transaction}
+                    getMainCategoryTitle={getMainCategoryTitle}
+                  />
+                </PrintDocument>
+              )}
               {transaction && canUpdatePermit && (
                 <Menu.Item leftSection={<Pencil size={14} />} onClick={openHeaderModal}>
                   {translate("Edit issue permit", "تعديل إذن الصرف")}
