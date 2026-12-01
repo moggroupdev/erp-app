@@ -132,7 +132,6 @@ export type CreateLegacyIssuePermitDto = {
   customerId: string | null;
   hasMultipleCustomers?: boolean;
   isSst?: boolean;
-  isCancelled?: boolean;
   notes: string | null;
   items: CreateLegacyIssuePermitItemDto[];
 };

@@ -49,7 +49,7 @@ import SelectProductionSubDepartment from "@/components/global/selections/enum-b
 import SelectLegacyIssuePermitType from "@/components/global/selections/enum-based/select-legacy-issue-permit-type";
 import SelectLegacyIssuePermitMaintenanceOrderType from "@/components/global/selections/enum-based/select-legacy-issue-permit-maintenance-order-type";
 import DatePickerInput from "@/components/ui/date-picker-input";
-import { dateTimePickerValueToIso } from "@/lib/helpers/datetime-picker";
+import { dateTimePickerValueToIso, toDatePickerValue } from "@/lib/helpers/datetime-picker";
 
 const PAGE_TITLE = { en: "Create Legacy Issue Permit", ar: "إنشاء إذن صرف مرحلي" };
 
@@ -254,7 +254,9 @@ export default function Page() {
   const [issuePermitNumber, setIssuePermitNumber] = useState("");
   const [issueOrderNumber, setIssueOrderNumber] = useState("");
   const [issueOrderDate, setIssueOrderDate] = useState<string | null>(null);
-  const [date, setDate] = useState<string | null>(null);
+  const [initialDate] = useState(() => toDatePickerValue(new Date()));
+  const [date, setDate] = useState<string | null>(initialDate);
+  const [dateUnlocked, setDateUnlocked] = useState(false);
   const [creatorId, setCreatorId] = useState<string | null>(null);
   const [productionSubDepartment, setProductionSubDepartment] = useState<string | null>(null);
   const [permitType, setPermitType] = useState<string | null>(null);
@@ -264,7 +266,6 @@ export default function Page() {
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [hasMultipleCustomers, setHasMultipleCustomers] = useState(false);
   const [isSst, setIsSst] = useState(false);
-  const [isCancelled, setIsCancelled] = useState(false);
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<ItemDraftRow[]>([createEmptyRow()]);
   const [validationError, setValidationError] = useState("");
@@ -318,7 +319,6 @@ export default function Page() {
           customerId: showsCustomerFields && !hasMultipleCustomers ? customerId : null,
           hasMultipleCustomers: showsCustomerFields ? hasMultipleCustomers : false,
           isSst,
-          isCancelled,
           notes: notes.trim() || null,
           items: rows.map((row) => ({
             materialCode: row.materialCode,
@@ -332,7 +332,7 @@ export default function Page() {
     onSuccess: async (created) => {
       setSubmitted(true);
       await queryClient.invalidateQueries({ queryKey: queryKeys.legacyIssuePermits.all });
-      router.push(getLocalizedHref(`/warehouse/legacy-issue-permits/${created.id}`));
+      router.replace(getLocalizedHref(`/warehouse/legacy-issue-permits/${created.id}`));
     },
   });
 
@@ -343,7 +343,7 @@ export default function Page() {
       issuePermitNumber.trim() !== "" ||
       issueOrderNumber.trim() !== "" ||
       issueOrderDate !== null ||
-      date !== null ||
+      date !== initialDate ||
       creatorId !== null ||
       productionSubDepartment !== null ||
       permitType !== null ||
@@ -353,7 +353,6 @@ export default function Page() {
       customerId !== null ||
       hasMultipleCustomers ||
       isSst ||
-      isCancelled ||
       notes.trim() !== "" ||
       rows.length > 1 ||
       rows.some((row) => !isEmptyRow(row)),
@@ -362,6 +361,7 @@ export default function Page() {
       issueOrderNumber,
       issueOrderDate,
       date,
+      initialDate,
       creatorId,
       productionSubDepartment,
       permitType,
@@ -371,7 +371,6 @@ export default function Page() {
       customerId,
       hasMultipleCustomers,
       isSst,
-      isCancelled,
       notes,
       rows,
     ],
@@ -560,13 +559,29 @@ export default function Page() {
               </p>
             )}
           </div>
-          <DatePickerInput
-            value={date}
-            onChange={setDate}
-            label={translate("Issue Permit Date", "تاريخ إذن الصرف")}
-            placeholder={translate("Select issue permit date", "اختر تاريخ إذن الصرف")}
-            required
-          />
+          <div className="flex flex-col gap-2">
+            <DatePickerInput
+              value={date}
+              onChange={setDate}
+              label={translate("Issue Permit Date", "تاريخ إذن الصرف")}
+              placeholder={translate("Select issue permit date", "اختر تاريخ إذن الصرف")}
+              required
+              disabled={!dateUnlocked}
+            />
+            {!dateUnlocked && (
+              <Button
+                type="button"
+                variant="light"
+                color="dark"
+                radius="md"
+                size="compact-sm"
+                className="self-start"
+                onClick={() => setDateUnlocked(true)}
+              >
+                {translate("Change date", "تعديل التاريخ")}
+              </Button>
+            )}
+          </div>
           <TextInput
             value={issueOrderNumber}
             onChange={(e) => setIssueOrderNumber(e.target.value)}
@@ -667,12 +682,6 @@ export default function Page() {
               minRows={2}
             />
           </div>
-          <Checkbox
-            checked={isCancelled}
-            onChange={(e) => setIsCancelled(e.currentTarget.checked)}
-            label={translate("Set as cancelled", "تعيين كإذن ملغي")}
-            color="clay"
-          />
         </section>
 
         <section className="flex flex-col gap-3">

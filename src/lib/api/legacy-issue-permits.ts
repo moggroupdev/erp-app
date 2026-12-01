@@ -132,6 +132,20 @@ const legacyIssuePermitsApi = {
     });
   },
 
+  async cancel({ privateRequest, id }: { privateRequest: PrivateRequest; id: string }) {
+    return await privateRequest<LegacyIssuePermit>({
+      method: "POST",
+      url: `legacy-issue-permits/${id}/cancel`,
+    });
+  },
+
+  async restore({ privateRequest, id }: { privateRequest: PrivateRequest; id: string }) {
+    return await privateRequest<LegacyIssuePermit>({
+      method: "POST",
+      url: `legacy-issue-permits/${id}/restore`,
+    });
+  },
+
   async addItem({
     privateRequest,
     id,
