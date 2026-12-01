@@ -3,7 +3,7 @@ import { PrintDetail, PrintTable } from "../components";
 import { formatDate } from "@/lib/helpers/date-formaters";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
-import { getLegacyIssuePermitTypeLabel, LEGACY_ISSUE_PERMIT_TYPES } from "@/lib/constants/enums/legacy-issue-permit-types";
+import { LEGACY_ISSUE_PERMIT_TYPES } from "@/lib/constants/enums/legacy-issue-permit-types";
 import { getLegacyIssuePermitMaintenanceOrderTypeLabel } from "@/lib/constants/enums/legacy-issue-permit-maintenance-order-types";
 import { getProductionSubDepartmentLabel } from "@/lib/constants/enums/production-sub-departments";
 import type { LegacyIssuePermitDetailed } from "@/types/legacy-issue-permit";
@@ -83,10 +83,6 @@ export default function LegacyIssuePermitPrintDocument({
       value: transaction.productionSubDepartment
         ? getProductionSubDepartmentLabel(transaction.productionSubDepartment, locale)
         : "-",
-    },
-    {
-      label: translate("Permit Type", "نوع الإذن"),
-      value: getLegacyIssuePermitTypeLabel(transaction.permitType, locale),
     },
   ];
 
