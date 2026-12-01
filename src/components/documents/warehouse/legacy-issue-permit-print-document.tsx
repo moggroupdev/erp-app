@@ -20,8 +20,8 @@ export function getLegacyIssuePermitPrintTitle(issuePermitNumber: string, transl
 function PrintOrgHeader() {
   return (
     <div className="flex flex-col gap-0.5 font-semibold">
-      <p className="text-xs text-gray-800">شركة بورسعيد لصناعة المعادن</p>
-      <p className="text-xs text-gray-800">موج العاشر من رمضان</p>
+      <p className="text-[10px] text-gray-800">شركة بورسعيد لصناعة المعادن</p>
+      <p className="text-[10px] text-gray-800">مــــــــوج العــــــاشر من رمضــــــان</p>
     </div>
   );
 }
@@ -159,15 +159,22 @@ export default function LegacyIssuePermitPrintDocument({
               <PrintOrgHeader />
               <div className="flex flex-col items-center gap-1 text-center">
                 <p className="text-xs font-semibold text-gray-800">
-                  {translate("Issue Permit (Materials / Tools)", "إذن صرف (مواد / عدد وأدوات)")}
-                  {transaction.isSst ? " (SST)" : ""}
+                  {transaction.isSst
+                    ? translate("Issue Permit (SST)", "إذن صرف (SST)")
+                    : translate("Issue Permit (Materials / Tools)", "إذن صرف (مواد / عدد وأدوات)")}
                 </p>
-                <p className="font-mono text-lg font-semibold text-gray-800">7800</p>
-                {transaction.isCancelled ? (
-                  <span className="bg-clay-100 text-clay-700 rounded-md px-2 py-0.5 text-[11px] leading-none font-semibold">
-                    {translate("Cancelled", "ملغي")}
-                  </span>
-                ) : null}
+                <div className="flex items-center justify-center gap-2">
+                  <p
+                    className={`font-mono text-lg font-semibold text-gray-800 ${transaction.isCancelled ? "line-through" : ""}`}
+                  >
+                    {transaction.issuePermitNumber}
+                  </p>
+                  {transaction.isCancelled ? (
+                    <span className="bg-clay-100 text-clay-700 rounded-md px-2 py-0.5 text-[11px] leading-none font-semibold">
+                      {translate("Cancelled", "ملغي")}
+                    </span>
+                  ) : null}
+                </div>
               </div>
               <div className="flex justify-end">
                 <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
@@ -204,7 +211,7 @@ export default function LegacyIssuePermitPrintDocument({
                     label={detail.label}
                     value={detail.value}
                     mono={detail.mono}
-                    valueClassName={`text-[10px]${transaction.isCancelled && detail.mono ? " line-through" : ""}`}
+                    valueClassName="text-[10px]"
                   />
                 ))}
               </section>
@@ -248,7 +255,7 @@ export default function LegacyIssuePermitPrintDocument({
                   rows={itemRows}
                   monoColumnIndexes={[2]}
                   noWrapIndexes={[0, 2, 4, 5]}
-                  columnWidths={["6%", "22%", "14%", "16%", "10%", "10%", "22%"]}
+                  columnWidths={["5%", "30%", "13%", "14%", "9%", "9%", "20%"]}
                   tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
                   emptyLabel={translate("No items in this transaction", "لا توجد بنود في هذه الحركة")}
                 />
