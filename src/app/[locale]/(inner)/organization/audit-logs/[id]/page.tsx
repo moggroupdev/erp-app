@@ -14,7 +14,7 @@ import RefetchButton from "@/components/ui/refetch-button";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import AuditLogDetails from "./components/audit-log-details";
-import SnapshotDiffTable from "./components/snapshot-diff-table";
+import SnapshotDiffTable from "../components/snapshot-diff-table";
 import SnapshotJsonSection from "./components/snapshot-json-section";
 
 const PAGE_TITLE = { en: "Audit Log Details", ar: "تفاصيل سجل التدقيق" };

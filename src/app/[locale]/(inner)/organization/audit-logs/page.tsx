@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Button, Table, TextInput } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import { RotateCcw } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -32,6 +33,7 @@ import SelectUser from "@/components/global/selections/remote-based/select-user"
 import SelectAuditOperationName from "@/components/global/selections/remote-based/select-audit-operation-name";
 import SelectAuditedTable from "./components/select-audited-table";
 import AuditLogRow, { type AuditLogRowGroup } from "./components/audit-log-row";
+import AuditLogPreviewDrawer from "./components/audit-log-preview-drawer";
 
 const PAGE_TITLE = { en: "Audit Logs", ar: "سجلات التدقيق" };
 
@@ -112,6 +114,14 @@ export default function Page() {
   const [rootRecordIdFilter, setRootRecordIdFilter] = useState(urlSearchParams.get("rootRecordId") || "");
   const [createdFromFilter, setCreatedFromFilter] = useState<string | null>(urlSearchParams.get("createdFrom") || null);
   const [createdToFilter, setCreatedToFilter] = useState<string | null>(urlSearchParams.get("createdTo") || null);
+
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewOpened, { open: openPreview, close: closePreview }] = useDisclosure(false);
+
+  const handlePreview = (logId: string) => {
+    setPreviewId(logId);
+    openPreview();
+  };
 
   const urlFilters = {
     page: activePage.toString(),
@@ -392,6 +402,7 @@ export default function Page() {
                       group={operationGroups[index]}
                       onFilterByOperationId={setOperationIdFilter}
                       onFilterByOperationName={setOperationNameFilter}
+                      onPreview={handlePreview}
                     />
                   ))}
                 </Table.Tbody>
@@ -406,6 +417,8 @@ export default function Page() {
           </>
         ))
       )}
+
+      <AuditLogPreviewDrawer logId={previewId} opened={previewOpened} onClose={closePreview} />
     </LayoutBox>
   );
 }
