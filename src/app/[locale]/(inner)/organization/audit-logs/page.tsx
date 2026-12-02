@@ -259,6 +259,12 @@ export default function Page() {
             placeholder={translate("Action", "الإجراء")}
             clearable
           />
+          <SelectAuditOperationName
+            value={operationNameFilter}
+            setValue={setOperationNameFilter}
+            placeholder={translate("Operation name", "اسم العملية")}
+            clearable
+          />
           <SelectAuditedTable
             value={tableNameFilter}
             setValue={setTableNameFilter}
@@ -269,12 +275,6 @@ export default function Page() {
             onChange={(e) => setRecordIdFilter(e.currentTarget.value)}
             placeholder={translate("Record ID", "معرف السجل")}
             radius="md"
-          />
-          <SelectAuditOperationName
-            value={operationNameFilter}
-            setValue={setOperationNameFilter}
-            placeholder={translate("Operation name", "اسم العملية")}
-            clearable
           />
         </div>
 
