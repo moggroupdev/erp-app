@@ -36,7 +36,7 @@ export default function AuditLogRow({ log, group, onFilterByOperationId }: Audit
 
   const detailHref = getLocalizedHref(`/organization/audit-logs/${log.id}`);
   const stripeClass = group.stripeIndex === 1 ? "bg-gray-50" : "bg-white";
-  const cellClass = `${stripeClass} ${COL_BORDER}`;
+  const cellClass = `align-top ${stripeClass} ${COL_BORDER}`;
 
   return (
     <Table.Tr className="text-gray-600">

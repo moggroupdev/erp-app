@@ -34,7 +34,7 @@ import AuditLogRow, { type AuditLogRowGroup } from "./components/audit-log-row";
 
 const PAGE_TITLE = { en: "Audit Logs", ar: "سجلات التدقيق" };
 
-const LOGS_PER_PAGE = 50;
+const LOGS_PER_PAGE = 100;
 
 function hasActiveFilters(filters: Record<string, string | null>) {
   return Object.entries(filters).some(([key, value]) => key !== "page" && !!value);
@@ -357,7 +357,7 @@ export default function Page() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <Table className="text-nowrap" verticalSpacing="xs">
+              <Table className="text-nowrap [&_td]:align-top" verticalSpacing="xs">
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th className="border-e border-gray-200" w={0} />
