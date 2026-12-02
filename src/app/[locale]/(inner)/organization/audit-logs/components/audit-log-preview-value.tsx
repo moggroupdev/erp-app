@@ -10,16 +10,23 @@ export function isEmptyPreviewValue(value: unknown) {
   return value === null || value === undefined || value === "";
 }
 
+type PreviewValueProps = {
+  value: unknown;
+  /** Inherit text color from the parent (for values rendered inside tinted chips). */
+  plain?: boolean;
+};
+
 /** Readable rendering of one snapshot value inside the preview drawer. */
-export default function PreviewValue({ value }: { value: unknown }) {
+export default function PreviewValue({ value, plain = false }: PreviewValueProps) {
   const { locale, translate } = useI18n();
+  const color = (className: string) => (plain ? "" : className);
 
   if (isEmptyPreviewValue(value)) {
-    return <span className="text-gray-400">{translate("Empty", "فارغ")}</span>;
+    return <span className={plain ? "opacity-60" : "text-gray-400"}>{translate("Empty", "فارغ")}</span>;
   }
 
   if (typeof value === "boolean") {
-    return <span className="font-medium text-gray-800">{value ? translate("Yes", "نعم") : translate("No", "لا")}</span>;
+    return <span className={`font-medium ${color("text-gray-800")}`}>{value ? translate("Yes", "نعم") : translate("No", "لا")}</span>;
   }
 
   if (typeof value === "number") {
@@ -30,7 +37,7 @@ export default function PreviewValue({ value }: { value: unknown }) {
     return (
       <pre
         dir="ltr"
-        className="max-h-40 overflow-auto rounded-md bg-white/70 p-2 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-gray-700"
+        className={`max-h-40 overflow-auto rounded-md bg-white/70 p-2 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap ${color("text-gray-700")}`}
       >
         {JSON.stringify(value, null, 2)}
       </pre>
@@ -47,7 +54,7 @@ export default function PreviewValue({ value }: { value: unknown }) {
   }
 
   if (text.length > LONG_TEXT_LENGTH) {
-    return <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-gray-700">{text}</p>;
+    return <p className={`text-sm leading-relaxed break-words whitespace-pre-wrap ${color("text-gray-700")}`}>{text}</p>;
   }
 
   return <span className="break-all">{text}</span>;
