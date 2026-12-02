@@ -7,6 +7,7 @@ export type AuditLogListFilters = {
   recordId?: string | null;
   actorUserId?: string | null;
   operationId?: string | null;
+  operationName?: string | null;
   parentTableName?: string | null;
   parentRecordId?: string | null;
   rootTableName?: string | null;
@@ -24,6 +25,7 @@ export function buildAuditLogListQuery(filters: AuditLogListFilters) {
       recordId: filters.recordId,
       actorUserId: filters.actorUserId,
       operationId: filters.operationId,
+      operationName: filters.operationName,
       parentTableName: filters.parentTableName,
       parentRecordId: filters.parentRecordId,
       rootTableName: filters.rootTableName,

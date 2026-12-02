@@ -241,5 +241,6 @@ export const queryKeys = {
     list: (filters: ListFilters) => [...queryKeys.auditLogs.lists(), filters] as const,
     details: () => [...queryKeys.auditLogs.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.auditLogs.details(), id] as const,
+    operationNames: (keyword: string) => [...queryKeys.auditLogs.all, "operation-names", keyword] as const,
   },
 };

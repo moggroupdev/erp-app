@@ -14,7 +14,7 @@ export default function SstPermitNumber({
     <span className={`inline-flex items-center gap-1.5 ${className ?? ""}`}>
       <span className="font-mono">{number}</span>
       {isSst && (
-        <Badge size="sm" variant="light" color="plum" radius="md">
+        <Badge component="span" size="sm" variant="light" color="plum" radius="md">
           SST
         </Badge>
       )}

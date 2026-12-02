@@ -66,6 +66,10 @@ export default function AuditLogDetails({ log }: AuditLogDetailsProps) {
     ? `${listBase}?${buildAuditLogListQuery({ operationId: log.operationId })}`
     : null;
 
+  const operationNameFilterHref = log.operationName
+    ? `${listBase}?${buildAuditLogListQuery({ operationName: log.operationName })}`
+    : null;
+
   const parentFilterHref =
     log.parentTableName && log.parentRecordId
       ? `${listBase}?${buildAuditLogListQuery({
@@ -152,7 +156,17 @@ export default function AuditLogDetails({ log }: AuditLogDetailsProps) {
       : []),
     {
       key: translate("Operation", "العملية"),
-      value: log.operationName ? <span className="font-mono break-all">{log.operationName}</span> : <EmptyValue />,
+      value: log.operationName ? (
+        operationNameFilterHref ? (
+          <FilterLink href={operationNameFilterHref} mono copyText={log.operationName}>
+            <span className="break-all">{log.operationName}</span>
+          </FilterLink>
+        ) : (
+          <span className="font-mono break-all">{log.operationName}</span>
+        )
+      ) : (
+        <EmptyValue />
+      ),
     },
     {
       key: translate("Operation ID", "معرف العملية"),

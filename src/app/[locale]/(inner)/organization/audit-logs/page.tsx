@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Button, Table, TextInput } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import { RotateCcw } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -29,12 +30,14 @@ import RefetchButton from "@/components/ui/refetch-button";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import SelectAuditAction from "@/components/global/selections/enum-based/select-audit-action";
 import SelectUser from "@/components/global/selections/remote-based/select-user";
+import SelectAuditOperationName from "@/components/global/selections/remote-based/select-audit-operation-name";
 import SelectAuditedTable from "./components/select-audited-table";
 import AuditLogRow, { type AuditLogRowGroup } from "./components/audit-log-row";
+import AuditLogPreviewDrawer from "./components/audit-log-preview-drawer";
 
 const PAGE_TITLE = { en: "Audit Logs", ar: "سجلات التدقيق" };
 
-const LOGS_PER_PAGE = 50;
+const LOGS_PER_PAGE = 100;
 
 function hasActiveFilters(filters: Record<string, string | null>) {
   return Object.entries(filters).some(([key, value]) => key !== "page" && !!value);
@@ -98,6 +101,9 @@ export default function Page() {
   const [recordIdFilter, setRecordIdFilter] = useState(urlSearchParams.get("recordId") || "");
   const [actorUserIdFilter, setActorUserIdFilter] = useState<string | null>(urlSearchParams.get("actorUserId") || null);
   const [operationIdFilter, setOperationIdFilter] = useState(urlSearchParams.get("operationId") || "");
+  const [operationNameFilter, setOperationNameFilter] = useState<string | null>(
+    urlSearchParams.get("operationName") || null,
+  );
   const [parentTableNameFilter, setParentTableNameFilter] = useState<string | null>(
     urlSearchParams.get("parentTableName") || null,
   );
@@ -109,6 +115,14 @@ export default function Page() {
   const [createdFromFilter, setCreatedFromFilter] = useState<string | null>(urlSearchParams.get("createdFrom") || null);
   const [createdToFilter, setCreatedToFilter] = useState<string | null>(urlSearchParams.get("createdTo") || null);
 
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewOpened, { open: openPreview, close: closePreview }] = useDisclosure(false);
+
+  const handlePreview = (logId: string) => {
+    setPreviewId(logId);
+    openPreview();
+  };
+
   const urlFilters = {
     page: activePage.toString(),
     action: actionFilter,
@@ -116,6 +130,7 @@ export default function Page() {
     recordId: recordIdFilter.trim() || null,
     actorUserId: actorUserIdFilter,
     operationId: operationIdFilter.trim() || null,
+    operationName: operationNameFilter,
     parentTableName: parentTableNameFilter,
     parentRecordId: parentRecordIdFilter.trim() || null,
     rootTableName: rootTableNameFilter,
@@ -133,6 +148,7 @@ export default function Page() {
     recordId: recordIdFilter.trim() || null,
     actorUserId: actorUserIdFilter,
     operationId: operationIdFilter.trim() || null,
+    operationName: operationNameFilter,
     parentTableName: parentTableNameFilter,
     parentRecordId: parentRecordIdFilter.trim() || null,
     rootTableName: rootTableNameFilter,
@@ -148,6 +164,7 @@ export default function Page() {
     setRecordIdFilter("");
     setActorUserIdFilter(null);
     setOperationIdFilter("");
+    setOperationNameFilter(null);
     setParentTableNameFilter(null);
     setParentRecordIdFilter("");
     setRootTableNameFilter(null);
@@ -162,6 +179,7 @@ export default function Page() {
     recordIdFilter,
     actorUserIdFilter,
     operationIdFilter,
+    operationNameFilter,
     parentTableNameFilter,
     parentRecordIdFilter,
     rootTableNameFilter,
@@ -193,6 +211,7 @@ export default function Page() {
       recordIdFilter,
       actorUserIdFilter,
       operationIdFilter,
+      operationNameFilter,
       parentTableNameFilter,
       parentRecordIdFilter,
       rootTableNameFilter,
@@ -218,6 +237,7 @@ export default function Page() {
     recordIdFilter,
     actorUserIdFilter,
     operationIdFilter,
+    operationNameFilter,
     parentTableNameFilter,
     parentRecordIdFilter,
     rootTableNameFilter,
@@ -249,6 +269,12 @@ export default function Page() {
             placeholder={translate("Action", "الإجراء")}
             clearable
           />
+          <SelectAuditOperationName
+            value={operationNameFilter}
+            setValue={setOperationNameFilter}
+            placeholder={translate("Operation name", "اسم العملية")}
+            clearable
+          />
           <SelectAuditedTable
             value={tableNameFilter}
             setValue={setTableNameFilter}
@@ -260,7 +286,6 @@ export default function Page() {
             placeholder={translate("Record ID", "معرف السجل")}
             radius="md"
           />
-          <div />
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-4">
@@ -357,7 +382,7 @@ export default function Page() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <Table className="text-nowrap" verticalSpacing="xs">
+              <Table className="text-nowrap [&_td]:align-top" verticalSpacing="xs">
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th className="border-e border-gray-200" w={0} />
@@ -376,6 +401,8 @@ export default function Page() {
                       log={log}
                       group={operationGroups[index]}
                       onFilterByOperationId={setOperationIdFilter}
+                      onFilterByOperationName={setOperationNameFilter}
+                      onPreview={handlePreview}
                     />
                   ))}
                 </Table.Tbody>
@@ -390,6 +417,8 @@ export default function Page() {
           </>
         ))
       )}
+
+      <AuditLogPreviewDrawer logId={previewId} opened={previewOpened} onClose={closePreview} />
     </LayoutBox>
   );
 }
