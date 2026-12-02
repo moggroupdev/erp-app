@@ -19,6 +19,22 @@ const auditLogsApi = {
     });
   },
 
+  async operationNames({
+    privateRequest,
+    keyword,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    keyword?: string;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<string[]>({
+      url: "audit-logs/operation-names",
+      params: keyword ? { keyword } : undefined,
+      signal,
+    });
+  },
+
   async get({ privateRequest, id, signal }: { privateRequest: PrivateRequest; id: string; signal?: AbortSignal }) {
     return await privateRequest<AuditLogDetailed>({
       url: `audit-logs/${id}`,

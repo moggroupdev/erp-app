@@ -29,6 +29,7 @@ import RefetchButton from "@/components/ui/refetch-button";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import SelectAuditAction from "@/components/global/selections/enum-based/select-audit-action";
 import SelectUser from "@/components/global/selections/remote-based/select-user";
+import SelectAuditOperationName from "@/components/global/selections/remote-based/select-audit-operation-name";
 import SelectAuditedTable from "./components/select-audited-table";
 import AuditLogRow, { type AuditLogRowGroup } from "./components/audit-log-row";
 
@@ -98,6 +99,9 @@ export default function Page() {
   const [recordIdFilter, setRecordIdFilter] = useState(urlSearchParams.get("recordId") || "");
   const [actorUserIdFilter, setActorUserIdFilter] = useState<string | null>(urlSearchParams.get("actorUserId") || null);
   const [operationIdFilter, setOperationIdFilter] = useState(urlSearchParams.get("operationId") || "");
+  const [operationNameFilter, setOperationNameFilter] = useState<string | null>(
+    urlSearchParams.get("operationName") || null,
+  );
   const [parentTableNameFilter, setParentTableNameFilter] = useState<string | null>(
     urlSearchParams.get("parentTableName") || null,
   );
@@ -116,6 +120,7 @@ export default function Page() {
     recordId: recordIdFilter.trim() || null,
     actorUserId: actorUserIdFilter,
     operationId: operationIdFilter.trim() || null,
+    operationName: operationNameFilter,
     parentTableName: parentTableNameFilter,
     parentRecordId: parentRecordIdFilter.trim() || null,
     rootTableName: rootTableNameFilter,
@@ -133,6 +138,7 @@ export default function Page() {
     recordId: recordIdFilter.trim() || null,
     actorUserId: actorUserIdFilter,
     operationId: operationIdFilter.trim() || null,
+    operationName: operationNameFilter,
     parentTableName: parentTableNameFilter,
     parentRecordId: parentRecordIdFilter.trim() || null,
     rootTableName: rootTableNameFilter,
@@ -148,6 +154,7 @@ export default function Page() {
     setRecordIdFilter("");
     setActorUserIdFilter(null);
     setOperationIdFilter("");
+    setOperationNameFilter(null);
     setParentTableNameFilter(null);
     setParentRecordIdFilter("");
     setRootTableNameFilter(null);
@@ -162,6 +169,7 @@ export default function Page() {
     recordIdFilter,
     actorUserIdFilter,
     operationIdFilter,
+    operationNameFilter,
     parentTableNameFilter,
     parentRecordIdFilter,
     rootTableNameFilter,
@@ -193,6 +201,7 @@ export default function Page() {
       recordIdFilter,
       actorUserIdFilter,
       operationIdFilter,
+      operationNameFilter,
       parentTableNameFilter,
       parentRecordIdFilter,
       rootTableNameFilter,
@@ -218,6 +227,7 @@ export default function Page() {
     recordIdFilter,
     actorUserIdFilter,
     operationIdFilter,
+    operationNameFilter,
     parentTableNameFilter,
     parentRecordIdFilter,
     rootTableNameFilter,
@@ -260,7 +270,12 @@ export default function Page() {
             placeholder={translate("Record ID", "معرف السجل")}
             radius="md"
           />
-          <div />
+          <SelectAuditOperationName
+            value={operationNameFilter}
+            setValue={setOperationNameFilter}
+            placeholder={translate("Operation name", "اسم العملية")}
+            clearable
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-4">
@@ -376,6 +391,7 @@ export default function Page() {
                       log={log}
                       group={operationGroups[index]}
                       onFilterByOperationId={setOperationIdFilter}
+                      onFilterByOperationName={setOperationNameFilter}
                     />
                   ))}
                 </Table.Tbody>

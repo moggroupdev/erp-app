@@ -26,11 +26,12 @@ type AuditLogRowProps = {
   log: AuditLog;
   group: AuditLogRowGroup;
   onFilterByOperationId?: (operationId: string) => void;
+  onFilterByOperationName?: (operationName: string) => void;
 };
 
 const COL_BORDER = "border-e border-gray-200";
 
-export default function AuditLogRow({ log, group, onFilterByOperationId }: AuditLogRowProps) {
+export default function AuditLogRow({ log, group, onFilterByOperationId, onFilterByOperationName }: AuditLogRowProps) {
   const { locale, translate } = useI18n();
   const getLocalizedHref = useLocaleHref();
 
@@ -82,9 +83,21 @@ export default function AuditLogRow({ log, group, onFilterByOperationId }: Audit
           {log.operationName || log.operationId ? (
             <div className="flex flex-col gap-1.5">
               {log.operationName ? (
-                <span className="font-mono text-sm break-all text-gray-800" title={log.operationName}>
-                  {log.operationName}
-                </span>
+                <div className="flex items-start gap-1.5">
+                  <span className="font-mono text-sm break-all text-gray-800" title={log.operationName}>
+                    {log.operationName}
+                  </span>
+                  {onFilterByOperationName && (
+                    <button
+                      type="button"
+                      title={translate("Filter by Operation name", "تصفية حسب اسم العملية")}
+                      onClick={() => onFilterByOperationName(log.operationName!)}
+                      className="bg-haze-50 text-haze-600 hover:text-haze-600 shrink-0 rounded-md p-1 transition-colors"
+                    >
+                      <Filter size={12.5} />
+                    </button>
+                  )}
+                </div>
               ) : null}
               {log.operationId ? (
                 <div className="flex items-center gap-1.5 text-xs text-gray-500">
