@@ -103,11 +103,8 @@ export default function Page() {
   const assignedUserCount = role?.assignedUserCount ?? 0;
   const permissionCount = role?.permissions?.length ?? 0;
 
-  const departmentName = useMemo(() => {
-    if (!role?.departmentId) return null;
-    const department = departmentHelpers.getDepartmentById(role.departmentId);
-    return department ? translate(department.nameEn, department.nameAr) : null;
-  }, [departmentHelpers, role?.departmentId, translate]);
+  const department = role?.departmentId ? departmentHelpers.getDepartmentById(role.departmentId) : null;
+  const departmentName = department ? translate(department.nameEn, department.nameAr) : null;
 
   function handleRetry() {
     refetch();
