@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { useI18n } from "@/lib/i18n/hooks";
 import {
@@ -48,22 +48,14 @@ export default function RolePermissionsSection({
   const isMdUp = useMediaQuery("(min-width: 768px)", true, { getInitialValueInEffect: false });
   const [viewMode, setViewMode] = useState<ViewMode>("granted");
   const [search, setSearch] = useState("");
-  const [expandedDomains, setExpandedDomains] = useState<Set<string>>(() => new Set());
-  const [hasInitializedExpand, setHasInitializedExpand] = useState(false);
+  const [expandedDomains, setExpandedDomains] = useState<Set<string> | null>(null);
 
   const permissionSet = useMemo(() => new Set<string>(permissions), [permissions]);
   const normalizedSearch = search.trim().toLowerCase();
   const isSearching = normalizedSearch.length > 0;
 
-  useEffect(() => {
-    if (hasInitializedExpand || isMdUp === undefined) return;
-    if (isMdUp) {
-      setExpandedDomains(new Set(PERMISSION_DOMAIN_GROUPS.map((group) => group.domain)));
-    } else {
-      setExpandedDomains(new Set());
-    }
-    setHasInitializedExpand(true);
-  }, [hasInitializedExpand, isMdUp]);
+  const effectiveExpandedDomains =
+    expandedDomains ?? (isMdUp ? new Set(PERMISSION_DOMAIN_GROUPS.map((group) => group.domain)) : new Set<string>());
 
   const domainViews = useMemo(() => {
     const groups: DomainView[] = PERMISSION_DOMAIN_GROUPS.map((group) => {
@@ -141,14 +133,10 @@ export default function RolePermissionsSection({
     return groups;
   }, [isSearching, normalizedSearch, permissionSet, permissions, viewMode]);
 
-  useEffect(() => {
-    if (!isSearching) return;
-    setExpandedDomains(new Set(domainViews.map((group) => group.domain)));
-  }, [domainViews, isSearching]);
-
   function toggleDomain(domain: string) {
     setExpandedDomains((prev) => {
-      const next = new Set(prev);
+      const base = prev ?? effectiveExpandedDomains;
+      const next = new Set(base);
       if (next.has(domain)) next.delete(domain);
       else next.add(domain);
       return next;
@@ -164,7 +152,7 @@ export default function RolePermissionsSection({
   }
 
   const allExpanded =
-    domainViews.length > 0 && domainViews.every((group) => expandedDomains.has(group.domain) || isSearching);
+    domainViews.length > 0 && domainViews.every((group) => effectiveExpandedDomains.has(group.domain) || isSearching);
 
   return (
     <section id={sectionId} className="flex scroll-mt-6 flex-col gap-3">
@@ -215,16 +203,16 @@ export default function RolePermissionsSection({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {domainViews.map((group) => {
-            const isExpanded = isSearching || expandedDomains.has(group.domain);
+            const isExpanded = isSearching || effectiveExpandedDomains.has(group.domain);
             const domainLabel = translate(group.label.en, group.label.ar);
 
             return (
               <div key={group.domain} className="overflow-hidden rounded-xl border border-gray-200/80 bg-white">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start hover:bg-gray-50/80"
+                  className="flex w-full items-center justify-between gap-2 bg-gray-50 px-3.5 py-2.5 text-start hover:bg-gray-100"
                   aria-expanded={isExpanded}
                   onClick={() => toggleDomain(group.domain)}
                 >
