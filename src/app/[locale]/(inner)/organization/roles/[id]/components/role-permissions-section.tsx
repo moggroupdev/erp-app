@@ -7,11 +7,10 @@ import {
   getPermissionLabel,
   PERMISSION_DOMAIN_GROUPS,
   PERMISSION_LABELS,
-  PERMISSION_VALUES,
   type Permission,
 } from "@/lib/constants/enums/permissions";
 import { SegmentedControl, TextInput } from "@mantine/core";
-import { Check, ChevronDown, KeyRound, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 
 type ViewMode = "granted" | "all";
 
@@ -39,9 +38,11 @@ type DomainView = {
 export default function RolePermissionsSection({
   permissions,
   sectionId = "role-permissions",
+  showHeading = false,
 }: {
   permissions: Permission[];
   sectionId?: string;
+  showHeading?: boolean;
 }) {
   const { locale, translate } = useI18n();
   const isMdUp = useMediaQuery("(min-width: 768px)", true, { getInitialValueInEffect: false });
@@ -166,60 +167,44 @@ export default function RolePermissionsSection({
     domainViews.length > 0 && domainViews.every((group) => expandedDomains.has(group.domain) || isSearching);
 
   return (
-    <section id={sectionId} className="flex scroll-mt-6 flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="border-haze-100 bg-haze-50 text-haze-600 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
-            <KeyRound size={18} />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-gray-900">{translate("Permissions", "الصلاحيات")}</h2>
-            <p className="mt-0.5 text-sm text-gray-500">
-              {translate(
-                "Access rights for this role, grouped by domain and resource.",
-                "صلاحيات هذا الدور، مجمّعة حسب المجال والموارد.",
-              )}
-            </p>
-          </div>
-        </div>
-        <span className="bg-haze-50 text-haze-700 rounded-full px-2.5 py-1 text-xs font-medium">
-          {translate(
-            `${permissions.length} of ${PERMISSION_VALUES.length}`,
-            `${permissions.length} من ${PERMISSION_VALUES.length}`,
-          )}
-        </span>
-      </div>
+    <section id={sectionId} className="flex scroll-mt-6 flex-col gap-3">
+      {showHeading ? (
+        <h2 className="text-base font-semibold text-gray-900">{translate("Permissions", "الصلاحيات")}</h2>
+      ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <SegmentedControl
-          value={viewMode}
-          onChange={(value) => setViewMode(value as ViewMode)}
-          data={[
-            { label: translate("Granted only", "الممنوحة فقط"), value: "granted" },
-            { label: translate("All", "الكل"), value: "all" },
-          ]}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <TextInput
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          placeholder={translate("Search permissions...", "بحث في الصلاحيات...")}
+          leftSection={<Search size={16} />}
           radius="md"
-          color="haze"
+          className="min-w-0 flex-1"
+          aria-label={translate("Search permissions", "بحث في الصلاحيات")}
         />
-        {domainViews.length > 0 && (
-          <button
-            type="button"
-            className="text-haze-700 self-start text-sm font-medium hover:underline sm:self-auto"
-            onClick={allExpanded ? collapseAll : expandAll}
-          >
-            {allExpanded ? translate("Collapse all", "طي الكل") : translate("Expand all", "توسيع الكل")}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          <SegmentedControl
+            value={viewMode}
+            onChange={(value) => setViewMode(value as ViewMode)}
+            data={[
+              { label: translate("Granted only", "الممنوحة فقط"), value: "granted" },
+              { label: translate("All", "الكل"), value: "all" },
+            ]}
+            radius="md"
+            color="haze"
+            size="sm"
+          />
+          {domainViews.length > 0 && (
+            <button
+              type="button"
+              className="text-haze-700 min-h-9 text-sm font-medium hover:underline"
+              onClick={allExpanded ? collapseAll : expandAll}
+            >
+              {allExpanded ? translate("Collapse all", "طي الكل") : translate("Expand all", "توسيع الكل")}
+            </button>
+          )}
+        </div>
       </div>
-
-      <TextInput
-        value={search}
-        onChange={(event) => setSearch(event.currentTarget.value)}
-        label={translate("Search permissions", "بحث في الصلاحيات")}
-        placeholder={translate("Search by name or value...", "ابحث بالاسم أو القيمة...")}
-        leftSection={<Search size={16} />}
-        radius="md"
-      />
 
       {domainViews.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50/50 px-4 py-8 text-center">
@@ -230,23 +215,25 @@ export default function RolePermissionsSection({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {domainViews.map((group) => {
             const isExpanded = isSearching || expandedDomains.has(group.domain);
             const domainLabel = translate(group.label.en, group.label.ar);
 
             return (
-              <div key={group.domain} className="flex flex-col gap-3 rounded-xl border border-gray-100/50 bg-gray-50/60 p-4">
+              <div key={group.domain} className="overflow-hidden rounded-xl border border-gray-200/80 bg-white">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-2 border-b border-dashed border-gray-200 pb-2 text-start"
+                  className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start hover:bg-gray-50/80"
                   aria-expanded={isExpanded}
                   onClick={() => toggleDomain(group.domain)}
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="bg-haze-600 h-4 w-1 shrink-0 rounded-full" aria-hidden />
                     <h3 className="truncate text-sm font-semibold text-gray-800">{domainLabel}</h3>
-                    <span className="bg-haze-100 text-haze-700 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium">
+                    <span
+                      className="bg-haze-50 text-haze-700 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                      dir="ltr"
+                    >
                       {group.grantedCount}/{group.totalCount}
                     </span>
                   </div>
@@ -260,13 +247,13 @@ export default function RolePermissionsSection({
                 </button>
 
                 {isExpanded && (
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-3 border-t border-gray-100 px-3.5 py-3">
                     {group.resources.map((resource) => (
-                      <div key={resource.key} className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold tracking-wide text-gray-600 uppercase">
+                      <div key={resource.key} className="flex flex-col gap-1.5">
+                        <p className="text-xs font-medium text-gray-500">
                           {translate(resource.label.en, resource.label.ar)}
                         </p>
-                        <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                        <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 xl:grid-cols-3">
                           {resource.permissions.map((row) => {
                             const label =
                               (PERMISSION_LABELS[row.permission as Permission]
@@ -276,8 +263,8 @@ export default function RolePermissionsSection({
                             return (
                               <li
                                 key={row.permission}
-                                className={`flex items-start gap-2 rounded-lg px-2.5 py-2 text-sm ${
-                                  row.granted ? "bg-white text-gray-800" : "bg-transparent text-gray-400"
+                                className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${
+                                  row.granted ? "text-gray-800" : "text-gray-400"
                                 }`}
                               >
                                 {row.granted ? (

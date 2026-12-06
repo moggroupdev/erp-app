@@ -14,7 +14,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { ActionIcon, Badge, Skeleton, Table, TextInput } from "@mantine/core";
-import { ExternalLink, Mail, Phone, Search, Users } from "lucide-react";
+import { ExternalLink, Mail, Phone, Search } from "lucide-react";
 import EmptySection from "@/components/ui/sections/empty";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -64,9 +64,11 @@ function UserContactActions({ user }: { user: User }) {
 export default function RoleUsersSection({
   roleId,
   sectionId = "role-users",
+  showHeading = false,
 }: {
   roleId: string;
   sectionId?: string;
+  showHeading?: boolean;
 }) {
   const { locale, translate } = useI18n();
   const getLocalizedHref = useLocaleHref();
@@ -75,11 +77,7 @@ export default function RoleUsersSection({
   const { helpers: departmentHelpers, loading: departmentsLoading } = useDepartments();
 
   const [activePage, setActivePage] = useState(1);
-  const {
-    value: keyword,
-    debouncedValue: debouncedKeyword,
-    setPendingValue: setPendingKeyword,
-  } = useDebouncedState("");
+  const { value: keyword, debouncedValue: debouncedKeyword, setPendingValue: setPendingKeyword } = useDebouncedState("");
 
   const params = removeEmptyParams({
     roleId,
@@ -200,41 +198,34 @@ export default function RoleUsersSection({
   }
 
   return (
-    <section id={sectionId} className="flex scroll-mt-6 flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="border-haze-100 bg-haze-50 text-haze-600 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
-            <Users size={18} />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-gray-900">{translate("Users", "المستخدمون")}</h2>
-            <p className="mt-0.5 text-sm text-gray-500">
-              {translate("Users assigned to this role.", "المستخدمون المعيّنون لهذا الدور.")}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <section id={sectionId} className="flex scroll-mt-6 flex-col gap-3">
+      {showHeading ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-gray-900">{translate("Users", "المستخدمون")}</h2>
           <Badge size="sm" variant="light" color="haze" radius="md">
             {totalRecords}
           </Badge>
-          <Link
-            href={getLocalizedHref(`/organization/users?roleId=${roleId}`)}
-            className="text-haze-700 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium hover:underline"
-          >
-            {translate("Open in Users list", "فتح في قائمة المستخدمين")}
-            <ExternalLink size={14} />
-          </Link>
         </div>
-      </div>
+      ) : null}
 
-      <TextInput
-        value={keyword}
-        onChange={(event) => setPendingKeyword(event.currentTarget.value)}
-        placeholder={translate("Search by name or code...", "ابحث بالاسم أو الكود...")}
-        leftSection={<Search size={15} />}
-        radius="md"
-        label={translate("Search users", "بحث في المستخدمين")}
-      />
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <TextInput
+          value={keyword}
+          onChange={(event) => setPendingKeyword(event.currentTarget.value)}
+          placeholder={translate("Search by name or code...", "ابحث بالاسم أو الكود...")}
+          leftSection={<Search size={15} />}
+          radius="md"
+          className="min-w-0 flex-1"
+          aria-label={translate("Search users", "بحث في المستخدمين")}
+        />
+        <Link
+          href={getLocalizedHref(`/organization/users?roleId=${roleId}`)}
+          className="text-haze-700 inline-flex min-h-9 shrink-0 items-center gap-1.5 text-sm font-medium hover:underline"
+        >
+          {translate("Open in Users list", "فتح في قائمة المستخدمين")}
+          <ExternalLink size={14} />
+        </Link>
+      </div>
 
       {isFetching && !usersQuery.data ? (
         <LoadingSection message={translate("Loading users...", "جاري تحميل المستخدمين...")} />
