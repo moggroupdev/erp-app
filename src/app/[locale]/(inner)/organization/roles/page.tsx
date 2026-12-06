@@ -161,7 +161,7 @@ export default function Page() {
           }
         />
 
-        <div className="w-full sm:w-[240px] sm:shrink-0">
+        <div className="w-full sm:w-72 sm:shrink-0">
           <SelectDepartment
             value={departmentFilter}
             setValue={setDepartmentFilter}
@@ -171,10 +171,6 @@ export default function Page() {
           />
         </div>
       </div>
-
-      {!isFetching && !errorMessage && roles && roles.length > 0 ? (
-        <p className="text-sm text-gray-500">{translate(`${roles.length} roles`, `${roles.length} دور`)}</p>
-      ) : null}
 
       {isFetching ? (
         <LoadingSection message={translate("Loading roles...", "جاري تحميل الأدوار...")} />
