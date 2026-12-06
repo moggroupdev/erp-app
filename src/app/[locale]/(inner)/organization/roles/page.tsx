@@ -16,7 +16,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
-import { Menu, TextInput } from "@mantine/core";
+import { ActionIcon, Button, TextInput } from "@mantine/core";
 import { Plus, Search, X } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import LoadingSection from "@/components/ui/sections/loading";
@@ -24,7 +24,6 @@ import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
 import NoResultsSection from "@/components/ui/sections/no-results";
 import RefetchButton from "@/components/ui/refetch-button";
-import ActionsMenu from "@/components/ui/actions-menu";
 import RoleCard from "./components/role-card";
 import useHandlePreviousFilters from "@/hooks/use-handle-previous-filters";
 import SelectDepartment from "@/components/global/selections/reference-based/select-department";
@@ -54,6 +53,7 @@ export default function Page() {
   const urlParams = { keyword: debouncedKeyword, departmentId: departmentFilter };
 
   const params = removeEmptyParams(urlParams);
+  const hasActiveFilters = Boolean(debouncedKeyword || departmentFilter);
 
   const { filtersChanged, updatePreviousFilters } = useHandlePreviousFilters({
     debouncedKeyword,
@@ -73,6 +73,11 @@ export default function Page() {
 
   const errorMessage = error ? getErrorMessage(locale, error) : "";
 
+  function clearFilters() {
+    setImmediateKeyword("");
+    setDepartmentFilter(null);
+  }
+
   useEffect(() => {
     router.replace(`?` + new URLSearchParams(removeEmptyParams(urlParams)), { scroll: false });
 
@@ -86,6 +91,8 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedKeyword, departmentFilter]);
 
+  const addRoleLabel = translate("Add role", "إضافة دور");
+
   return (
     <LayoutBox
       header={{
@@ -98,47 +105,76 @@ export default function Page() {
         sideElements: (
           <div className="flex items-center gap-3">
             <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
-            <ActionsMenu>
-              {canAddRole && (
-                <Menu.Item
-                  component={Link}
-                  href={getLocalizedHref("/organization/roles/new")}
-                  leftSection={<Plus size={14} />}
-                >
-                  {translate("Add Role", "إضافة دور")}
-                </Menu.Item>
-              )}
-            </ActionsMenu>
+            {canAddRole && (
+              <>
+                <div className="hidden sm:block">
+                  <Button
+                    component={Link}
+                    href={getLocalizedHref("/organization/roles/new")}
+                    color="haze"
+                    radius="md"
+                    leftSection={<Plus size={16} />}
+                  >
+                    {addRoleLabel}
+                  </Button>
+                </div>
+                <div className="sm:hidden">
+                  <Button
+                    component={Link}
+                    href={getLocalizedHref("/organization/roles/new")}
+                    color="haze"
+                    radius="md"
+                    className="icon-square"
+                    aria-label={addRoleLabel}
+                    px={0}
+                  >
+                    <Plus size={16} />
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         ),
       }}
     >
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-5">
-        <div className="col-span-1 md:col-span-4">
-          <TextInput
-            value={keyword}
-            onChange={(e) => setPendingKeyword(e.currentTarget.value)}
-            placeholder={translate("Search roles by name or description...", "ابحث عن الأدوار بالاسم أو الوصف...")}
-            leftSection={<Search size={15} />}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <TextInput
+          className="min-w-0 flex-1"
+          value={keyword}
+          onChange={(e) => setPendingKeyword(e.currentTarget.value)}
+          placeholder={translate("Search roles by name or description...", "ابحث عن الأدوار بالاسم أو الوصف...")}
+          leftSection={<Search size={15} />}
+          radius="md"
+          rightSection={
+            keyword ? (
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                size={32}
+                radius="md"
+                aria-label={translate("Clear search", "مسح البحث")}
+                onClick={() => setImmediateKeyword("")}
+              >
+                <X size={15} />
+              </ActionIcon>
+            ) : undefined
+          }
+        />
+
+        <div className="w-full sm:w-[240px] sm:shrink-0">
+          <SelectDepartment
+            value={departmentFilter}
+            setValue={setDepartmentFilter}
+            placeholder={translate("Select department...", "اختر القسم...")}
+            clearable
             radius="md"
-            rightSection={
-              keyword ? (
-                <button type="button" onClick={() => setImmediateKeyword("")}>
-                  <X size={15} />
-                </button>
-              ) : undefined
-            }
           />
         </div>
-
-        <SelectDepartment
-          value={departmentFilter}
-          setValue={setDepartmentFilter}
-          placeholder={translate("Select department...", "اختر القسم...")}
-          clearable
-          radius="md"
-        />
       </div>
+
+      {!isFetching && !errorMessage && roles && roles.length > 0 ? (
+        <p className="text-sm text-gray-500">{translate(`${roles.length} roles`, `${roles.length} دور`)}</p>
+      ) : null}
 
       {isFetching ? (
         <LoadingSection message={translate("Loading roles...", "جاري تحميل الأدوار...")} />
@@ -149,17 +185,29 @@ export default function Page() {
           button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
         />
       ) : roles && roles.length === 0 ? (
-        debouncedKeyword ? (
+        hasActiveFilters ? (
           <NoResultsSection
-            keyword={debouncedKeyword}
-            button={{ text: translate("View All", "عرض الكل"), onClick: () => setImmediateKeyword("") }}
+            keyword={debouncedKeyword || translate("selected filters", "الفلاتر المحددة")}
+            button={{ text: translate("Clear filters", "مسح الفلاتر"), onClick: clearFilters }}
           />
         ) : (
-          <EmptySection useDefaultImg message={translate("No roles found", "لا توجد أدوار")} />
+          <EmptySection useDefaultImg message={translate("No roles found", "لا توجد أدوار")}>
+            {canAddRole ? (
+              <Button
+                component={Link}
+                href={getLocalizedHref("/organization/roles/new")}
+                color="haze"
+                radius="md"
+                leftSection={<Plus size={16} />}
+              >
+                {addRoleLabel}
+              </Button>
+            ) : null}
+          </EmptySection>
         )
       ) : (
         roles && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {roles.map((role) => {
               const department = role.departmentId ? departmentHelpers.getDepartmentById(role.departmentId) : null;
               return (

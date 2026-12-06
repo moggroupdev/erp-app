@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -33,11 +33,13 @@ const PAGE_COPY = {
 } as const;
 
 export default function RoleFormPage({ mode }: { mode: "create" | "edit" }) {
-  const { locale, translate } = useI18n();
+  const { translate } = useI18n();
   const getLocalizedHref = useLocaleHref();
   const router = useRouter();
   const privateRequest = usePrivateRequest();
   const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const duplicateFromId = mode === "create" ? searchParams.get("from") : null;
 
   const isEdit = mode === "edit";
   const copy = PAGE_COPY[mode];
@@ -54,6 +56,14 @@ export default function RoleFormPage({ mode }: { mode: "create" | "edit" }) {
     enabled: isEdit && !!id,
   });
 
+  const { data: sourceRole, isFetching: isFetchingSource } = useQuery({
+    queryKey: queryKeys.roles.detail(duplicateFromId ?? ""),
+    queryFn: ({ signal }) => rolesApi.get({ privateRequest, id: duplicateFromId!, signal }),
+    staleTime: staleTimes.roles,
+    enabled: Boolean(duplicateFromId),
+    retry: false,
+  });
+
   const errorMessage = error ? getErrorMessage(locale, error) : "";
   const backHref = isEdit && id ? `/organization/roles/${id}` : "/organization/roles";
 
@@ -64,6 +74,20 @@ export default function RoleFormPage({ mode }: { mode: "create" | "edit" }) {
     : translate(copy.title.en, copy.title.ar);
 
   useDocumentTitle(`${documentTitle} | ${translate("Roles", "الأدوار")}`);
+
+  const duplicateInitialValues =
+    sourceRole && duplicateFromId
+      ? {
+          name: `${sourceRole.name} ${translate("(copy)", "(نسخة)")}`,
+          description: sourceRole.description,
+          maxDiscountPct: sourceRole.maxDiscountPct,
+          departmentId: sourceRole.departmentId,
+          homeUrl: sourceRole.homeUrl,
+          permissions: sourceRole.permissions,
+        }
+      : undefined;
+
+  const showDuplicateLoader = Boolean(duplicateFromId) && isFetchingSource && !sourceRole;
 
   return (
     <div className="root-flex-1 flex h-full flex-col gap-4">
@@ -113,8 +137,14 @@ export default function RoleFormPage({ mode }: { mode: "create" | "edit" }) {
             />
           )
         )
+      ) : showDuplicateLoader ? (
+        <LoadingSection message={translate("Loading role...", "جاري تحميل الدور...")} className="bg-white" />
       ) : (
-        <RoleForm mode="create" />
+        <RoleForm
+          key={duplicateInitialValues ? `from-${duplicateFromId}` : "create"}
+          mode="create"
+          initialValues={duplicateInitialValues}
+        />
       )}
     </div>
   );
