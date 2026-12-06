@@ -15,7 +15,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
-import { Button, Menu, Tabs } from "@mantine/core";
+import { Menu, Tabs } from "@mantine/core";
 import { Copy, Pencil } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import RefetchButton from "@/components/ui/refetch-button";
@@ -154,43 +154,26 @@ export default function Page() {
         sideElements: (
           <div className="flex items-center gap-3">
             <RefetchButton isFetching={isFetching} onRefetch={handleRetry} />
-            {role && canUpdateRole && (
-              <>
-                <div className="hidden sm:block">
-                  <Button
+            {role && (canUpdateRole || canAddRole) && (
+              <ActionsMenu>
+                {canUpdateRole && (
+                  <Menu.Item
                     component={Link}
                     href={getLocalizedHref(`/organization/roles/${id}/edit`)}
-                    color="haze"
-                    radius="md"
-                    leftSection={<Pencil size={16} />}
+                    leftSection={<Pencil size={14} />}
                   >
                     {editLabel}
-                  </Button>
-                </div>
-                <div className="sm:hidden">
-                  <Button
+                  </Menu.Item>
+                )}
+                {canAddRole && (
+                  <Menu.Item
                     component={Link}
-                    href={getLocalizedHref(`/organization/roles/${id}/edit`)}
-                    color="haze"
-                    radius="md"
-                    className="icon-square"
-                    aria-label={editLabel}
-                    px={0}
+                    href={getLocalizedHref(`/organization/roles/new?from=${id}`)}
+                    leftSection={<Copy size={14} />}
                   >
-                    <Pencil size={16} />
-                  </Button>
-                </div>
-              </>
-            )}
-            {role && canAddRole && (
-              <ActionsMenu>
-                <Menu.Item
-                  component={Link}
-                  href={getLocalizedHref(`/organization/roles/new?from=${id}`)}
-                  leftSection={<Copy size={14} />}
-                >
-                  {duplicateLabel}
-                </Menu.Item>
+                    {duplicateLabel}
+                  </Menu.Item>
+                )}
               </ActionsMenu>
             )}
           </div>

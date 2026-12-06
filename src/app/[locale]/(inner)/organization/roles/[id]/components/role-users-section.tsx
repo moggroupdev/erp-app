@@ -13,7 +13,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
-import { ActionIcon, Badge, Skeleton, Table, TextInput } from "@mantine/core";
+import { Badge, Skeleton, Table, TextInput } from "@mantine/core";
 import { ExternalLink, Mail, Phone, Search } from "lucide-react";
 import EmptySection from "@/components/ui/sections/empty";
 import LoadingSection from "@/components/ui/sections/loading";
@@ -26,36 +26,35 @@ import type { User } from "@/types/user";
 
 const USERS_PER_PAGE = 25;
 
-function UserContactActions({ user }: { user: User }) {
+function UserContactRow({ user }: { user: User }) {
   const { translate } = useI18n();
+  const hasContact = Boolean(user.email || user.phone);
+  if (!hasContact) return null;
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-col gap-1.5 border-t border-gray-100 pt-2.5">
       {user.email ? (
-        <ActionIcon
-          component="a"
+        <a
           href={`mailto:${user.email}`}
-          variant="subtle"
-          color="haze"
-          size={40}
-          radius="md"
+          className="text-haze-700 inline-flex min-h-9 items-center gap-2 text-sm hover:underline"
           aria-label={translate(`Email ${user.name}`, `مراسلة ${user.name}`)}
         >
-          <Mail size={16} />
-        </ActionIcon>
+          <Mail size={15} className="shrink-0" aria-hidden />
+          <span className="min-w-0 break-all" dir="ltr">
+            {user.email}
+          </span>
+        </a>
       ) : null}
       {user.phone ? (
-        <ActionIcon
-          component="a"
+        <a
           href={`tel:${user.phone}`}
-          variant="subtle"
-          color="haze"
-          size={40}
-          radius="md"
+          className="text-haze-700 inline-flex min-h-9 items-center gap-2 text-sm hover:underline"
           aria-label={translate(`Call ${user.name}`, `اتصال بـ ${user.name}`)}
+          dir="ltr"
         >
-          <Phone size={16} />
-        </ActionIcon>
+          <Phone size={15} className="shrink-0" aria-hidden />
+          <span>{user.phone}</span>
+        </a>
       ) : null}
     </div>
   );
@@ -114,31 +113,47 @@ export default function RoleUsersSection({
 
   function renderUserCards() {
     return (
-      <ul className="flex flex-col gap-3 md:hidden">
+      <ul className="flex flex-col gap-2.5 md:hidden">
         {users.map((user) => {
           const departmentLabel = getDepartmentLabel(user.departmentId);
-          const meta = [user.jobTitle, departmentLabel].filter(Boolean).join(" · ");
 
           return (
-            <li key={user.id} className="rounded-2xl border border-gray-100 bg-gray-50/60 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
+            <li key={user.id} className="rounded-xl border border-gray-200/80 bg-white p-3.5">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-3">
                   <Link
                     href={getLocalizedHref(`/organization/users/${user.id}`)}
-                    className="font-semibold text-gray-900 hover:underline"
+                    className="min-w-0 text-base font-semibold text-gray-900 hover:underline"
                   >
                     {user.name}
                   </Link>
                   <div
-                    className="mt-1 inline-flex items-center gap-1.5 font-mono! text-sm text-gray-600 [unicode-bidi:isolate]"
+                    className="inline-flex shrink-0 items-center gap-1.5 text-sm text-gray-600 [unicode-bidi:isolate]"
                     dir="ltr"
                   >
-                    <span>{user.code}</span>
+                    <span className="font-mono">{user.code}</span>
                     <CopyButton text={user.code} />
                   </div>
-                  {meta ? <p className="mt-1.5 text-sm text-gray-500">{meta}</p> : null}
                 </div>
-                <UserContactActions user={user} />
+
+                {(user.jobTitle || departmentLabel) && (
+                  <dl className="flex flex-col gap-1 text-sm">
+                    {user.jobTitle ? (
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-gray-500">{translate("Job title", "الوظيفة")}</dt>
+                        <dd className="min-w-0 font-medium text-gray-800">{user.jobTitle}</dd>
+                      </div>
+                    ) : null}
+                    {departmentLabel ? (
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-gray-500">{translate("Department", "القسم")}</dt>
+                        <dd className="min-w-0 font-medium text-gray-800">{departmentLabel}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                )}
+
+                <UserContactRow user={user} />
               </div>
             </li>
           );
