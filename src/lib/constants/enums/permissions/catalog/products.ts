@@ -1,0 +1,44 @@
+import type { PermissionDomainDefinition } from "../types";
+
+export const PRODUCTS_DOMAIN = {
+  domain: "products",
+  label: { en: "Product Catalog", ar: "كتالوج المنتجات" },
+  resources: [
+    {
+      key: "products",
+      label: { en: "Products", ar: "المنتجات" },
+      permissions: {
+        read_products: { en: "View products", ar: "عرض المنتجات" },
+        add_product: { en: "Add product", ar: "إضافة منتج" },
+        update_product: { en: "Update product", ar: "تحديث منتج" },
+        print_products_list: { en: "Print products list", ar: "طباعة قائمة المنتجات" },
+      },
+    },
+    {
+      key: "product_categories",
+      label: { en: "Product categories", ar: "فئات المنتجات" },
+      permissions: {
+        add_product_category: { en: "Add product category", ar: "إضافة فئة منتج" },
+        update_product_category: { en: "Update product category", ar: "تحديث فئة منتج" },
+      },
+    },
+    {
+      key: "pricing",
+      label: { en: "Pricing", ar: "التسعير" },
+      permissions: {
+        read_product_pricing_factor: { en: "View product pricing factor", ar: "عرض معامل تسعير المنتج" },
+        set_product_pricing_factor: { en: "Set product pricing factor", ar: "تعيين معامل تسعير المنتج" },
+      },
+    },
+    {
+      key: "product_boms",
+      label: { en: "Product BOMs", ar: "قوائم مواد المنتجات" },
+      permissions: {
+        read_product_boms: { en: "View product BOMs", ar: "عرض قوائم مواد المنتجات" },
+        add_product_bom: { en: "Add product BOM", ar: "إضافة قائمة مواد منتج" },
+        update_product_bom: { en: "Update product BOM", ar: "تحديث قائمة مواد منتج" },
+        set_product_bom_status: { en: "Set product BOM status", ar: "تعيين حالة قائمة مواد منتج" },
+      },
+    },
+  ],
+} as const satisfies PermissionDomainDefinition;

@@ -8,6 +8,18 @@ import { Badge, Divider } from "@mantine/core";
 import { CreatorLink, DetailsTable, EmptyValue, type DetailRow } from "@/components/ui/entity-details";
 import { Building2, Home, KeyRound, Percent, Shield } from "lucide-react";
 
+type PermissionResourceGroup = {
+  key: string;
+  label: { en: string; ar: string };
+  permissions: Permission[];
+};
+
+type PermissionDomainView = {
+  domain: string;
+  label: { en: string; ar: string };
+  resources: PermissionResourceGroup[];
+};
+
 export default function RoleDetails({ role }: { role: RoleWithCreatorWithPermissions }) {
   const { locale, translate } = useI18n();
   const { helpers: departmentHelpers } = useDepartments();
@@ -18,23 +30,38 @@ export default function RoleDetails({ role }: { role: RoleWithCreatorWithPermiss
   }, [departmentHelpers, role.departmentId, translate]);
 
   const permissions = role.permissions ?? [];
-  const permissionSet = useMemo(() => new Set(permissions), [permissions]);
+  const permissionSet = useMemo(() => new Set<string>(permissions), [permissions]);
 
   const permissionGroups = useMemo(() => {
-    const grouped: { domain: string; label: { en: string; ar: string }; permissions: Permission[] }[] =
-      PERMISSION_DOMAIN_GROUPS.map((group) => ({
+    const grouped: PermissionDomainView[] = PERMISSION_DOMAIN_GROUPS.map((group) => {
+      const resources = group.resources
+        .map((resource) => ({
+          key: resource.key,
+          label: resource.label,
+          permissions: resource.permissions.filter((permission) => permissionSet.has(permission)),
+        }))
+        .filter((resource) => resource.permissions.length > 0);
+
+      return {
         domain: group.domain,
         label: group.label,
-        permissions: group.permissions.filter((permission) => permissionSet.has(permission)),
-      })).filter((group) => group.permissions.length > 0);
+        resources,
+      };
+    }).filter((group) => group.resources.length > 0);
 
-    const known = new Set(PERMISSION_DOMAIN_GROUPS.flatMap((group) => group.permissions));
+    const known = new Set<string>(PERMISSION_DOMAIN_GROUPS.flatMap((group) => group.permissions));
     const unmatched = permissions.filter((permission) => !known.has(permission));
     if (unmatched.length > 0) {
       grouped.push({
         domain: "other",
         label: { en: "Other", ar: "أخرى" },
-        permissions: unmatched.sort((a, b) => a.localeCompare(b)),
+        resources: [
+          {
+            key: "other",
+            label: { en: "Uncategorized", ar: "غير مصنفة" },
+            permissions: unmatched.sort((a, b) => a.localeCompare(b)),
+          },
+        ],
       });
     }
 
@@ -124,7 +151,10 @@ export default function RoleDetails({ role }: { role: RoleWithCreatorWithPermiss
               </span>
             </div>
             <p className="mt-0.5 text-sm text-gray-500">
-              {translate("Access rights for this role, grouped by domain.", "صلاحيات هذا الدور، مجمّعة حسب المجال.")}
+              {translate(
+                "Access rights for this role, grouped by domain and resource.",
+                "صلاحيات هذا الدور، مجمّعة حسب المجال والموارد.",
+              )}
             </p>
           </div>
         </div>
@@ -136,30 +166,37 @@ export default function RoleDetails({ role }: { role: RoleWithCreatorWithPermiss
         ) : (
           <div className="flex flex-col gap-3">
             {permissionGroups.map((group) => (
-              <div
-                key={group.domain}
-                className="flex flex-col gap-2.5 rounded-xl border border-gray-100/50 bg-gray-50/60 p-4"
-              >
+              <div key={group.domain} className="flex flex-col gap-3 rounded-xl border border-gray-100/50 bg-gray-50/60 p-4">
                 <div className="flex items-center justify-between gap-2 border-b border-dashed border-gray-200 pb-2">
                   <div className="flex items-center gap-2">
                     <span className="bg-haze-600 h-4 w-1 rounded-full" aria-hidden />
                     <h5 className="text-sm font-semibold text-gray-800">{translate(group.label.en, group.label.ar)}</h5>
                   </div>
                   <span className="bg-haze-100 text-haze-700 rounded-full px-2 py-0.5 text-[11px] font-medium">
-                    {group.permissions.length}
+                    {group.resources.reduce((total, resource) => total + resource.permissions.length, 0)}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                  {group.permissions.map((permission) => (
-                    <Badge
-                      key={permission}
-                      variant="light"
-                      color="haze"
-                      radius="md"
-                      className="normal-case max-sm:[--badge-fz:var(--badge-fz-xs)]! max-sm:[--badge-height:var(--badge-height-xs)]! max-sm:[--badge-padding-x:var(--badge-padding-x-xs)]!"
-                    >
-                      {getPermissionLabel(permission, locale)}
-                    </Badge>
+
+                <div className="flex flex-col gap-3">
+                  {group.resources.map((resource) => (
+                    <div key={resource.key} className="flex flex-col gap-2">
+                      <p className="text-xs font-semibold tracking-wide text-gray-600 uppercase">
+                        {translate(resource.label.en, resource.label.ar)}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                        {resource.permissions.map((permission) => (
+                          <Badge
+                            key={permission}
+                            variant="light"
+                            color="haze"
+                            radius="md"
+                            className="normal-case max-sm:[--badge-fz:var(--badge-fz-xs)]! max-sm:[--badge-height:var(--badge-height-xs)]! max-sm:[--badge-padding-x:var(--badge-padding-x-xs)]!"
+                          >
+                            {getPermissionLabel(permission, locale)}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
