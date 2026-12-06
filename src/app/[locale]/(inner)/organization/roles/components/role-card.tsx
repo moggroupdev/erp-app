@@ -7,14 +7,12 @@ import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import { type Role } from "@/types/roles";
 import { ActionIcon, Badge, Menu, Tooltip } from "@mantine/core";
-import { Building2, Copy, EllipsisVertical, Pencil, Shield } from "lucide-react";
+import { Building2, EllipsisVertical, Pencil, Shield } from "lucide-react";
 
 export default function RoleCard({ role, departmentName }: { role: Role; departmentName?: string | null }) {
   const { translate } = useI18n();
   const getLocalizedHref = useLocaleHref();
   const canUpdateRole = useHasPermission(PERMISSIONS.UPDATE_ROLE);
-  const canAddRole = useHasPermission(PERMISSIONS.ADD_ROLE);
-  const showMenu = canUpdateRole || canAddRole;
 
   return (
     <div className="group relative h-full">
@@ -28,7 +26,7 @@ export default function RoleCard({ role, departmentName }: { role: Role; departm
             <Shield className="size-5 sm:size-[22px]" />
           </div>
 
-          <div className={`min-w-0 flex-1 ${showMenu ? "pe-9" : ""}`}>
+          <div className={`min-w-0 flex-1 ${canUpdateRole ? "pe-9" : ""}`}>
             <h3 className="truncate text-base leading-6 font-semibold text-gray-800 sm:text-lg">{role.name}</h3>
 
             {role.description ? <p className="mt-1.5 line-clamp-2 text-sm text-gray-500">{role.description}</p> : null}
@@ -50,7 +48,7 @@ export default function RoleCard({ role, departmentName }: { role: Role; departm
         </div>
       </ProtectedLink>
 
-      {showMenu && (
+      {canUpdateRole && (
         <div className="absolute end-3 top-3 z-10 sm:end-4 sm:top-4">
           <Menu position="bottom-end" withinPortal offset={6}>
             <Menu.Target>
@@ -74,24 +72,13 @@ export default function RoleCard({ role, departmentName }: { role: Role; departm
                 event.stopPropagation();
               }}
             >
-              {canUpdateRole && (
-                <Menu.Item
-                  component={Link}
-                  href={getLocalizedHref(`/organization/roles/${role.id}/edit`)}
-                  leftSection={<Pencil size={14} />}
-                >
-                  {translate("Edit", "تعديل")}
-                </Menu.Item>
-              )}
-              {canAddRole && (
-                <Menu.Item
-                  component={Link}
-                  href={getLocalizedHref(`/organization/roles/new?from=${role.id}`)}
-                  leftSection={<Copy size={14} />}
-                >
-                  {translate("Duplicate", "نسخ")}
-                </Menu.Item>
-              )}
+              <Menu.Item
+                component={Link}
+                href={getLocalizedHref(`/organization/roles/${role.id}/edit`)}
+                leftSection={<Pencil size={14} />}
+              >
+                {translate("Edit", "تعديل")}
+              </Menu.Item>
             </Menu.Dropdown>
           </Menu>
         </div>

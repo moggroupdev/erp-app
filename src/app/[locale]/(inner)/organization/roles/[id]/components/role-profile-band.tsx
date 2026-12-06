@@ -40,17 +40,17 @@ export default function RoleProfileBand({
   const assignedUserCount = role.assignedUserCount ?? 0;
   const hasAssignedUsers = assignedUserCount > 0;
 
-  const discountLabel = role.maxDiscountPct != null ? `${role.maxDiscountPct}%` : translate("No limit", "بدون حد");
-
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-gray-200/80 bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="light" color="haze" radius="md" leftSection={<Building2 size={12} />} className="normal-case">
           {departmentName || translate("No department", "بدون قسم")}
         </Badge>
-        <Badge variant="light" color="teal" radius="md" className="normal-case">
-          {translate("Max discount", "أقصى خصم")}: {discountLabel}
-        </Badge>
+        {role.maxDiscountPct != null ? (
+          <Badge variant="light" color="teal" radius="md" className="normal-case">
+            {translate("Max discount", "أقصى خصم")}: {role.maxDiscountPct}%
+          </Badge>
+        ) : null}
       </div>
 
       {rawHomePath ? (

@@ -146,7 +146,7 @@ export default function Page() {
   }
 
   const editLabel = translate("Edit role", "تعديل الدور");
-  const duplicateLabel = translate("Duplicate", "نسخ");
+  const duplicateLabel = translate("Duplicate this role", "نسخ هذا الدور");
 
   return (
     <LayoutBox
@@ -186,31 +186,15 @@ export default function Page() {
               </>
             )}
             {role && canAddRole && (
-              <>
-                <div className="hidden sm:block">
-                  <Button
-                    component={Link}
-                    href={getLocalizedHref(`/organization/roles/new?from=${id}`)}
-                    variant="light"
-                    color="haze"
-                    radius="md"
-                    leftSection={<Copy size={16} />}
-                  >
-                    {duplicateLabel}
-                  </Button>
-                </div>
-                <div className="sm:hidden">
-                  <ActionsMenu>
-                    <Menu.Item
-                      component={Link}
-                      href={getLocalizedHref(`/organization/roles/new?from=${id}`)}
-                      leftSection={<Copy size={14} />}
-                    >
-                      {duplicateLabel}
-                    </Menu.Item>
-                  </ActionsMenu>
-                </div>
-              </>
+              <ActionsMenu>
+                <Menu.Item
+                  component={Link}
+                  href={getLocalizedHref(`/organization/roles/new?from=${id}`)}
+                  leftSection={<Copy size={14} />}
+                >
+                  {duplicateLabel}
+                </Menu.Item>
+              </ActionsMenu>
             )}
           </div>
         ),

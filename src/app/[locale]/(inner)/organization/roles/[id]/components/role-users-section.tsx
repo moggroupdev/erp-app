@@ -87,6 +87,7 @@ export default function RoleUsersSection({
   });
 
   useEffect(() => {
+    // eslint-disable-next-line
     setActivePage(1);
   }, [debouncedKeyword]);
 
@@ -128,8 +129,11 @@ export default function RoleUsersSection({
                   >
                     {user.name}
                   </Link>
-                  <div className="mt-1 flex items-center gap-1.5" dir="ltr">
-                    <span className="font-mono text-sm text-gray-600">{user.code}</span>
+                  <div
+                    className="mt-1 inline-flex items-center gap-1.5 font-mono! text-sm text-gray-600 [unicode-bidi:isolate]"
+                    dir="ltr"
+                  >
+                    <span>{user.code}</span>
                     <CopyButton text={user.code} />
                   </div>
                   {meta ? <p className="mt-1.5 text-sm text-gray-500">{meta}</p> : null}
@@ -170,7 +174,7 @@ export default function RoleUsersSection({
                   </Link>
                 </Table.Td>
                 <Table.Td>
-                  <div className="flex items-center gap-1.5" dir="ltr">
+                  <div className="inline-flex items-center gap-1.5 [unicode-bidi:isolate]" dir="ltr">
                     <span className="font-mono">{user.code}</span>
                     <CopyButton text={user.code} />
                   </div>
