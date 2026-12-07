@@ -124,7 +124,14 @@ export default function AuditLogPreviewDrawer({ logId, opened, onClose }: AuditL
       <Drawer.Content
         dir="ltr"
         styles={{
-          inner: { direction: "ltr", justifyContent: isRtl ? "flex-start" : "flex-end" },
+          inner: {
+            direction: "ltr",
+            justifyContent: isRtl ? "flex-start" : "flex-end",
+            // Scroll lock adds a physical right margin. In Arabic that shifts this fixed overlay 17px off the left edge.
+            left: 0,
+            right: 0,
+            width: "100%",
+          },
           content: {
             height: "100dvh",
             maxHeight: "100dvh",
@@ -134,9 +141,12 @@ export default function AuditLogPreviewDrawer({ logId, opened, onClose }: AuditL
           },
         }}
       >
-        <div dir={dir} className="flex min-h-0 flex-1 flex-col bg-gray-50/40">
+        <div dir={dir} className="flex min-h-0 w-full min-w-0 flex-1 flex-col bg-gray-50/40">
           <DrawerHeader log={log} onClose={onClose} />
-          <div className="min-h-0 flex-1 overflow-y-auto">{renderBody()}</div>
+          {/* LTR scrollport keeps the scrollbar on the right. An RTL scroller widens this column and the drawer clips the left padding. */}
+          <div dir="ltr" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+            <div dir={dir}>{renderBody()}</div>
+          </div>
           {log && <DrawerFooter log={log} onClose={onClose} />}
         </div>
       </Drawer.Content>
