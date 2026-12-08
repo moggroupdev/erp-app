@@ -1,12 +1,14 @@
 "use client";
 
 import dayjs from "dayjs";
+import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { formatDate } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
-import { selectedDimension, type ItemDraft } from "../form-state";
+import { isMaterialDraft, isProductDraft, selectedDimension, type ItemDraft } from "../form-state";
 
 type ReviewStepProps = {
   customerName: string;
@@ -49,12 +51,37 @@ export default function ReviewStep({
         />
       </div>
       {items.map((item, index) => {
-        const dimension = selectedDimension(item);
         const quantity = Number(item.quantity) || 0;
         const priced = item.unitPrice !== "" && Number(item.unitPrice) > 0;
         const price = priced ? Number(item.unitPrice) : null;
-        const produced = item.units.filter((unit) => unit.producedAt).length;
         const notPriced = translate("Not priced", "غير مسعّر");
+
+        if (isMaterialDraft(item)) {
+          const unitLabel = item.unitOfMeasurementSelected
+            ? getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)
+            : "";
+          return (
+            <article key={item.key} className="rounded-xl border border-gray-200 p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-semibold text-gray-900">
+                  {index + 1}. {item.materialTitle || translate("Untitled line", "بند بدون عنوان")}
+                </h3>
+                <span className="text-sm text-gray-600">{price == null ? notPriced : formatMoney(quantity * price)}</span>
+              </div>
+              <p className="mt-1 text-sm text-gray-500">
+                {translate("Material", "مادة")}
+                {item.materialCode ? ` · ${item.materialCode}` : ""}
+                {unitLabel ? ` · ${unitLabel}` : ""}
+                {` · ${formatQuantity(quantity)} × ${price == null ? notPriced : formatMoney(price)}`}
+              </p>
+              {item.title.trim() ? <p className="mt-1 text-sm text-gray-600">{item.title.trim()}</p> : null}
+              {item.notes.trim() ? <p className="mt-2 text-sm text-gray-700">{item.notes.trim()}</p> : null}
+            </article>
+          );
+        }
+
+        const dimension = selectedDimension(item);
+        const produced = item.units.filter((unit) => unit.producedAt).length;
         return (
           <article key={item.key} className="rounded-xl border border-gray-200 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -64,16 +91,22 @@ export default function ReviewStep({
               <span className="text-sm text-gray-600">{price == null ? notPriced : formatMoney(quantity * price)}</span>
             </div>
             <p className="mt-1 text-sm text-gray-500">
-              {item.productCode}
+              {translate("Product", "منتج")}
+              {item.productCode ? ` · ${item.productCode}` : ""}
               {dimension ? ` · ${formatDimensionLabelText(dimension, dimensionUnit)}` : ""}
               {` · ${quantity} × ${price == null ? notPriced : formatMoney(price)}`}
             </p>
-            <p className="mt-1 text-sm text-gray-500">
-              {translate(`${item.units.length} units`, `${item.units.length} وحدات`)}
-              {produced > 0
-                ? ` · ${translate(`${produced} produced`, `${produced} تم إنتاجها`)}`
-                : ` · ${translate("None marked produced", "لم يُحدد إنتاج")}`}
-            </p>
+            {isProductDraft(item) ? (
+              <p className="mt-1 text-sm text-gray-500">
+                {translate(`${item.units.length} units`, `${item.units.length} وحدات`)}
+                {produced > 0
+                  ? ` · ${translate(`${produced} produced`, `${produced} تم إنتاجها`)}`
+                  : ` · ${translate("None marked produced", "لم يُحدد إنتاج")}`}
+              </p>
+            ) : null}
+            {item.title.trim() && item.title.trim() !== item.productTitle.trim() ? (
+              <p className="mt-1 text-sm text-gray-600">{item.title.trim()}</p>
+            ) : null}
             {item.notes.trim() ? <p className="mt-2 text-sm text-gray-700">{item.notes.trim()}</p> : null}
           </article>
         );

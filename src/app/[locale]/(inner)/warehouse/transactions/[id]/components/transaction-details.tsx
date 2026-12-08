@@ -108,6 +108,24 @@ function getSourceRows(
     ];
   }
 
+  if (transaction.contract) {
+    return [
+      {
+        key: translate("Contract review number", "رقم مراجعة العقد"),
+        value: (
+          <ProtectedLink
+            permission={PERMISSIONS.READ_CONTRACTS}
+            href={`/sales/contracts/${transaction.contract.id}`}
+            className="font-mono hover:underline"
+          >
+            {transaction.contract.code}
+          </ProtectedLink>
+        ),
+        copyText: transaction.contract.code,
+      },
+    ];
+  }
+
   return [];
 }
 

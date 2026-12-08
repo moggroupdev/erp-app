@@ -1,3 +1,5 @@
+import type { MaterialUnit } from "@/lib/constants/enums/material-units";
+
 export type ContractListItem = {
   id: string;
   code: string;
@@ -36,19 +38,39 @@ export type ContractProductUnit = {
   cancelledAt: string | null;
 };
 
-export type ContractItem = {
+type ContractItemBase = {
   id: string;
   title: string | null;
   notes: string | null;
   unitPrice: number | null;
   quantity: number;
-  productCode: string;
   cancelledAt: string | null;
   cancellationReason: string | null;
+};
+
+export type ContractProductItem = ContractItemBase & {
+  itemType: "product";
+  productCode: string;
   product: { code: string; title: string };
   productDimension: ContractProductDimension;
+  materialCode: null;
+  material: null;
+  unitOfMeasurementSelected: null;
   productUnits: ContractProductUnit[];
 };
+
+export type ContractMaterialItem = ContractItemBase & {
+  itemType: "material";
+  productCode: null;
+  product: null;
+  productDimension: null;
+  materialCode: string;
+  material: { code: string; title: string; unitOfMeasurement: MaterialUnit };
+  unitOfMeasurementSelected: MaterialUnit;
+  productUnits: [];
+};
+
+export type ContractItem = ContractProductItem | ContractMaterialItem;
 
 export type CreateLegacyContractUnitDto = {
   serialNumber: string;
@@ -56,7 +78,8 @@ export type CreateLegacyContractUnitDto = {
   producedAt: string | null;
 };
 
-export type CreateLegacyContractItemDto = {
+export type CreateLegacyContractProductItemDto = {
+  itemType: "product";
   productDimensionId: string;
   title: string | null;
   unitPrice: number | null;
@@ -64,6 +87,18 @@ export type CreateLegacyContractItemDto = {
   notes: string | null;
   units: CreateLegacyContractUnitDto[];
 };
+
+export type CreateLegacyContractMaterialItemDto = {
+  itemType: "material";
+  materialCode: string;
+  unitOfMeasurementSelected: MaterialUnit;
+  title: string | null;
+  unitPrice: number | null;
+  quantity: number;
+  notes: string | null;
+};
+
+export type CreateLegacyContractItemDto = CreateLegacyContractProductItemDto | CreateLegacyContractMaterialItemDto;
 
 export type CreateLegacyContractDto = {
   customerId: string;
@@ -79,10 +114,16 @@ export type UpdateLegacyContractUnitDto = CreateLegacyContractUnitDto & {
   id?: string;
 };
 
-export type UpdateLegacyContractItemDto = Omit<CreateLegacyContractItemDto, "units"> & {
+export type UpdateLegacyContractProductItemDto = Omit<CreateLegacyContractProductItemDto, "units"> & {
   id?: string;
   units: UpdateLegacyContractUnitDto[];
 };
+
+export type UpdateLegacyContractMaterialItemDto = CreateLegacyContractMaterialItemDto & {
+  id?: string;
+};
+
+export type UpdateLegacyContractItemDto = UpdateLegacyContractProductItemDto | UpdateLegacyContractMaterialItemDto;
 
 export type UpdateLegacyContractDto = Omit<CreateLegacyContractDto, "items"> & {
   items: UpdateLegacyContractItemDto[];
@@ -93,7 +134,14 @@ export type ValidateLegacyContractDto = Omit<CreateLegacyContractDto, "items"> &
 };
 
 export type ValidateLegacyContractItemsDto = {
-  items: { productDimensionId: string }[];
+  items: Array<
+    | { itemType: "product"; productDimensionId: string }
+    | {
+        itemType: "material";
+        materialCode: string;
+        unitOfMeasurementSelected: MaterialUnit;
+      }
+  >;
 };
 
 export type ValidateLegacyContractUnitsDto = {

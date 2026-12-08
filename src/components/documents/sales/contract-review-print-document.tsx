@@ -2,10 +2,18 @@ import { useI18n } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import useLocations from "@/hooks/reference/use-locations";
+import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
+import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { formatMoney } from "@/lib/helpers/format-money";
-import type { ContractDetailed, ContractItem, ContractProductUnit } from "@/types/contract";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
+import type {
+  ContractDetailed,
+  ContractMaterialItem,
+  ContractProductItem,
+  ContractProductUnit,
+} from "@/types/contract";
 
 export type ContractReviewPrintVariant = "items" | "units";
 
@@ -79,7 +87,7 @@ function PrintOrgHeader() {
   );
 }
 
-function ContractItemPrintBlock({
+function ProductItemPrintBlock({
   item,
   index,
   locale,
@@ -88,7 +96,7 @@ function ContractItemPrintBlock({
   unitColumns,
   translate,
 }: {
-  item: ContractItem;
+  item: ContractProductItem;
   index: number;
   locale: Locale;
   currency: string;
@@ -175,13 +183,76 @@ function ContractItemPrintBlock({
   );
 }
 
-function ContractItemsPrintTable({
+function MaterialItemPrintBlock({
+  item,
+  index,
+  locale,
+  currency,
+  translate,
+}: {
+  item: ContractMaterialItem;
+  index: number;
+  locale: Locale;
+  currency: string;
+  translate: (en: string, ar: string) => string;
+}) {
+  const lineTitle = item.title?.trim() || "";
+  const cancelled = !!item.cancelledAt;
+  const lineAmount = item.unitPrice == null ? null : item.quantity * item.unitPrice;
+
+  return (
+    <section className="flex break-inside-avoid flex-col gap-2.5">
+      <div className="flex flex-col gap-1">
+        <PrintSectionHeading
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              <span>
+                {index + 1}. {item.material.title}
+              </span>
+              <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
+                {item.material.code}
+              </span>
+              {cancelled ? (
+                <span className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase">
+                  {translate("Cancelled", "ملغي")}
+                </span>
+              ) : null}
+            </span>
+          }
+        />
+        {lineTitle ? <p className="py-1 text-[11px] leading-relaxed text-gray-600">{lineTitle}</p> : null}
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4 [&>div>span:last-child]:text-[11px]">
+        <PrintDetail
+          label={translate("Unit", "الوحدة")}
+          value={getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}
+        />
+        <PrintDetail label={translate("Quantity", "الكمية")} value={formatQuantity(item.quantity)} />
+        <PrintDetail
+          label={translate(`Unit Price (${currency})`, `سعر الوحدة (${currency})`)}
+          value={item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.unitPrice)}
+        />
+        <PrintDetail
+          label={translate(`Line Total (${currency})`, `إجمالي البند (${currency})`)}
+          value={lineAmount == null ? translate("Not priced", "غير مسعّر") : formatMoney(lineAmount)}
+        />
+        {item.notes?.trim() ? <PrintDetail label={translate("Notes", "الملاحظات")} value={item.notes.trim()} /> : null}
+        {item.cancellationReason?.trim() ? (
+          <PrintDetail label={translate("Cancellation reason", "سبب الإلغاء")} value={item.cancellationReason.trim()} />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function ContractProductItemsPrintTable({
   items,
   currency,
   dimensionUnit,
   translate,
 }: {
-  items: ContractItem[];
+  items: ContractProductItem[];
   currency: string;
   dimensionUnit: string;
   translate: (en: string, ar: string) => string;
@@ -260,7 +331,98 @@ function ContractItemsPrintTable({
       columnWidths={columnWidths}
       noWrapIndexes={[0, 3, 4, 5]}
       tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
-      emptyLabel={translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")}
+      emptyLabel={translate("No product lines", "لا توجد بنود منتجات")}
+    />
+  );
+}
+
+function ContractMaterialItemsPrintTable({
+  items,
+  currency,
+  locale,
+  translate,
+}: {
+  items: ContractMaterialItem[];
+  currency: string;
+  locale: Locale;
+  translate: (en: string, ar: string) => string;
+}) {
+  const showNotes = items.some((item) => !!item.notes?.trim() || !!item.cancellationReason?.trim());
+
+  const headers = [
+    "#",
+    translate("Material", "المادة"),
+    translate("Description", "البيان"),
+    translate("Unit", "الوحدة"),
+    translate("Quantity", "الكمية"),
+    translate(`Unit Price (${currency})`, `سعر الوحدة (${currency})`),
+    translate(`Line Total (${currency})`, `إجمالي البند (${currency})`),
+    ...(showNotes ? [translate("Notes", "الملاحظات")] : []),
+  ];
+
+  const columnWidths = showNotes
+    ? ["4%", "18%", "18%", "8%", "8%", "10%", "10%", "24%"]
+    : ["4%", "22%", "24%", "10%", "10%", "15%", "15%"];
+
+  const rows = items.map((item, index) => {
+    const lineTitle = item.title?.trim() || "-";
+    const cancelled = !!item.cancelledAt;
+    const noteParts = [
+      item.notes?.trim() || "",
+      item.cancellationReason?.trim()
+        ? `${translate("Cancellation reason", "سبب الإلغاء")}: ${item.cancellationReason.trim()}`
+        : "",
+    ].filter(Boolean);
+
+    return [
+      String(index + 1),
+      <span className="flex flex-col gap-0.5">
+        <span className="font-mono text-gray-600">{item.material.code}</span>
+        <span className="leading-relaxed">{item.material.title}</span>
+      </span>,
+      cancelled ? (
+        <span className="leading-relaxed">
+          {lineTitle}{" "}
+          <span className="text-[9px] font-semibold tracking-wide text-gray-500 uppercase">
+            {translate("Cancelled", "ملغي")}
+          </span>
+        </span>
+      ) : (
+        <span className="leading-relaxed">{lineTitle}</span>
+      ),
+      getMaterialUnitLabel(item.unitOfMeasurementSelected, locale),
+      formatQuantity(item.quantity),
+      item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.unitPrice),
+      item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.quantity * item.unitPrice),
+      ...(showNotes
+        ? [
+            <span key="notes" className="whitespace-pre-line">
+              {noteParts.join("\n") || "-"}
+            </span>,
+          ]
+        : []),
+    ];
+  });
+
+  const lineTotalIndex = 6;
+  const footer = headers.map(() => "");
+  footer[1] = translate(`Total (${currency})`, `الإجمالي (${currency})`);
+  const pricedTotal = items.reduce<number | null>((sum, item) => {
+    if (item.cancelledAt) return sum;
+    if (sum == null || item.unitPrice == null) return null;
+    return sum + item.quantity * item.unitPrice;
+  }, 0);
+  footer[lineTotalIndex] = pricedTotal == null ? translate("Not priced", "غير مسعّر") : formatMoney(pricedTotal);
+
+  return (
+    <PrintTable
+      headers={headers}
+      rows={rows}
+      footerRow={footer}
+      columnWidths={columnWidths}
+      noWrapIndexes={[0, 3, 4, 5, 6]}
+      tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
+      emptyLabel={translate("No material lines", "لا توجد بنود مواد")}
     />
   );
 }
@@ -291,7 +453,13 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
       ? translate("Not recorded", "غير مسجل")
       : translate("Factory", "المصنع");
 
-  const sharedUnitColumns = visibleUnitColumns(contract.items.flatMap((item) => item.productUnits));
+  const productItems = contract.items.filter(
+    (item): item is ContractProductItem => item.itemType === LINE_ITEM_TYPES.PRODUCT,
+  );
+  const materialItems = contract.items.filter(
+    (item): item is ContractMaterialItem => item.itemType === LINE_ITEM_TYPES.MATERIAL,
+  );
+  const sharedUnitColumns = visibleUnitColumns(productItems.flatMap((item) => item.productUnits));
 
   return (
     <div className="flex flex-col gap-5 text-xs text-gray-900">
@@ -362,26 +530,55 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
           {translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")}
         </p>
       ) : variant === "items" ? (
-        <ContractItemsPrintTable
-          items={contract.items}
-          currency={currency}
-          dimensionUnit={dimensionUnit}
-          translate={translate}
-        />
+        <div className="flex flex-col gap-5">
+          {productItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={translate("Products", "المنتجات")} />
+              <ContractProductItemsPrintTable
+                items={productItems}
+                currency={currency}
+                dimensionUnit={dimensionUnit}
+                translate={translate}
+              />
+            </div>
+          ) : null}
+          {materialItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={translate("Materials", "المواد")} />
+              <ContractMaterialItemsPrintTable
+                items={materialItems}
+                currency={currency}
+                locale={locale}
+                translate={translate}
+              />
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div className="flex flex-col gap-6">
-          {contract.items.map((item, index) => (
-            <ContractItemPrintBlock
-              key={item.id}
-              item={item}
-              index={index}
-              locale={locale}
-              currency={currency}
-              dimensionUnit={dimensionUnit}
-              unitColumns={sharedUnitColumns}
-              translate={translate}
-            />
-          ))}
+          {contract.items.map((item, index) =>
+            item.itemType === LINE_ITEM_TYPES.MATERIAL ? (
+              <MaterialItemPrintBlock
+                key={item.id}
+                item={item}
+                index={index}
+                locale={locale}
+                currency={currency}
+                translate={translate}
+              />
+            ) : (
+              <ProductItemPrintBlock
+                key={item.id}
+                item={item}
+                index={index}
+                locale={locale}
+                currency={currency}
+                dimensionUnit={dimensionUnit}
+                unitColumns={sharedUnitColumns}
+                translate={translate}
+              />
+            ),
+          )}
         </div>
       )}
 

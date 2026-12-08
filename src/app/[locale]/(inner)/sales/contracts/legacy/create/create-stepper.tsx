@@ -16,7 +16,7 @@ const STEPS = [
   },
   {
     label: { en: "Lines", ar: "البنود" },
-    description: { en: "Products and prices", ar: "المنتجات والأسعار" },
+    description: { en: "Products, materials and prices", ar: "المنتجات والمواد والأسعار" },
   },
   {
     label: { en: "Units", ar: "الوحدات" },

@@ -21,11 +21,14 @@ import useHasPermission from "@/hooks/use-has-permission";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
+import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
+import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
@@ -222,9 +225,15 @@ function ContractItemCard({
   const lineTitle = item.title?.trim() || "";
   const cancelled = !!item.cancelledAt;
   const lineAmount = item.unitPrice == null ? null : item.quantity * item.unitPrice;
-  const units = item.productUnits;
+  const isMaterial = item.itemType === LINE_ITEM_TYPES.MATERIAL;
+  const units = isMaterial ? [] : item.productUnits;
   const columns = visibleUnitColumns(units);
   const serialWidth = columns.length === 0 ? "100%" : "18%";
+  const entityTitle = isMaterial ? item.material.title : item.product.title;
+  const entityCode = isMaterial ? item.material.code : item.product.code;
+  const entityHref = isMaterial ? `/warehouse/materials/${entityCode}` : `/products/${entityCode}`;
+  const entityPermission = isMaterial ? PERMISSIONS.READ_MATERIALS : PERMISSIONS.READ_PRODUCTS;
+  const quantityLabel = isMaterial ? formatQuantity(item.quantity) : String(item.quantity);
 
   return (
     <article
@@ -253,22 +262,25 @@ function ContractItemCard({
           >
             {index + 1}
           </span>
+          <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-600">
+            {isMaterial ? translate("Material", "مادة") : translate("Product", "منتج")}
+          </span>
           <ProtectedLink
-            permission={PERMISSIONS.READ_PRODUCTS}
-            href={`/products/${item.product.code}`}
+            permission={entityPermission}
+            href={entityHref}
             className="min-w-0 leading-relaxed hover:underline"
           >
-            {item.product.title}
+            {entityTitle}
           </ProtectedLink>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-gray-100 px-1.5 py-0.5">
             <ProtectedLink
-              permission={PERMISSIONS.READ_PRODUCTS}
-              href={`/products/${item.product.code}`}
+              permission={entityPermission}
+              href={entityHref}
               className="font-mono text-xs font-medium text-gray-700 hover:underline"
             >
-              {item.product.code}
+              {entityCode}
             </ProtectedLink>
-            <CopyButton text={item.product.code} />
+            <CopyButton text={entityCode} />
           </span>
           {cancelled ? (
             <span className="bg-clay-100 text-clay-700 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold">
@@ -290,11 +302,15 @@ function ContractItemCard({
         {lineTitle ? <p className="text-sm leading-relaxed text-gray-600">{lineTitle}</p> : null}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600">
-          <span>{formatDimensionLabel(item.productDimension, dimensionUnit)}</span>
+          {isMaterial ? (
+            <span>{getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}</span>
+          ) : (
+            <span>{formatDimensionLabel(item.productDimension, dimensionUnit)}</span>
+          )}
           <span className="tabular-nums">
             {item.unitPrice == null
-              ? `${item.quantity} · ${translate("Not priced", "غير مسعّر")}`
-              : `${item.quantity} × ${formatMoney(item.unitPrice)} ${currency}`}
+              ? `${quantityLabel} · ${translate("Not priced", "غير مسعّر")}`
+              : `${quantityLabel} × ${formatMoney(item.unitPrice)} ${currency}`}
           </span>
           {units.length > 0 ? (
             <span className="text-xs font-medium text-gray-500 tabular-nums">

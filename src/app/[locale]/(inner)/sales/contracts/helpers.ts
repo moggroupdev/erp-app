@@ -16,7 +16,14 @@ export function getContractStatusLabel(
   return { label: translate("Open", "مفتوح"), className: "text-ochre-600 font-bold" };
 }
 
-export function contractItemTitle(item: { title: string | null; product: { title: string } }) {
+export function contractItemTitle(item: {
+  title: string | null;
+  itemType?: string;
+  product: { title: string } | null;
+  material: { title: string } | null;
+}) {
   const lineTitle = item.title?.trim();
-  return lineTitle || item.product.title;
+  if (lineTitle) return lineTitle;
+  if (item.itemType === "material") return item.material?.title ?? "";
+  return item.product?.title ?? "";
 }

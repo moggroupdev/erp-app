@@ -60,6 +60,7 @@ export type InventoryTransactionSource = {
   } | null;
   outsourcingOrder: { id: string; code: string } | null;
   maintenanceOrder: { id: string; code: string } | null;
+  contract: { id: string; code: string } | null;
 };
 
 export type InventoryTransactionDetailed = InventoryTransactionWithCreator &

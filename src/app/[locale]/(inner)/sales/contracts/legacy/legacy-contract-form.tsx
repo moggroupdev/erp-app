@@ -12,9 +12,11 @@ import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
+import { LINE_ITEM_TYPES, type LineItemType } from "@/lib/constants/enums/line-item-types";
 import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
+import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import CreateStepper from "./create/create-stepper";
 import ContractStep from "./create/steps/contract-step";
 import LinesStep from "./create/steps/lines-step";
@@ -28,7 +30,10 @@ import {
   getMaxReachableLegacyStep,
   isImportedSource,
   isItemUntouched,
+  isMaterialDraft,
+  isProductDraft,
   legacyFormSnapshot,
+  productItems,
   type ItemDraft,
   type LegacyFormInitial,
   unitsForQuantity,
@@ -192,11 +197,25 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
       await contractsApi.validateLegacyItems({
         privateRequest,
         contractId,
-        dto: { items: items.map((item) => ({ productDimensionId: item.productDimensionId! })) },
+        dto: {
+          items: items.map((item) =>
+            isMaterialDraft(item)
+              ? {
+                  itemType: LINE_ITEM_TYPES.MATERIAL,
+                  materialCode: item.materialCode!,
+                  unitOfMeasurementSelected: item.unitOfMeasurementSelected!,
+                }
+              : {
+                  itemType: LINE_ITEM_TYPES.PRODUCT,
+                  productDimensionId: item.productDimensionId!,
+                },
+          ),
+        },
       });
       return;
     }
     if (index === 2) {
+      if (productItems(items).length === 0) return;
       const unitsPayload = {
         customerId: customerId!,
         legacyNumber,
@@ -218,9 +237,22 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     }
   }
 
+  function nextStepFrom(current: number) {
+    if (current === 1 && productItems(items).length === 0) return 3;
+    return current + 1;
+  }
+
+  function previousStepFrom(current: number) {
+    if (current === 3 && productItems(items).length === 0) return 1;
+    return current - 1;
+  }
+
   async function goToStep(target: number) {
     if (stepValidating || mutation.isPending) return;
     if (target === step || target < 0 || target > 3) return;
+    if (target === 2 && productItems(items).length === 0) {
+      target = target > step ? 3 : 1;
+    }
 
     if (target < step) {
       setStepError(null);
@@ -232,6 +264,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     setStepValidating(true);
     try {
       for (let index = step; index < target; index++) {
+        if (index === 2 && productItems(items).length === 0) continue;
         const error = clientErrorForStep(index);
         if (error) {
           setStepError(error);
@@ -253,13 +286,13 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
   }
 
   function goNext() {
-    void goToStep(step + 1);
+    void goToStep(nextStepFrom(step));
   }
 
   function goBack() {
     if (stepValidating) return;
     setStepError(null);
-    setStep((current) => Math.max(current - 1, 0));
+    setStep((current) => Math.max(previousStepFrom(current), 0));
   }
 
   function saveContract() {
@@ -290,13 +323,29 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     clearStepError();
   }
 
+  function changeItemType(key: string, itemType: LineItemType) {
+    setItems((current) =>
+      current.map((item) => {
+        if (item.key !== key || item.itemType === itemType || item.id) return item;
+        return {
+          ...createEmptyItem(itemType),
+          key: item.key,
+          title: item.title,
+          unitPrice: item.unitPrice,
+          notes: item.notes,
+        };
+      }),
+    );
+    clearStepError();
+  }
+
   function applyProduct(key: string, product: SelectableProduct | null) {
     setItems((current) =>
       current.map((item) => {
-        if (item.key !== key) return item;
+        if (item.key !== key || !isProductDraft(item)) return item;
         if (!product) {
           return {
-            ...createEmptyItem(),
+            ...createEmptyItem(LINE_ITEM_TYPES.PRODUCT),
             key: item.key,
             id: item.id,
             unitPrice: item.unitPrice,
@@ -323,6 +372,35 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     clearStepError();
   }
 
+  function applyMaterial(key: string, material: MaterialWithUnitConversionsSelection | null) {
+    setItems((current) =>
+      current.map((item) => {
+        if (item.key !== key || !isMaterialDraft(item)) return item;
+        if (!material) {
+          return {
+            ...createEmptyItem(LINE_ITEM_TYPES.MATERIAL),
+            key: item.key,
+            id: item.id,
+            unitPrice: item.unitPrice,
+            quantity: item.quantity,
+            notes: item.notes,
+          };
+        }
+        const keepTitle = item.title.trim() !== "" && item.title !== item.materialTitle;
+        return {
+          ...item,
+          materialCode: material.code,
+          materialTitle: material.title,
+          materialBaseUnit: material.unitOfMeasurement,
+          materialUnitConversions: material.unitConversions ?? [],
+          unitOfMeasurementSelected: material.unitOfMeasurement,
+          title: keepTitle ? item.title : material.title,
+        };
+      }),
+    );
+    clearStepError();
+  }
+
   function updateQuantity(key: string, raw: number | string) {
     const item = items.find((row) => row.key === key);
     if (!item) return;
@@ -331,6 +409,19 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
       clearStepError();
       return;
     }
+
+    if (isMaterialDraft(item)) {
+      const quantity = Number(raw);
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
+        clearStepError();
+        return;
+      }
+      setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity } : row)));
+      clearStepError();
+      return;
+    }
+
     const quantity = Math.trunc(Number(raw));
     if (!Number.isFinite(quantity) || quantity < 1) {
       setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
@@ -397,14 +488,16 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           <LinesStep
             items={items}
             setItems={setItems}
+            changeItemType={changeItemType}
             applyProduct={applyProduct}
+            applyMaterial={applyMaterial}
             updateQuantity={updateQuantity}
             clearStepError={clearStepError}
           />
         ) : null}
 
         {step === 2 ? (
-          <UnitsStep items={items} setItems={setItems} clearStepError={clearStepError} />
+          <UnitsStep items={productItems(items)} setItems={setItems} clearStepError={clearStepError} />
         ) : null}
 
         {step === 3 ? (
