@@ -1,16 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import { Select, Table } from "@mantine/core";
+import { Table } from "@mantine/core";
 import { FolderTree } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
+import type { SalesContractsSummarySort } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
 import ProtectedLink from "@/components/ui/protected-link";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import type { SalesItemSalesByMainCategory, SalesItemSalesBySubCategory } from "@/types/reports";
 import ReportCard from "../../components/report-card";
-import { buildItemSalesCategoryGroups, getItemSalesCategoriesSortLabel, type ItemSalesCategoriesSort } from "./sort";
+import { buildItemSalesCategoryGroups } from "./sort";
 
 const COL = {
   index: "w-[6%]",
@@ -26,12 +27,10 @@ export default function CategoriesTable({
   categories,
   subCategories,
   sort,
-  onSortChange,
 }: {
   categories: SalesItemSalesByMainCategory[];
   subCategories: SalesItemSalesBySubCategory[];
-  sort: ItemSalesCategoriesSort;
-  onSortChange: (sort: ItemSalesCategoriesSort) => void;
+  sort: SalesContractsSummarySort;
 }) {
   const { translate, translation } = useI18n();
 
@@ -59,33 +58,6 @@ export default function CategoriesTable({
       )}
       icon={FolderTree}
       accent="teal"
-      headerAction={
-        <Select
-          value={sort}
-          onChange={(value) => {
-            if (value) onSortChange(value as ItemSalesCategoriesSort);
-          }}
-          label={translate("Sort by", "ترتيب حسب")}
-          data={(
-            [
-              "amount-desc",
-              "amount-asc",
-              "quantity-desc",
-              "quantity-asc",
-              "products-desc",
-              "products-asc",
-              "name-asc",
-              "name-desc",
-            ] as const
-          ).map((value) => ({
-            value,
-            label: getItemSalesCategoriesSortLabel(value, translate),
-          }))}
-          allowDeselect={false}
-          radius="md"
-          w={240}
-        />
-      }
     >
       {groups.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-500">{translate("No data available", "لا توجد بيانات")}</p>

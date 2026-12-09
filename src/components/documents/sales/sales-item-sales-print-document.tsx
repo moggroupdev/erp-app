@@ -1,44 +1,35 @@
 import { useMemo } from "react";
 import { useI18n } from "@/lib/i18n/hooks";
-import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
+import { PrintAppliedFilters, PrintSectionHeading, PrintTable, type PrintAppliedFilter } from "../components";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getSalesLineKindLabel, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
 import {
-  getSalesContractsSummarySortLabel,
   resolveSalesContractsSummarySort,
   type SalesContractsSummarySort,
 } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
-import {
-  getSalesItemSalesScopeLabel,
-  resolveSalesItemSalesScope,
-} from "@/lib/constants/enums/derived/sales-item-sales-scope";
+import { resolveSalesItemSalesScope } from "@/lib/constants/enums/derived/sales-item-sales-scope";
 import type { SalesItemSales, SalesItemSalesProductRow } from "@/types/reports";
-import {
-  buildItemSalesCategoryGroups,
-  resolveItemSalesCategoriesSort,
-  type ItemSalesCategoriesSort,
-} from "@/app/[locale]/(inner)/reports/sales/item-sales/components/sort";
+import { buildItemSalesCategoryGroups } from "@/app/[locale]/(inner)/reports/sales/item-sales/components/sort";
 
 export default function SalesItemSalesPrintDocument({
   title,
   data,
   sort,
-  categoriesSort,
+  appliedFilters = [],
 }: {
   title: string;
   data: SalesItemSales;
   sort?: SalesContractsSummarySort;
-  categoriesSort?: ItemSalesCategoriesSort;
+  appliedFilters?: PrintAppliedFilter[];
 }) {
   const { locale, translate, translation } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
   const printedAt = formatDateAndTime(new Date(), locale);
   const currency = translation.currency;
-  const rankingSort = resolveSalesContractsSummarySort(sort ?? data.sort);
   const scope = resolveSalesItemSalesScope(data.scope);
-  const categorySort = resolveItemSalesCategoriesSort(categoriesSort);
+  const rankingSort = resolveSalesContractsSummarySort(sort ?? data.sort);
   const showProducts = scope === "all" || scope === "product";
   const showSupplied = scope === "all" || scope === "supplied_product";
   const showMaterials = scope === "all" || scope === "material";
@@ -53,8 +44,8 @@ export default function SalesItemSalesPrintDocument({
   }
 
   const categoryGroups = useMemo(
-    () => buildItemSalesCategoryGroups(data.byMainCategory, data.bySubCategory, categorySort),
-    [data.byMainCategory, data.bySubCategory, categorySort],
+    () => buildItemSalesCategoryGroups(data.byMainCategory, data.bySubCategory, rankingSort),
+    [data.byMainCategory, data.bySubCategory, rankingSort],
   );
 
   const productGroups = useMemo(() => {
@@ -93,13 +84,7 @@ export default function SalesItemSalesPrintDocument({
         <img src={logoSrc} alt="" width={60} height={60} className="h-[60px] w-[60px] shrink-0 rounded object-contain" />
       </header>
 
-      <section className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-3">
-        <PrintDetail
-          label={translate("Rankings sorted by", "ترتيب القوائم حسب")}
-          value={getSalesContractsSummarySortLabel(rankingSort, translate)}
-        />
-        <PrintDetail label={translate("Item kind", "نوع الصنف")} value={getSalesItemSalesScopeLabel(scope, locale)} />
-      </section>
+      <PrintAppliedFilters filters={appliedFilters} hideHeading />
 
       <section>
         <PrintSectionHeading title={translate("By Kind", "حسب النوع")} />

@@ -1,22 +1,26 @@
 "use client";
 
+import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
+import useProductCategories from "@/hooks/reference/use-product-categories";
 import reportsApi from "@/lib/api/reports";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import {
   SALES_CONTRACTS_SUMMARY_SORT_DEFAULT,
+  getSalesContractsSummarySortLabel,
   resolveSalesContractsSummarySort,
   type SalesContractsSummarySort,
 } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
 import {
   SALES_ITEM_SALES_SCOPE_DEFAULT,
+  getSalesItemSalesScopeLabel,
   resolveSalesItemSalesScope,
   type SalesItemSalesScope,
 } from "@/lib/constants/enums/derived/sales-item-sales-scope";
@@ -32,11 +36,6 @@ import KindSummaryTable from "./components/kind-summary-table";
 import CategoriesTable from "./components/categories-table";
 import ProductsTable from "./components/products-table";
 import MaterialsTable from "./components/materials-table";
-import {
-  ITEM_SALES_CATEGORIES_SORT_DEFAULT,
-  resolveItemSalesCategoriesSort,
-  type ItemSalesCategoriesSort,
-} from "./components/sort";
 
 const PAGE_TITLE = {
   en: "Item Sales",
@@ -53,6 +52,7 @@ export default function Page() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const privateRequest = usePrivateRequest();
+  const { helpers: categoryHelpers } = useProductCategories();
 
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
@@ -62,7 +62,6 @@ export default function Page() {
   const mainCategoryId = searchParams.get("mainCategoryId");
   const subCategoryId = searchParams.get("subCategoryId");
   const scope = resolveSalesItemSalesScope(searchParams.get("scope"));
-  const categoriesSort = resolveItemSalesCategoriesSort(searchParams.get("categoriesSort"));
 
   function updateQuery(patch: {
     from?: string | null;
@@ -71,7 +70,6 @@ export default function Page() {
     mainCategoryId?: string | null;
     subCategoryId?: string | null;
     scope?: SalesItemSalesScope | null;
-    categoriesSort?: ItemSalesCategoriesSort | null;
   }) {
     const params = new URLSearchParams(searchParams.toString());
 
@@ -99,11 +97,8 @@ export default function Page() {
       if (patch.scope && patch.scope !== SALES_ITEM_SALES_SCOPE_DEFAULT) params.set("scope", patch.scope);
       else params.delete("scope");
     }
-    if ("categoriesSort" in patch) {
-      if (patch.categoriesSort && patch.categoriesSort !== ITEM_SALES_CATEGORIES_SORT_DEFAULT) {
-        params.set("categoriesSort", patch.categoriesSort);
-      } else params.delete("categoriesSort");
-    }
+
+    params.delete("categoriesSort");
 
     const query = params.toString();
     router.replace(query ? `?${query}` : "?", { scroll: false });
@@ -140,6 +135,49 @@ export default function Page() {
   const showSupplied = scope === "all" || scope === "supplied_product";
   const showMaterials = scope === "all" || scope === "material";
 
+  const appliedFilters = useMemo(() => {
+    const items: { label: string; value: string }[] = [];
+
+    if (from) {
+      items.push({
+        label: translate("From", "من"),
+        value: formatDate(from, locale),
+      });
+    }
+    if (to) {
+      items.push({
+        label: translate("To", "إلى"),
+        value: formatDate(to, locale),
+      });
+    }
+    if (scope !== SALES_ITEM_SALES_SCOPE_DEFAULT) {
+      items.push({
+        label: translate("Item kind", "نوع الصنف"),
+        value: getSalesItemSalesScopeLabel(scope, locale),
+      });
+    }
+    if (mainCategoryId) {
+      const main = categoryHelpers.getProductCategoryMainById(mainCategoryId);
+      items.push({
+        label: translate("Main category", "الفئة الرئيسية"),
+        value: main?.title ?? mainCategoryId,
+      });
+    }
+    if (subCategoryId) {
+      const sub = categoryHelpers.getProductCategorySubById(subCategoryId);
+      items.push({
+        label: translate("Subcategory", "الفئة الفرعية"),
+        value: sub?.title ?? subCategoryId,
+      });
+    }
+    items.push({
+      label: translate("Sort rankings by", "ترتيب القوائم حسب"),
+      value: getSalesContractsSummarySortLabel(sort, translate),
+    });
+
+    return items;
+  }, [from, to, scope, mainCategoryId, subCategoryId, sort, categoryHelpers, locale, translate]);
+
   return (
     <div className="space-y-6">
       <ReportPageHeader
@@ -157,7 +195,7 @@ export default function Page() {
             <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
             {data && !isFetching && !errorMessage && (
               <PrintDocument title={printTitle} buttonType="icon" paperWidth={210} paperHeight={297}>
-                <SalesItemSalesPrintDocument title={reportTitle} data={data} sort={sort} categoriesSort={categoriesSort} />
+                <SalesItemSalesPrintDocument title={reportTitle} data={data} sort={sort} appliedFilters={appliedFilters} />
               </PrintDocument>
             )}
           </div>
@@ -201,12 +239,7 @@ export default function Page() {
               <KindSummaryTable data={data.byKind} />
               {showProducts && (
                 <>
-                  <CategoriesTable
-                    categories={data.byMainCategory}
-                    subCategories={data.bySubCategory}
-                    sort={categoriesSort}
-                    onSortChange={(value) => updateQuery({ categoriesSort: value })}
-                  />
+                  <CategoriesTable categories={data.byMainCategory} subCategories={data.bySubCategory} sort={sort} />
                   <ProductsTable data={data.products} />
                 </>
               )}
