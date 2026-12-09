@@ -13,7 +13,8 @@ import { resolveSalesItemSalesScope } from "@/lib/constants/enums/derived/sales-
 import type { SalesItemSales, SalesItemSalesProductRow } from "@/types/reports";
 import { buildItemSalesCategoryGroups } from "@/app/[locale]/(inner)/reports/sales/item-sales/components/sort";
 
-const TABLE_HEADING_CLASS = "mb-1.5 text-xs font-semibold";
+const TABLE_HEADING_CLASS = "text-xs font-semibold";
+const TABLE_HEADING_WRAP_CLASS = "mb-1.5";
 
 /** Shared across every category table so columns align between categories. */
 const CATEGORY_COLUMN_WIDTHS = ["5%", "26%", "11%", "13%", "15%", "15%", "15%"];
@@ -21,10 +22,11 @@ const CATEGORY_COLUMN_WIDTHS = ["5%", "26%", "11%", "13%", "15%", "15%", "15%"];
 /** Shared across MOG product / supplied / materials item tables. */
 const ITEM_COLUMN_WIDTHS = ["4%", "38%", "10%", "10%", "12%", "14%", "12%"];
 
-function PrintSectionBand({ title }: { title: string }) {
+function PrintSectionBand({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="break-inside-avoid bg-gray-100 px-3 py-2.5 text-center">
       <h2 className="text-sm font-semibold tracking-wide text-gray-800">{title}</h2>
+      {subtitle && <p className="mt-0.5 text-[10px] leading-snug text-gray-500">{subtitle}</p>}
     </div>
   );
 }
@@ -103,7 +105,15 @@ export default function SalesItemSalesPrintDocument({
       <PrintAppliedFilters filters={appliedFilters} hideHeading />
 
       <section>
-        <PrintSectionHeading title={translate("By Kind", "حسب النوع")} titleClassName={TABLE_HEADING_CLASS} />
+        <PrintSectionHeading
+          title={translate("Sales by Type", "المبيعات حسب النوع")}
+          subtitle={translate(
+            "Overall sales totals for MOG products, supplied products, and materials.",
+            "إجمالي المبيعات لمنتجات موج والمنتجات الموردة والمواد.",
+          )}
+          titleClassName={TABLE_HEADING_CLASS}
+          className={TABLE_HEADING_WRAP_CLASS}
+        />
         <PrintTable
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           headers={[
@@ -127,10 +137,24 @@ export default function SalesItemSalesPrintDocument({
 
       {showProducts && categoryGroups.length > 0 && (
         <section className="flex flex-col gap-4">
-          <PrintSectionBand title={translate("Sales by Category", "المبيعات حسب الفئة")} />
+          <PrintSectionBand
+            title={translate("Sales by Category", "المبيعات حسب الفئة")}
+            subtitle={translate(
+              "How MOG product sales are distributed across categories and subcategories.",
+              "توزيع مبيعات منتجات موج على الفئات والفئات الفرعية.",
+            )}
+          />
           {categoryGroups.map(({ main, subs }) => (
             <div key={main.mainCategoryId}>
-              <PrintSectionHeading title={main.mainCategoryTitle} titleClassName={TABLE_HEADING_CLASS} />
+              <PrintSectionHeading
+                title={main.mainCategoryTitle}
+                subtitle={translate(
+                  `Includes ${subs.length} ${subs.length === 1 ? "subcategory" : "subcategories"}`,
+                  `يشمل ${subs.length} فئة فرعية`,
+                )}
+                titleClassName={TABLE_HEADING_CLASS}
+                className={TABLE_HEADING_WRAP_CLASS}
+              />
               <PrintTable
                 emptyLabel={translate("No subcategories", "لا توجد فئات فرعية")}
                 columnWidths={CATEGORY_COLUMN_WIDTHS}
@@ -171,10 +195,24 @@ export default function SalesItemSalesPrintDocument({
 
       {showProducts && productGroups.length > 0 && (
         <section className="flex flex-col gap-4">
-          <PrintSectionBand title={translate("MOG Products", "منتجات موج")} />
+          <PrintSectionBand
+            title={translate("MOG Products", "منتجات موج")}
+            subtitle={translate(
+              "Product sales listed by category, from highest to lowest based on the selected ranking.",
+              "مبيعات المنتجات حسب الفئة، مرتبة من الأعلى إلى الأقل وفق معيار الترتيب المختار.",
+            )}
+          />
           {productGroups.map((group) => (
             <div key={group.mainCategoryId}>
-              <PrintSectionHeading title={group.mainCategoryTitle} titleClassName={TABLE_HEADING_CLASS} />
+              <PrintSectionHeading
+                title={group.mainCategoryTitle}
+                subtitle={translate(
+                  `${group.products.length} ${group.products.length === 1 ? "product" : "products"} in this category`,
+                  `${group.products.length} منتج في هذه الفئة`,
+                )}
+                titleClassName={TABLE_HEADING_CLASS}
+                className={TABLE_HEADING_WRAP_CLASS}
+              />
               <PrintTable
                 emptyLabel={translate("No data available", "لا توجد بيانات")}
                 columnWidths={ITEM_COLUMN_WIDTHS}
@@ -206,7 +244,12 @@ export default function SalesItemSalesPrintDocument({
         <section>
           <PrintSectionHeading
             title={translate("Supplied Products", "المنتجات الموردة")}
+            subtitle={translate(
+              "Sales of supplied products, ordered by the selected ranking.",
+              "مبيعات المنتجات الموردة، مرتبة وفق معيار الترتيب المختار.",
+            )}
             titleClassName={TABLE_HEADING_CLASS}
+            className={TABLE_HEADING_WRAP_CLASS}
           />
           <PrintTable
             emptyLabel={translate("No data available", "لا توجد بيانات")}
@@ -237,7 +280,12 @@ export default function SalesItemSalesPrintDocument({
         <section>
           <PrintSectionHeading
             title={translate("Materials and Spare Parts", "المواد وقطع الغيار")}
+            subtitle={translate(
+              "Sales of materials and spare parts, ordered by the selected ranking.",
+              "مبيعات المواد وقطع الغيار، مرتبة وفق معيار الترتيب المختار.",
+            )}
             titleClassName={TABLE_HEADING_CLASS}
+            className={TABLE_HEADING_WRAP_CLASS}
           />
           <PrintTable
             emptyLabel={translate("No data available", "لا توجد بيانات")}
