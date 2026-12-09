@@ -3,23 +3,14 @@ import type { Locale } from "@/lib/i18n/types";
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import useLocations from "@/hooks/reference/use-locations";
 import { partitionContractItemsByKind } from "@/app/[locale]/(inner)/sales/contracts/helpers";
-import {
-  getSalesLineKind,
-  getSalesLineKindLabel,
-  SALES_LINE_KINDS,
-} from "@/lib/constants/enums/derived/sales-line-kinds";
+import { getSalesLineKind, getSalesLineKindLabel, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
-import type {
-  ContractDetailed,
-  ContractMaterialItem,
-  ContractProductItem,
-  ContractProductUnit,
-} from "@/types/contract";
+import type { ContractDetailed, ContractMaterialItem, ContractProductItem, ContractProductUnit } from "@/types/contract";
 
 export type ContractReviewPrintVariant = "items" | "units";
 
@@ -368,7 +359,7 @@ function ContractMaterialItemsPrintTable({
 
   const headers = [
     "#",
-    entityHeader ?? translate("Material", "المادة"),
+    entityHeader ?? getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale),
     translate("Description", "البيان"),
     translate("Unit", "الوحدة"),
     translate("Quantity", "الكمية"),
@@ -439,7 +430,7 @@ function ContractMaterialItemsPrintTable({
       columnWidths={columnWidths}
       noWrapIndexes={[0, 3, 4, 5, 6]}
       tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
-      emptyLabel={emptyLabel ?? translate("No material lines", "لا توجد بنود مواد")}
+      emptyLabel={emptyLabel ?? translate("No materials and spare parts lines", "لا توجد بنود مواد وقطع غيار")}
     />
   );
 }
@@ -545,7 +536,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
         <div className="flex flex-col gap-5">
           {productItems.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <PrintSectionHeading title={translate("Products", "المنتجات")} />
+              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)} />
               <ContractProductItemsPrintTable
                 items={productItems}
                 currency={currency}
@@ -554,27 +545,28 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
               />
             </div>
           ) : null}
-          {materialItems.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              <PrintSectionHeading title={translate("Materials", "المواد")} />
-              <ContractMaterialItemsPrintTable
-                items={materialItems}
-                currency={currency}
-                locale={locale}
-                translate={translate}
-              />
-            </div>
-          ) : null}
           {suppliedProductItems.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <PrintSectionHeading title={translate("Supplied products", "المنتجات الموردة")} />
+              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)} />
               <ContractMaterialItemsPrintTable
                 items={suppliedProductItems}
                 currency={currency}
                 locale={locale}
                 translate={translate}
-                entityHeader={translate("Supplied product", "المنتج المورد")}
-                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتجات موردة")}
+                entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
+                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتج موّرد")}
+              />
+            </div>
+          ) : null}
+          {materialItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)} />
+              <ContractMaterialItemsPrintTable
+                items={materialItems}
+                currency={currency}
+                locale={locale}
+                translate={translate}
+                emptyLabel={translate("No materials and spare parts lines", "لا توجد بنود مواد وقطع غيار")}
               />
             </div>
           ) : null}

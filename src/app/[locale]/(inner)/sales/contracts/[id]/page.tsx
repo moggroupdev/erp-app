@@ -21,7 +21,7 @@ import useHasPermission from "@/hooks/use-has-permission";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
-import { getSalesLineKind, getSalesLineKindLabel } from "@/lib/constants/enums/derived/sales-line-kinds";
+import { getSalesLineKind, getSalesLineKindLabel, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
@@ -214,13 +214,12 @@ function ContractItemSections({
   currency: string;
   dimensionUnit: string;
 }) {
-  const { translate } = useI18n();
   const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(items);
 
   return (
     <div className="flex flex-col gap-5">
       {productItems.length > 0 ? (
-        <ItemKindSection title={translate("Products", "المنتجات")}>
+        <ItemKindSection title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}>
           {productItems.map((item, index) => (
             <ContractItemCard
               key={item.id}
@@ -233,9 +232,9 @@ function ContractItemSections({
           ))}
         </ItemKindSection>
       ) : null}
-      {materialItems.length > 0 ? (
-        <ItemKindSection title={translate("Materials", "المواد")}>
-          {materialItems.map((item, index) => (
+      {suppliedProductItems.length > 0 ? (
+        <ItemKindSection title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}>
+          {suppliedProductItems.map((item, index) => (
             <ContractItemCard
               key={item.id}
               item={item}
@@ -247,9 +246,9 @@ function ContractItemSections({
           ))}
         </ItemKindSection>
       ) : null}
-      {suppliedProductItems.length > 0 ? (
-        <ItemKindSection title={translate("Supplied products", "المنتجات الموردة")}>
-          {suppliedProductItems.map((item, index) => (
+      {materialItems.length > 0 ? (
+        <ItemKindSection title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)}>
+          {materialItems.map((item, index) => (
             <ContractItemCard
               key={item.id}
               item={item}
@@ -292,10 +291,7 @@ function ContractItemCard({
   const cancelled = !!item.cancelledAt;
   const lineAmount = item.unitPrice == null ? null : item.quantity * item.unitPrice;
   const isMaterial = item.itemType === LINE_ITEM_TYPES.MATERIAL;
-  const lineKind = getSalesLineKind(
-    item.itemType,
-    isMaterial ? item.material.materialType : null,
-  );
+  const lineKind = getSalesLineKind(item.itemType, isMaterial ? item.material.materialType : null);
   const units = isMaterial ? [] : item.productUnits;
   const columns = visibleUnitColumns(units);
   const serialWidth = columns.length === 0 ? "100%" : "18%";
@@ -335,11 +331,7 @@ function ContractItemCard({
           <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-600">
             {getSalesLineKindLabel(lineKind, locale)}
           </span>
-          <ProtectedLink
-            permission={entityPermission}
-            href={entityHref}
-            className="min-w-0 leading-relaxed hover:underline"
-          >
+          <ProtectedLink permission={entityPermission} href={entityHref} className="min-w-0 leading-relaxed hover:underline">
             {entityTitle}
           </ProtectedLink>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-gray-100 px-1.5 py-0.5">

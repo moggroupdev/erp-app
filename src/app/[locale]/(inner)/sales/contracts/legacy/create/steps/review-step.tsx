@@ -44,10 +44,16 @@ export default function ReviewStep({
   return (
     <section className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-2">
-        <SummaryItem label={translate("Customer", "العميل")} value={customerName ? `${customerName} - ${customerCode}` : ""} />
+        <SummaryItem
+          label={translate("Customer", "العميل")}
+          value={customerName ? `${customerName} - ${customerCode}` : ""}
+        />
         <SummaryItem label={translate("Legacy contract review number", "رقم مراجعة العقد")} value={legacyNumber.trim()} />
         <SummaryItem label={translate("Legacy work order number", "رقم أمر الشغل")} value={legacyWorkOrderNumber.trim()} />
-        <SummaryItem label={translate("Contract review date", "تاريخ مراجعة العقد")} value={formatPickerDate(createdAt, locale)} />
+        <SummaryItem
+          label={translate("Contract review date", "تاريخ مراجعة العقد")}
+          value={formatPickerDate(createdAt, locale)}
+        />
         <SummaryItem label={translate("Work order start", "بداية أمر الشغل")} value={formatPickerDate(startedAt, locale)} />
         <SummaryItem label={translate("Delivery date", "تاريخ التسليم")} value={formatPickerDate(deliveryTime, locale)} />
         <SummaryItem
@@ -57,7 +63,7 @@ export default function ReviewStep({
       </div>
 
       {productItems.length > 0 ? (
-        <ReviewGroup title={translate("Products", "المنتجات")}>
+        <ReviewGroup title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}>
           {productItems.map((item, index) => (
             <ProductReviewCard
               key={item.key}
@@ -71,30 +77,18 @@ export default function ReviewStep({
         </ReviewGroup>
       ) : null}
 
-      {materialItems.length > 0 ? (
-        <ReviewGroup title={translate("Materials", "المواد")}>
-          {materialItems.map((item, index) => (
-            <MaterialReviewCard
-              key={item.key}
-              item={item}
-              index={index}
-              locale={locale}
-              translate={translate}
-            />
+      {suppliedItems.length > 0 ? (
+        <ReviewGroup title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}>
+          {suppliedItems.map((item, index) => (
+            <MaterialReviewCard key={item.key} item={item} index={index} locale={locale} translate={translate} />
           ))}
         </ReviewGroup>
       ) : null}
 
-      {suppliedItems.length > 0 ? (
-        <ReviewGroup title={translate("Supplied products", "المنتجات الموردة")}>
-          {suppliedItems.map((item, index) => (
-            <MaterialReviewCard
-              key={item.key}
-              item={item}
-              index={index}
-              locale={locale}
-              translate={translate}
-            />
+      {materialItems.length > 0 ? (
+        <ReviewGroup title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)}>
+          {materialItems.map((item, index) => (
+            <MaterialReviewCard key={item.key} item={item} index={index} locale={locale} translate={translate} />
           ))}
         </ReviewGroup>
       ) : null}
@@ -176,9 +170,7 @@ function MaterialReviewCard({
   const priced = item.unitPrice !== "" && Number(item.unitPrice) > 0;
   const price = priced ? Number(item.unitPrice) : null;
   const notPriced = translate("Not priced", "غير مسعّر");
-  const unitLabel = item.unitOfMeasurementSelected
-    ? getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)
-    : "";
+  const unitLabel = item.unitOfMeasurementSelected ? getMaterialUnitLabel(item.unitOfMeasurementSelected, locale) : "";
 
   return (
     <article className="rounded-xl border border-gray-200 p-4">

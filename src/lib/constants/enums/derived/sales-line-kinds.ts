@@ -9,13 +9,11 @@ import {
 } from "@/lib/constants/enums/material-types";
 
 /** UI classification for sales lines. Persisted `item_type` stays product | material. */
-export const SALES_LINE_KIND_VALUES = ["product", "material", "supplied_product"] as const;
+export const SALES_LINE_KIND_VALUES = ["product", "supplied_product", "material"] as const;
 
 export type SalesLineKind = (typeof SALES_LINE_KIND_VALUES)[number];
 
-export const SALES_LINE_KINDS = Object.fromEntries(
-  SALES_LINE_KIND_VALUES.map((kind) => [kind.toUpperCase(), kind]),
-) as {
+export const SALES_LINE_KINDS = Object.fromEntries(SALES_LINE_KIND_VALUES.map((kind) => [kind.toUpperCase(), kind])) as {
   [K in Uppercase<SalesLineKind>]: Lowercase<K>;
 };
 
@@ -29,23 +27,23 @@ export const SALES_LINE_KIND_LABELS: LocalizedEntity<SalesLineKind> = {
       ar: "منتج",
     },
   },
-  material: {
-    value: "material",
-    label: {
-      en: "Material",
-      ar: "مادة",
-    },
-  },
   supplied_product: {
     value: "supplied_product",
     label: {
       en: "Supplied product",
-      ar: "منتج مورد",
+      ar: "منتج موّرد",
+    },
+  },
+  material: {
+    value: "material",
+    label: {
+      en: "Materials and spare parts",
+      ar: "مواد وقطع غيار",
     },
   },
 };
 
-export const SALES_LINE_KIND_LABELS_LIST = Object.values(SALES_LINE_KIND_LABELS);
+export const SALES_LINE_KIND_LABELS_LIST = SALES_LINE_KIND_VALUES.map((kind) => SALES_LINE_KIND_LABELS[kind]);
 
 // ================ Helpers ================
 

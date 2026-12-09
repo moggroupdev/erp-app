@@ -254,8 +254,8 @@ export function validateItemsStep(items: ItemDraft[], translate: Translate) {
       const isSupplied = isSuppliedProductDraft(item);
       if (!item.materialCode) {
         return isSupplied
-          ? translate(`Line ${line}: choose a supplied product.`, `البند ${line}: اختر منتجًا موردًا.`)
-          : translate(`Line ${line}: choose a material.`, `البند ${line}: اختر مادة.`);
+          ? translate(`Line ${line}: choose a supplied product.`, `البند ${line}: اختر منتجًا موّردًا.`)
+          : translate(`Line ${line}: choose materials and spare parts.`, `البند ${line}: اختر مواد وقطع غيار.`);
       }
       if (!item.unitOfMeasurementSelected) {
         return translate(`Line ${line}: choose a unit.`, `البند ${line}: اختر وحدة.`);
@@ -267,11 +267,11 @@ export function validateItemsStep(items: ItemDraft[], translate: Translate) {
         return isSupplied
           ? translate(
               `Line ${line}: supplied product ${item.materialCode} is repeated.`,
-              `البند ${line}: المنتج المورد ${item.materialCode} مكرر.`,
+              `البند ${line}: المنتج الموّرد ${item.materialCode} مكرر.`,
             )
           : translate(
-              `Line ${line}: material ${item.materialCode} is repeated.`,
-              `البند ${line}: المادة ${item.materialCode} مكررة.`,
+              `Line ${line}: materials and spare parts ${item.materialCode} is repeated.`,
+              `البند ${line}: مواد وقطع غيار ${item.materialCode} مكررة.`,
             );
       }
       materialCodes.add(item.materialCode);

@@ -9,7 +9,12 @@ import ProductDimensionModal from "@/components/global/data-modals/product-dimen
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
 import SelectProduct, { type SelectableProduct } from "@/components/global/selections/remote-based/select-product";
 import useHasPermission from "@/hooks/use-has-permission";
-import { materialTypesForKind, SALES_LINE_KINDS, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
+import {
+  getSalesLineKindLabel,
+  materialTypesForKind,
+  SALES_LINE_KIND_VALUES,
+  type SalesLineKind,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
@@ -132,14 +137,10 @@ export default function LinesStep({
                     value={item.lineKind}
                     disabled={typeLocked}
                     onChange={(value) => changeLineKind(item.key, value as SalesLineKind)}
-                    data={[
-                      { value: SALES_LINE_KINDS.PRODUCT, label: translate("Product", "منتج") },
-                      { value: SALES_LINE_KINDS.MATERIAL, label: translate("Material", "مادة") },
-                      {
-                        value: SALES_LINE_KINDS.SUPPLIED_PRODUCT,
-                        label: translate("Supplied product", "منتج مورد"),
-                      },
-                    ]}
+                    data={SALES_LINE_KIND_VALUES.map((kind) => ({
+                      value: kind,
+                      label: getSalesLineKindLabel(kind, locale),
+                    }))}
                     color="haze"
                     radius="md"
                   />
@@ -213,15 +214,11 @@ export default function LinesStep({
                       onMaterialSelect={(material) => applyMaterial(item.key, material)}
                       excludeCodes={usedMaterialCodes.filter((code) => code !== item.materialCode)}
                       materialTypes={materialTypesForKind(item.lineKind) ?? undefined}
-                      label={
-                        isSuppliedProductDraft(item)
-                          ? translate("Supplied product", "المنتج المورد")
-                          : translate("Material", "المادة")
-                      }
+                      label={getSalesLineKindLabel(item.lineKind, locale)}
                       placeholder={
                         isSuppliedProductDraft(item)
-                          ? translate("Search supplied products", "ابحث عن المنتجات الموردة")
-                          : translate("Search materials", "ابحث عن المواد")
+                          ? translate("Search supplied products", "ابحث عن منتج موّرد")
+                          : translate("Search materials and spare parts", "ابحث عن مواد وقطع غيار")
                       }
                       withBrowseModal
                       required
