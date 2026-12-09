@@ -71,6 +71,15 @@ export type SalesContractsSummaryTopProduct = {
   unpricedLineCount: number;
 };
 
+export type SalesContractsSummaryTopSuppliedProduct = {
+  materialCode: string;
+  materialTitle: string;
+  lineCount: number;
+  contractCount: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
 export type SalesContractsSummaryTopMaterial = {
   materialCode: string;
   materialTitle: string;
@@ -88,5 +97,6 @@ export type SalesContractsSummary = {
   byLineKind: SalesContractsSummaryByLineKind[];
   topCustomers: SalesContractsSummaryTopCustomer[];
   topProducts: SalesContractsSummaryTopProduct[];
+  topSuppliedProducts: SalesContractsSummaryTopSuppliedProduct[];
   topMaterials: SalesContractsSummaryTopMaterial[];
 };

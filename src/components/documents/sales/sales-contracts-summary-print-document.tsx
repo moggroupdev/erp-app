@@ -182,6 +182,31 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
       </section>
 
       <section>
+        <PrintSectionHeading title={translate("Top Supplied Products", "أعلى المنتجات الموردة")} />
+        <PrintTable
+          emptyLabel={translate("No data available", "لا توجد بيانات")}
+          headers={[
+            "#",
+            translate("Supplied Product", "المنتج المورد"),
+            translate("Code", "الكود"),
+            translate("Lines", "البنود"),
+            translate("Contract Reviews", "مراجعات العقود"),
+            translate(`Amount (${currency})`, `المبلغ (${currency})`),
+            translate("Unpriced Lines", "بنود غير مسعّرة"),
+          ]}
+          rows={data.topSuppliedProducts.map((row, index) => [
+            index + 1,
+            row.materialTitle,
+            row.materialCode,
+            row.lineCount,
+            row.contractCount,
+            formatMoney(row.totalAmount, currency),
+            row.unpricedLineCount,
+          ])}
+        />
+      </section>
+
+      <section>
         <PrintSectionHeading title={translate("Top Materials", "أعلى المواد")} />
         <PrintTable
           emptyLabel={translate("No data available", "لا توجد بيانات")}

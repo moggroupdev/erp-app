@@ -24,6 +24,7 @@ import OriginTable from "./components/origin-table";
 import LineKindTable from "./components/line-kind-table";
 import TopCustomersTable from "./components/top-customers-table";
 import TopProductsTable from "./components/top-products-table";
+import TopSuppliedProductsTable from "./components/top-supplied-products-table";
 import TopMaterialsTable from "./components/top-materials-table";
 
 const PAGE_TITLE = {
@@ -136,6 +137,7 @@ export default function Page() {
               <LineKindTable data={data.byLineKind} />
               <TopCustomersTable data={data.topCustomers} />
               <TopProductsTable data={data.topProducts} />
+              <TopSuppliedProductsTable data={data.topSuppliedProducts} />
               <TopMaterialsTable data={data.topMaterials} />
             </div>
           )

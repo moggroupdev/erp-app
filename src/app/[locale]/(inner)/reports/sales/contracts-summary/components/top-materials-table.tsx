@@ -18,8 +18,8 @@ export default function TopMaterialsTable({ data }: { data: SalesContractsSummar
     <ReportCard
       title={translate("Top Materials", "أعلى المواد")}
       description={translate(
-        "Materials and supplied products ranked by priced line amount on active contract review lines.",
-        "المواد والمنتجات الموردة مرتبة حسب مبلغ البنود المسعّرة في بنود مراجعات العقود النشطة.",
+        "Materials ranked by priced line amount on active contract review lines (excluding supplied products).",
+        "المواد مرتبة حسب مبلغ البنود المسعّرة في بنود مراجعات العقود النشطة (باستثناء المنتجات الموردة).",
       )}
       icon={Boxes}
       accent="amber"
