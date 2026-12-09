@@ -75,6 +75,12 @@ export const sidebarConfig: SidebarEntryConfig[] = [
     icon: ChartNoAxesCombined,
     items: [
       {
+        label: { en: "Sales", ar: "المبيعات" },
+        href: "/reports/sales",
+        icon: BadgeDollarSign,
+        requiredPermission: SALES_REPORT_PERMISSIONS,
+      },
+      {
         label: { en: "Inventory", ar: "المخزون" },
         href: "/reports/materials",
         icon: Boxes,
@@ -97,12 +103,6 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         href: "/reports/production",
         icon: Factory,
         requiredPermission: PRODUCTION_REPORT_PERMISSIONS,
-      },
-      {
-        label: { en: "Sales", ar: "المبيعات" },
-        href: "/reports/sales",
-        icon: BadgeDollarSign,
-        requiredPermission: SALES_REPORT_PERMISSIONS,
       },
     ],
   },

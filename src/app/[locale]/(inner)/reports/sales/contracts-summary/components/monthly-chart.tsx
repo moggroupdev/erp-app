@@ -31,7 +31,10 @@ export default function MonthlyChart({ data }: { data: SalesContractsSummaryByMo
     return (
       <ReportCard
         title={translate("Monthly Trend", "الاتجاه الشهري")}
-        description={translate("Contract count and amount by created month.", "عدد العقود والمبلغ حسب شهر الإنشاء.")}
+        description={translate(
+          "Contract review count and amount by created month.",
+          "عدد مراجعات العقود والمبلغ حسب شهر الإنشاء.",
+        )}
         icon={TrendingUp}
         accent="teal"
       >
@@ -49,7 +52,10 @@ export default function MonthlyChart({ data }: { data: SalesContractsSummaryByMo
   return (
     <ReportCard
       title={translate("Monthly Trend", "الاتجاه الشهري")}
-      description={translate("Contract count and amount by created month.", "عدد العقود والمبلغ حسب شهر الإنشاء.")}
+      description={translate(
+        "Contract review count and amount by created month.",
+        "عدد مراجعات العقود والمبلغ حسب شهر الإنشاء.",
+      )}
       icon={TrendingUp}
       accent="teal"
     >
@@ -78,7 +84,7 @@ export default function MonthlyChart({ data }: { data: SalesContractsSummaryByMo
               yAxisId="left"
               type="monotone"
               dataKey="contracts"
-              name={translate("Contracts", "العقود")}
+              name={translate("Contract Reviews", "مراجعات العقود")}
               stroke={reportTheme.chart.contracts}
               strokeWidth={2}
               dot={{ r: 4, fill: reportTheme.chart.contracts }}

@@ -105,8 +105,8 @@ export const REPORTS_DOMAIN = {
       label: { en: "Sales", ar: "المبيعات" },
       permissions: {
         read_sales_contracts_summary_report: {
-          en: "View sales contracts summary report",
-          ar: "عرض تقرير ملخص العقود للمبيعات",
+          en: "View sales contract reviews summary report",
+          ar: "عرض تقرير ملخص مراجعات العقود للمبيعات",
         },
       },
     },

@@ -55,7 +55,7 @@ export default async function RootLayout({ params, children }: Readonly<LocaleLa
         <link rel="manifest" href="/manifest.webmanifest" />
         <MantineColorSchemeScript />
       </head>
-      <body style={{ height: "101vh" }}>
+      <body style={{ height: "101vh" }} suppressHydrationWarning>
         <QueryProvider>
           <UserProvider>
             <MantineThemeProvider>

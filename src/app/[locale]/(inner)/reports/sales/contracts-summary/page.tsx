@@ -24,13 +24,13 @@ import OriginTable from "./components/origin-table";
 import TopCustomersTable from "./components/top-customers-table";
 
 const PAGE_TITLE = {
-  en: "Contracts Summary",
-  ar: "ملخص العقود",
+  en: "Contract Reviews Summary",
+  ar: "ملخص مراجعات العقود",
 };
 
 const PAGE_SUBTITLE = {
-  en: "Status and money totals, monthly trend, origin mix, and top customers across contract reviews.",
-  ar: "إجماليات الحالة والمبالغ والاتجاه الشهري ومزيج الأصل وأعلى العملاء عبر مراجعات العقود.",
+  en: "Status and money totals, monthly trend, origin mix, and top customers across contract reviews by created date.",
+  ar: "إجماليات الحالة والمبالغ والاتجاه الشهري ومزيج الأصل وأعلى العملاء عبر مراجعات العقود حسب تاريخ الإنشاء.",
 };
 
 export default function Page() {

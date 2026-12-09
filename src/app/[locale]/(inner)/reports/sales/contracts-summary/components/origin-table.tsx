@@ -43,7 +43,7 @@ export default function OriginTable({ data }: { data: SalesContractsSummaryByOri
             <Table.Thead className="bg-gray-50">
               <Table.Tr>
                 <Table.Th className="text-gray-600">{translate("Origin", "الأصل")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Contracts", "العقود")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Contract Reviews", "مراجعات العقود")}</Table.Th>
                 <Table.Th className="text-gray-600">
                   {translate(`Amount (${translation.currency})`, `المبلغ (${translation.currency})`)}
                 </Table.Th>

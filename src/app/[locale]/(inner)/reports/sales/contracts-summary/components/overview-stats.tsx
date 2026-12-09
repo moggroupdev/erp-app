@@ -13,7 +13,7 @@ export default function OverviewStats({ overview }: { overview: SalesContractsSu
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <KpiCard
-        label={translate("Total Contracts", "إجمالي العقود")}
+        label={translate("Total Contract Reviews", "إجمالي مراجعات العقود")}
         value={overview.contractCount}
         hint={translate(
           `${overview.erpNativeCount} ERP-native, ${overview.legacyCount} legacy.`,
@@ -26,8 +26,8 @@ export default function OverviewStats({ overview }: { overview: SalesContractsSu
         label={translate("Total Amount", "إجمالي المبلغ")}
         value={formatMoney(overview.totalAmount, currency)}
         hint={translate(
-          `Sum of priced contracts (${overview.pricedCount}).`,
-          `مجموع العقود المسعّرة (${overview.pricedCount}).`,
+          `Sum of priced contract reviews (${overview.pricedCount}).`,
+          `مجموع مراجعات العقود المسعّرة (${overview.pricedCount}).`,
         )}
         icon={<Wallet size={20} />}
         valueClassName={reportTheme.kpi.value}
@@ -59,10 +59,7 @@ export default function OverviewStats({ overview }: { overview: SalesContractsSu
       <KpiCard
         label={translate("Unpriced", "غير مسعّر")}
         value={overview.unpricedCount}
-        hint={translate(
-          "Contracts with no total amount yet.",
-          "عقود بلا إجمالي مبلغ بعد.",
-        )}
+        hint={translate("Contract reviews with no total amount yet.", "مراجعات عقود بلا إجمالي مبلغ بعد.")}
         icon={<CircleHelp size={20} />}
         valueClassName={overview.unpricedCount > 0 ? reportTheme.kpi.warning : reportTheme.kpi.neutral}
       />

@@ -41,7 +41,7 @@ export default function Page() {
           <PermissionGuard permission={PERMISSIONS.READ_SALES_CONTRACTS_SUMMARY_REPORT}>
             <ReportLinkCard
               report={{
-                label: { en: "Contracts Summary", ar: "ملخص العقود" },
+                label: { en: "Contract Reviews Summary", ar: "ملخص مراجعات العقود" },
                 description: {
                   en: "Status and money totals, monthly trend, origin mix, and top customers across contract reviews.",
                   ar: "إجماليات الحالة والمبالغ والاتجاه الشهري ومزيج الأصل وأعلى العملاء عبر مراجعات العقود.",

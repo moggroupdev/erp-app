@@ -40,7 +40,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
       </header>
 
       <section className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-3">
-        <PrintDetail label={translate("Total Contracts", "إجمالي العقود")} value={overview.contractCount} />
+        <PrintDetail label={translate("Total Contract Reviews", "إجمالي مراجعات العقود")} value={overview.contractCount} />
         <PrintDetail
           label={translate(`Total Amount (${currency})`, `إجمالي المبلغ (${currency})`)}
           value={formatMoney(overview.totalAmount, currency)}
@@ -70,7 +70,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           headers={[
             translate("Month", "الشهر"),
-            translate("Contracts", "العقود"),
+            translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
           ]}
           rows={data.byMonth.map((row) => [row.month, row.contractCount, formatMoney(row.totalAmount, currency)])}
@@ -83,7 +83,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           headers={[
             translate("Origin", "الأصل"),
-            translate("Contracts", "العقود"),
+            translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
             translate("Unpriced", "غير مسعّر"),
           ]}
@@ -103,7 +103,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
           headers={[
             "#",
             translate("Customer", "العميل"),
-            translate("Contracts", "العقود"),
+            translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
             translate("Unpriced", "غير مسعّر"),
           ]}

@@ -37,6 +37,18 @@ export default function Page() {
 
       <main>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <PermissionGuard permission={SALES_REPORT_PERMISSIONS}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Sales Reports", ar: "تقارير المبيعات" },
+                description: {
+                  en: "Sales analytics for contract reviews, starting with status, money, origin, and customer totals.",
+                  ar: "تحليلات المبيعات لمراجعات العقود، بدءاً بإجماليات الحالة والمبالغ والأصل والعملاء.",
+                },
+                href: "/reports/sales",
+              }}
+            />
+          </PermissionGuard>
           <PermissionGuard permission={MATERIAL_REPORT_PERMISSIONS}>
             <ReportLinkCard
               report={{
@@ -82,18 +94,6 @@ export default function Page() {
                   ar: "تقارير جاهزية التصنيع، بدءاً بمتابعة حالات قوائم مواد المنتجات عبر الأبعاد.",
                 },
                 href: "/reports/production",
-              }}
-            />
-          </PermissionGuard>
-          <PermissionGuard permission={SALES_REPORT_PERMISSIONS}>
-            <ReportLinkCard
-              report={{
-                label: { en: "Sales Reports", ar: "تقارير المبيعات" },
-                description: {
-                  en: "Sales analytics for contract reviews, starting with status, money, origin, and customer totals.",
-                  ar: "تحليلات المبيعات لمراجعات العقود، بدءاً بإجماليات الحالة والمبالغ والأصل والعملاء.",
-                },
-                href: "/reports/sales",
               }}
             />
           </PermissionGuard>

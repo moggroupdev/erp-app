@@ -16,8 +16,8 @@ export default function TopCustomersTable({ data }: { data: SalesContractsSummar
     <ReportCard
       title={translate("Top Customers", "أعلى العملاء")}
       description={translate(
-        "Customers ranked by priced contract amount, then by contract count.",
-        "العملاء مرتبون حسب مبلغ العقود المسعّرة، ثم حسب عدد العقود.",
+        "Customers ranked by priced contract review amount, then by contract review count.",
+        "العملاء مرتبون حسب مبلغ مراجعات العقود المسعّرة، ثم حسب عدد مراجعات العقود.",
       )}
       icon={Users}
       accent="teal"
@@ -31,7 +31,7 @@ export default function TopCustomersTable({ data }: { data: SalesContractsSummar
               <Table.Tr>
                 <Table.Th className="text-gray-600">#</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Customer", "العميل")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Contracts", "العقود")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Contract Reviews", "مراجعات العقود")}</Table.Th>
                 <Table.Th className="text-gray-600">
                   {translate(`Amount (${translation.currency})`, `المبلغ (${translation.currency})`)}
                 </Table.Th>
