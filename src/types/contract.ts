@@ -26,6 +26,10 @@ export type ContractProductDimension = {
   height: number;
 };
 
+export type ProductContractReviewListItem = ContractListItem & {
+  productDimensions: ContractProductDimension[];
+};
+
 export type ContractProductUnit = {
   id: string;
   serialNumber: string;

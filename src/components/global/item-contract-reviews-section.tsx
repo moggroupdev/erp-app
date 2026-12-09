@@ -17,14 +17,15 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
+import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n } from "@/lib/i18n/hooks";
-import type { ContractListItem } from "@/types/contract";
+import type { ContractListItem, ProductContractReviewListItem } from "@/types/contract";
 
 const PAGE_SIZE = 25;
 
 export default function ItemContractReviewsSection({ subject, code }: { subject: "product" | "material"; code: string }) {
-  const { locale, translate } = useI18n();
+  const { locale, translate, translation } = useI18n();
   const privateRequest = usePrivateRequest();
   const [activePage, setActivePage] = useState(1);
 
@@ -97,6 +98,11 @@ export default function ItemContractReviewsSection({ subject, code }: { subject:
                     <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                       {translate("Customer", "العميل")}
                     </Table.Th>
+                    {subject === "product" && (
+                      <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                        {translate("Dimension", "المقاس")}
+                      </Table.Th>
+                    )}
                     <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
                       {translate("Legacy number", "رقم مراجعة العقد")}
                     </Table.Th>
@@ -132,6 +138,11 @@ export default function ItemContractReviewsSection({ subject, code }: { subject:
                           {contract.customer.name}
                         </ProtectedLink>
                       </Table.Td>
+                      {subject === "product" && (
+                        <Table.Td>
+                          <ProductReviewDimensions review={contract} unit={translation.productDimensionUnit} />
+                        </Table.Td>
+                      )}
                       <Table.Td className="font-mono">
                         {contract.legacyNumber ? contract.legacyNumber : <EmptyValue />}
                       </Table.Td>
@@ -144,7 +155,7 @@ export default function ItemContractReviewsSection({ subject, code }: { subject:
                 </Table.Tbody>
               </Table>
             </div>
-            <PaginationHandler<ContractListItem>
+            <PaginationHandler<ContractListItem | ProductContractReviewListItem>
               paginatedData={paginatedContracts}
               activePage={activePage}
               setActivePage={setActivePage}
@@ -153,5 +164,23 @@ export default function ItemContractReviewsSection({ subject, code }: { subject:
         )
       )}
     </section>
+  );
+}
+
+function ProductReviewDimensions({
+  review,
+  unit,
+}: {
+  review: ContractListItem | ProductContractReviewListItem;
+  unit: string;
+}) {
+  if (!("productDimensions" in review) || review.productDimensions.length === 0) return <EmptyValue />;
+
+  return (
+    <div className="flex flex-col gap-1">
+      {review.productDimensions.map((dimension) => (
+        <span key={dimension.id}>{formatDimensionLabel(dimension, unit)}</span>
+      ))}
+    </div>
   );
 }
