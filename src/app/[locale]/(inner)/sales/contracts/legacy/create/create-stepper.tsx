@@ -28,17 +28,15 @@ const STEPS = [
   },
 ] as const;
 
-export default function CreateStepper({
-  active,
-  maxReachable,
-  validating = false,
-  onStepClick,
-}: CreateStepperProps) {
+export default function CreateStepper({ active, maxReachable, validating = false, onStepClick }: CreateStepperProps) {
   const { translate } = useI18n();
   const progress = STEPS.length <= 1 ? 0 : (maxReachable / (STEPS.length - 1)) * 100;
 
   return (
-    <nav aria-label={translate("Contract review steps", "خطوات مراجعة العقد")} className="rounded-xl bg-gray-50/80 px-3 py-8 sm:px-4">
+    <nav
+      aria-label={translate("Contract review steps", "خطوات مراجعة العقد")}
+      className="rounded-xl bg-white px-3 py-4 sm:px-4"
+    >
       <ol className="relative grid grid-cols-2 gap-y-4 sm:grid-cols-4 sm:gap-y-0">
         {/* Track sits on the icon vertical center, behind the step buttons */}
         <div
@@ -72,7 +70,7 @@ export default function CreateStepper({
                   locked ? `الخطوة ${n}: ${step.label.ar} (مقفلة)` : `الخطوة ${n}: ${step.label.ar}`,
                 )}
                 className={[
-                  "group flex w-full max-w-40 flex-col items-center gap-2 rounded-xl px-2 py-1.5 transition-colors",
+                  "group flex w-full flex-col items-center gap-2 rounded-xl px-1 py-1.5 transition-colors",
                   clickable ? "cursor-pointer hover:bg-gray-100/70" : locked ? "cursor-not-allowed" : "cursor-default",
                 ].join(" ")}
               >
@@ -84,7 +82,7 @@ export default function CreateStepper({
                       : complete
                         ? "border-haze-600 bg-haze-600 text-white"
                         : reachable
-                          ? "border-haze-400 bg-white text-haze-700 group-hover:border-haze-600"
+                          ? "border-haze-400 text-haze-700 group-hover:border-haze-600 bg-white"
                           : "border-gray-300 bg-white text-gray-400",
                   ].join(" ")}
                 >
@@ -93,13 +91,13 @@ export default function CreateStepper({
                 <span className="min-w-0">
                   <span
                     className={[
-                      "block truncate text-sm font-semibold",
+                      "block text-sm leading-snug font-semibold",
                       current || complete || reachable ? "text-gray-900" : "text-gray-500",
                     ].join(" ")}
                   >
                     {translate(step.label.en, step.label.ar)}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-gray-500">
+                  <span className="mt-0.5 block text-xs leading-snug text-gray-500">
                     {translate(step.description.en, step.description.ar)}
                   </span>
                 </span>

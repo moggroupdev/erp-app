@@ -1,6 +1,7 @@
 "use client";
 
 import dayjs from "dayjs";
+import { UserRound } from "lucide-react";
 import { getSalesLineKindLabel, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
@@ -41,26 +42,56 @@ export default function ReviewStep({
   const materialItems = items.filter((item) => item.lineKind === SALES_LINE_KINDS.MATERIAL);
   const suppliedItems = items.filter(isSuppliedProductDraft);
 
+  const missing = translate("Not recorded", "غير مسجل");
+
   return (
     <section className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-2">
-        <SummaryItem
-          label={translate("Customer", "العميل")}
-          value={customerName ? `${customerName} - ${customerCode}` : ""}
-        />
-        <SummaryItem label={translate("Legacy contract review number", "رقم مراجعة العقد")} value={legacyNumber.trim()} />
-        <SummaryItem label={translate("Legacy work order number", "رقم أمر الشغل")} value={legacyWorkOrderNumber.trim()} />
-        <SummaryItem
-          label={translate("Contract review date", "تاريخ مراجعة العقد")}
-          value={formatPickerDate(createdAt, locale)}
-        />
-        <SummaryItem label={translate("Work order start", "بداية أمر الشغل")} value={formatPickerDate(startedAt, locale)} />
-        <SummaryItem label={translate("Delivery date", "تاريخ التسليم")} value={formatPickerDate(deliveryTime, locale)} />
-        <SummaryItem
-          label={translate("Total", "الإجمالي")}
-          value={totalAmount == null ? translate("Not priced", "غير مسعّر") : formatMoney(totalAmount)}
-        />
-      </div>
+      <article className="rounded-xl bg-white p-4">
+        <div className="flex items-start gap-3">
+          <span className="bg-haze-50 text-haze-600 flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <UserRound size={18} strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-haze-700 text-xs font-semibold">{translate("Customer", "العميل")}</p>
+            <p className="text-base font-bold text-gray-900">{customerName || missing}</p>
+            {customerCode ? <p className="text-xs text-gray-500">{customerCode}</p> : null}
+          </div>
+        </div>
+
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-3">
+          <SummaryField
+            label={translate("Legacy contract review number", "رقم مراجعة العقد")}
+            value={legacyNumber.trim() || missing}
+          />
+          <SummaryField
+            label={translate("Legacy work order number", "رقم أمر الشغل")}
+            value={legacyWorkOrderNumber.trim() || missing}
+          />
+          <SummaryField
+            label={translate("Contract review date", "تاريخ مراجعة العقد")}
+            value={formatPickerDate(createdAt, locale) || missing}
+          />
+          <SummaryField
+            label={translate("Work order start", "بداية أمر الشغل")}
+            value={formatPickerDate(startedAt, locale) || missing}
+          />
+          <SummaryField
+            label={translate("Delivery date", "تاريخ التسليم")}
+            value={formatPickerDate(deliveryTime, locale) || missing}
+          />
+          <SummaryField
+            label={translate("Lines", "البنود")}
+            value={translate(`${items.length} lines`, `${items.length} بنود`)}
+          />
+        </dl>
+
+        <div className="bg-haze-50 mt-4 flex items-end justify-between gap-3 rounded-lg px-3 py-2.5">
+          <p className="text-haze-700 text-xs font-semibold">{translate("Total", "الإجمالي")}</p>
+          <p className="text-haze-700 text-lg font-bold tabular-nums">
+            {totalAmount == null ? translate("Not priced", "غير مسعّر") : formatMoney(totalAmount)}
+          </p>
+        </div>
+      </article>
 
       {productItems.length > 0 ? (
         <ReviewGroup title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}>
@@ -126,7 +157,7 @@ function ProductReviewCard({
   const produced = item.units.filter((unit) => unit.producedAt).length;
 
   return (
-    <article className="rounded-xl border border-gray-200 p-4">
+    <article className="rounded-xl bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold text-gray-900">
           {index + 1}. {item.productTitle || translate("Untitled line", "بند بدون عنوان")}
@@ -176,7 +207,7 @@ function MaterialReviewCard({
       : getMaterialUnitLabel(item.unitOfMeasurementSelected, locale);
 
   return (
-    <article className="rounded-xl border border-gray-200 p-4">
+    <article className="rounded-xl bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold text-gray-900">
           {index + 1}. {item.materialTitle || translate("Untitled line", "بند بدون عنوان")}
@@ -195,11 +226,11 @@ function MaterialReviewCard({
   );
 }
 
-function SummaryItem({ label, value }: { label: string; value: string }) {
+function SummaryField({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-sm font-medium text-gray-900">{value || "-"}</p>
+    <div className="min-w-0">
+      <dt className="text-xs text-gray-500">{label}</dt>
+      <dd className="text-sm font-semibold text-gray-900">{value}</dd>
     </div>
   );
 }

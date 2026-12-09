@@ -40,8 +40,8 @@ export default function ContractStep({
   const { translate } = useI18n();
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div className="flex flex-col gap-3">
+      <section className="grid grid-cols-1 gap-4 rounded-xl bg-white p-4 md:grid-cols-3">
         <SelectCustomer
           value={customerId}
           setValue={(next) => {
@@ -75,7 +75,9 @@ export default function ContractStep({
           required
           radius="md"
         />
+      </section>
 
+      <section className="grid grid-cols-1 gap-4 rounded-xl bg-white p-4 md:grid-cols-3">
         <DatePickerInput
           value={createdAt}
           onChange={(value) => {

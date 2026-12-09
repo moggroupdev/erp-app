@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@mantine/core";
-import LayoutBox from "@/components/ui/layout-box";
+import { ArrowLeft } from "lucide-react";
 import ErrorAlert from "@/components/ui/error-alert";
 import type { SelectableProduct } from "@/components/global/selections/remote-based/select-product";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -48,6 +48,32 @@ const CREATE_TITLE = { en: "Add Legacy Contract Review", ar: "إضافة مرا�
 const EDIT_TITLE = { en: "Edit Legacy Contract Review", ar: "تعديل مراجعة عقد مرحلية" };
 
 type LegacyContractFormProps = { mode: "create" } | { mode: "edit"; contractId: string; initial: LegacyFormInitial };
+
+export function LegacyFormPage({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+  const { translate, translation } = useI18n();
+
+  return (
+    <div className="flex min-h-full flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            className="inline-flex! size-10! shrink-0 items-center justify-center p-0! max-sm:size-[34px]! max-sm:[&_svg]:size-4!"
+            onClick={onBack}
+            title={translation.back}
+            variant="light"
+            color="dark"
+            radius={20}
+            p={0}
+          >
+            <ArrowLeft size={18} style={{ transform: `rotateY(${translate("0", "180deg")})` }} />
+          </Button>
+          <h1 className="min-w-0 text-lg! sm:text-2xl!">{title}</h1>
+        </div>
+      </header>
+      {children}
+    </div>
+  );
+}
 
 export default function LegacyContractForm(props: LegacyContractFormProps) {
   const { locale, translate } = useI18n();
@@ -457,14 +483,14 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
       }, 0);
 
   return (
-    <LayoutBox
-      header={{
-        title: translate(pageTitle.en, pageTitle.ar),
-        backLink: true,
-        confirmNavigate: confirmNavigation,
+    <LegacyFormPage
+      title={translate(pageTitle.en, pageTitle.ar)}
+      onBack={() => {
+        if (!confirmNavigation()) return;
+        router.back();
       }}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <CreateStepper
           active={step}
           maxReachable={maxReachable}
@@ -521,7 +547,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
         {stepError ? <ErrorAlert error={stepError} /> : null}
         {apiError ? <ErrorAlert error={apiError} /> : null}
 
-        <div className="flex items-center justify-between gap-3 border-t border-gray-200 pt-4">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
           {step > 0 ? (
             <Button type="button" variant="light" color="dark" disabled={stepValidating} onClick={goBack}>
               {translate("Back", "رجوع")}
@@ -542,6 +568,6 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           )}
         </div>
       </form>
-    </LayoutBox>
+    </LegacyFormPage>
   );
 }

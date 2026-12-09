@@ -95,7 +95,7 @@ export default function LinesStep({
   }
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4">
       <ProductDimensionModal
         opened={dimensionModalOpened}
         close={handleCloseDimensionModal}
@@ -111,7 +111,7 @@ export default function LinesStep({
         const typeLocked = !!item.id;
 
         return (
-          <article key={item.key} className="overflow-hidden rounded-xl border border-gray-200">
+          <article key={item.key} className="overflow-hidden rounded-xl bg-white">
             <header className="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-2.5 text-gray-900">
               <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
                 <span className="bg-haze-100 text-haze-700 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-semibold">
@@ -412,7 +412,7 @@ export default function LinesStep({
         );
       })}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
         <Button
           type="button"
           variant="light"

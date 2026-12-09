@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useMemo, type ReactNode } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import LayoutBox from "@/components/ui/layout-box";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -22,7 +21,7 @@ import type { ProductSourceType } from "@/lib/constants/enums/product-source-typ
 import type { MaterialUnitConversionSummary } from "@/types/material";
 import { isOpenLegacyContract } from "../../../helpers";
 import { toLegacyFormInitial } from "../../create/form-state";
-import LegacyContractForm from "../../legacy-contract-form";
+import LegacyContractForm, { LegacyFormPage } from "../../legacy-contract-form";
 
 const PAGE_TITLE = { en: "Edit Legacy Contract Review", ar: "تعديل مراجعة عقد مرحلية" };
 
@@ -36,6 +35,7 @@ function isActiveMaterialItem(item: { cancelledAt: string | null; itemType: stri
 
 export default function Page() {
   const { locale, translate } = useI18n();
+  const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
 
@@ -115,7 +115,10 @@ export default function Page() {
 
   const initial = useMemo(() => {
     if (!contract || !isOpenLegacyContract(contract)) return null;
-    if (productCodes.length > 0 && (productQueries.some((query) => !query.data) || dimensionQueries.some((query) => !query.data))) {
+    if (
+      productCodes.length > 0 &&
+      (productQueries.some((query) => !query.data) || dimensionQueries.some((query) => !query.data))
+    ) {
       return null;
     }
     if (materialCodes.length > 0 && materialQueries.some((query) => !query.data)) {
@@ -143,37 +146,42 @@ export default function Page() {
     return toLegacyFormInitial(contract, productsByCode, materialsByCode);
   }, [contract, productCodes, materialCodes, productQueries, dimensionQueries, materialQueries]);
 
+  const page = (children: ReactNode) => (
+    <LegacyFormPage title={translate(PAGE_TITLE.en, PAGE_TITLE.ar)} onBack={() => router.back()}>
+      {children}
+    </LegacyFormPage>
+  );
+
   if (isFetching && !initial) {
-    return (
-      <LayoutBox header={{ title: translate(PAGE_TITLE.en, PAGE_TITLE.ar), backLink: true }}>
-        <LoadingSection message={translate("Loading contract review...", "جاري تحميل مراجعة العقد...")} />
-      </LayoutBox>
+    return page(
+      <LoadingSection
+        message={translate("Loading contract review...", "جاري تحميل مراجعة العقد...")}
+        className="bg-white"
+      />,
     );
   }
 
   if (error) {
-    return (
-      <LayoutBox header={{ title: translate(PAGE_TITLE.en, PAGE_TITLE.ar), backLink: true }}>
-        <ErrorSection
-          errorTitle={translate("Error loading contract review", "خطأ في تحميل مراجعة العقد")}
-          errorMessage={getErrorMessage(locale, error)}
-          button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: retry }}
-        />
-      </LayoutBox>
+    return page(
+      <ErrorSection
+        errorTitle={translate("Error loading contract review", "خطأ في تحميل مراجعة العقد")}
+        errorMessage={getErrorMessage(locale, error)}
+        button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: retry }}
+        className="bg-white"
+      />,
     );
   }
 
   if (!contract || !isOpenLegacyContract(contract) || !initial) {
-    return (
-      <LayoutBox header={{ title: translate(PAGE_TITLE.en, PAGE_TITLE.ar), backLink: true }}>
-        <ErrorSection
-          errorTitle={translate("Cannot edit this contract review", "لا يمكن تعديل مراجعة العقد هذه")}
-          errorMessage={translate(
-            "Only open legacy contract reviews can be updated this way.",
-            "يمكن تعديل مراجعات العقود المرحلية المفتوحة فقط بهذه الطريقة.",
-          )}
-        />
-      </LayoutBox>
+    return page(
+      <ErrorSection
+        errorTitle={translate("Cannot edit this contract review", "لا يمكن تعديل مراجعة العقد هذه")}
+        errorMessage={translate(
+          "Only open legacy contract reviews can be updated this way.",
+          "يمكن تعديل مراجعات العقود المرحلية المفتوحة فقط بهذه الطريقة.",
+        )}
+        className="bg-white"
+      />,
     );
   }
 
