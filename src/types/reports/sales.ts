@@ -1,6 +1,10 @@
+import type { SalesContractsSummarySort } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
+
 export type SalesContractsSummaryOrigin = "offer" | "preview" | "inquiry_only" | "legacy";
 
 export type SalesContractsSummaryLineKind = "product" | "supplied_product" | "material";
+
+export type { SalesContractsSummarySort };
 
 export type SalesContractsSummaryOverview = {
   contractCount: number;
@@ -86,7 +90,6 @@ export type SalesContractsSummaryTopSuppliedProduct = {
 export type SalesContractsSummaryTopMaterial = {
   materialCode: string;
   materialTitle: string;
-  materialType: string;
   lineCount: number;
   contractCount: number;
   totalQuantity: number;
@@ -103,4 +106,5 @@ export type SalesContractsSummary = {
   topProducts: SalesContractsSummaryTopProduct[];
   topSuppliedProducts: SalesContractsSummaryTopSuppliedProduct[];
   topMaterials: SalesContractsSummaryTopMaterial[];
+  sort: SalesContractsSummarySort;
 };

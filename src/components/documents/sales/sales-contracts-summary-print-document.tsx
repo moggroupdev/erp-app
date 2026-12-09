@@ -4,7 +4,11 @@ import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getSalesLineKindLabel, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
-import { getMaterialTypeLabel, type MaterialType } from "@/lib/constants/enums/material-types";
+import {
+  getSalesContractsSummarySortLabel,
+  resolveSalesContractsSummarySort,
+  type SalesContractsSummarySort,
+} from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
 import type { SalesContractsSummary, SalesContractsSummaryOrigin } from "@/types/reports";
 
 function originLabel(origin: SalesContractsSummaryOrigin, translate: (en: string, ar: string) => string) {
@@ -22,12 +26,21 @@ function originLabel(origin: SalesContractsSummaryOrigin, translate: (en: string
   }
 }
 
-export default function SalesContractsSummaryPrintDocument({ title, data }: { title: string; data: SalesContractsSummary }) {
+export default function SalesContractsSummaryPrintDocument({
+  title,
+  data,
+  sort,
+}: {
+  title: string;
+  data: SalesContractsSummary;
+  sort?: SalesContractsSummarySort;
+}) {
   const { locale, translate, translation } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
   const printedAt = formatDateAndTime(new Date(), locale);
   const { overview } = data;
   const currency = translation.currency;
+  const rankingSort = resolveSalesContractsSummarySort(sort ?? data.sort);
 
   return (
     <div className="flex flex-col gap-5 text-xs text-gray-900">
@@ -43,6 +56,10 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
       </header>
 
       <section className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-3">
+        <PrintDetail
+          label={translate("Rankings sorted by", "ترتيب القوائم حسب")}
+          value={getSalesContractsSummarySortLabel(rankingSort, translate)}
+        />
         <PrintDetail label={translate("Total Contract Reviews", "إجمالي مراجعات العقود")} value={overview.contractCount} />
         <PrintDetail
           label={translate(`Total Amount (${currency})`, `إجمالي المبلغ (${currency})`)}
@@ -168,7 +185,6 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             translate("Product", "المنتج"),
             translate("Code", "الكود"),
             translate("Quantity", "الكمية"),
-            translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
             translate("Unpriced Lines", "بنود غير مسعّرة"),
@@ -178,7 +194,6 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             row.productTitle,
             row.productCode,
             formatQuantity(row.totalQuantity),
-            row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
             row.unpricedLineCount,
@@ -195,7 +210,6 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             translate("Supplied Product", "المنتج المورد"),
             translate("Code", "الكود"),
             translate("Quantity", "الكمية"),
-            translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
             translate("Unpriced Lines", "بنود غير مسعّرة"),
@@ -205,7 +219,6 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             row.materialTitle,
             row.materialCode,
             formatQuantity(row.totalQuantity),
-            row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
             row.unpricedLineCount,
@@ -221,9 +234,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             "#",
             translate("Material", "المادة"),
             translate("Code", "الكود"),
-            translate("Type", "النوع"),
             translate("Quantity", "الكمية"),
-            translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
             translate("Unpriced Lines", "بنود غير مسعّرة"),
@@ -232,9 +243,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             index + 1,
             row.materialTitle,
             row.materialCode,
-            getMaterialTypeLabel(row.materialType as MaterialType, locale),
             formatQuantity(row.totalQuantity),
-            row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
             row.unpricedLineCount,

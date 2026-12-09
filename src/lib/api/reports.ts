@@ -393,16 +393,18 @@ const reportsApi = {
       privateRequest,
       from,
       to,
+      sort,
       signal,
     }: {
       privateRequest: PrivateRequest;
       from?: string;
       to?: string;
+      sort?: string;
       signal?: AbortSignal;
     }) {
       return await privateRequest<SalesContractsSummary>({
         url: "reports/sales/contracts-summary",
-        params: { from, to },
+        params: { from, to, sort },
         signal,
       });
     },

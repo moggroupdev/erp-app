@@ -228,7 +228,7 @@ export const queryKeys = {
     },
     sales: {
       all: ["reports", "sales"] as const,
-      contractsSummary: (filters?: { from?: string; to?: string }) =>
+      contractsSummary: (filters?: { from?: string; to?: string; sort?: string }) =>
         [...queryKeys.reports.sales.all, "contracts-summary", filters] as const,
     },
   },

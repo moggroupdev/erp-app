@@ -10,15 +10,20 @@ import reportsApi from "@/lib/api/reports";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
+import {
+  SALES_CONTRACTS_SUMMARY_SORT_DEFAULT,
+  resolveSalesContractsSummarySort,
+  type SalesContractsSummarySort,
+} from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
 import { formatDate } from "@/lib/helpers/date-formaters";
 import ErrorSection from "@/components/ui/sections/error";
 import RefetchButton from "@/components/ui/refetch-button";
 import PrintDocument from "@/components/ui/print-document";
 import ReportPageHeader from "@/components/ui/report-page-header";
-import DateRangeFilter from "../../purchasing-materials/components/date-range-filter";
 import SalesContractsSummaryPrintDocument from "@/components/documents/sales/sales-contracts-summary-print-document";
 import OverviewStats from "./components/overview-stats";
 import ReportSkeleton from "../components/report-skeleton";
+import ReportFilters from "./components/report-filters";
 import MonthlyChart from "./components/monthly-chart";
 import OriginTable from "./components/origin-table";
 import LineKindTable from "./components/line-kind-table";
@@ -47,8 +52,9 @@ export default function Page() {
 
   const from = searchParams.get("from");
   const to = searchParams.get("to");
+  const sort = resolveSalesContractsSummarySort(searchParams.get("sort"));
 
-  function updateQuery(patch: { from?: string | null; to?: string | null }) {
+  function updateQuery(patch: { from?: string | null; to?: string | null; sort?: SalesContractsSummarySort | null }) {
     const params = new URLSearchParams(searchParams.toString());
 
     if ("from" in patch) {
@@ -59,6 +65,10 @@ export default function Page() {
       if (patch.to) params.set("to", patch.to);
       else params.delete("to");
     }
+    if ("sort" in patch) {
+      if (patch.sort && patch.sort !== SALES_CONTRACTS_SUMMARY_SORT_DEFAULT) params.set("sort", patch.sort);
+      else params.delete("sort");
+    }
 
     const query = params.toString();
     router.replace(query ? `?${query}` : "?", { scroll: false });
@@ -67,6 +77,7 @@ export default function Page() {
   const filters = {
     from: from || undefined,
     to: to || undefined,
+    sort,
   };
 
   const { data, isFetching, error, refetch } = useQuery({
@@ -104,18 +115,20 @@ export default function Page() {
             <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
             {data && !isFetching && !errorMessage && (
               <PrintDocument title={printTitle} buttonType="icon" paperWidth={210} paperHeight={297}>
-                <SalesContractsSummaryPrintDocument title={reportTitle} data={data} />
+                <SalesContractsSummaryPrintDocument title={reportTitle} data={data} sort={sort} />
               </PrintDocument>
             )}
           </div>
         }
       />
 
-      <DateRangeFilter
+      <ReportFilters
         from={from}
         to={to}
+        sort={sort}
         onFromChange={(value) => updateQuery({ from: value })}
         onToChange={(value) => updateQuery({ to: value })}
+        onSortChange={(value) => updateQuery({ sort: value })}
       />
 
       <main>

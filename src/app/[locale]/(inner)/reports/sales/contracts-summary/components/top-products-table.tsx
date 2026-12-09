@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import type { SalesContractsSummaryTopProduct } from "@/types/reports";
 import ReportCard from "../../components/report-card";
+import { rankingTableColumns } from "./ranking-table-columns";
 
 export default function TopProductsTable({ data }: { data: SalesContractsSummaryTopProduct[] }) {
   const { translate, translation } = useI18n();
@@ -18,8 +19,8 @@ export default function TopProductsTable({ data }: { data: SalesContractsSummary
     <ReportCard
       title={translate("Top Products", "أعلى المنتجات")}
       description={translate(
-        "MOG products ranked by priced line amount on active contract review lines.",
-        "منتجات موج مرتبة حسب مبلغ البنود المسعّرة في بنود مراجعات العقود النشطة.",
+        "MOG products ranked by the selected sort on active contract review lines.",
+        "منتجات موج مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
       )}
       icon={Package}
       accent="teal"
@@ -28,26 +29,31 @@ export default function TopProductsTable({ data }: { data: SalesContractsSummary
         <p className="py-8 text-center text-sm text-gray-500">{translate("No data available", "لا توجد بيانات")}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl">
-          <Table className="text-nowrap" verticalSpacing="sm" highlightOnHover>
+          <Table className="w-full table-fixed text-nowrap" verticalSpacing="sm" highlightOnHover>
             <Table.Thead className="bg-gray-50">
               <Table.Tr>
-                <Table.Th className="text-gray-600">#</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Product", "المنتج")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Code", "الكود")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Quantity", "الكمية")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Lines", "البنود")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Contract Reviews", "مراجعات العقود")}</Table.Th>
-                <Table.Th className="text-gray-600">
+                <Table.Th className={`${rankingTableColumns.index} text-gray-600`}>#</Table.Th>
+                <Table.Th className={`${rankingTableColumns.name} text-gray-600`}>{translate("Product", "المنتج")}</Table.Th>
+                <Table.Th className={`${rankingTableColumns.code} text-gray-600`}>{translate("Code", "الكود")}</Table.Th>
+                <Table.Th className={`${rankingTableColumns.quantity} text-gray-600`}>
+                  {translate("Quantity", "الكمية")}
+                </Table.Th>
+                <Table.Th className={`${rankingTableColumns.contracts} text-gray-600`}>
+                  {translate("Contract Reviews", "مراجعات العقود")}
+                </Table.Th>
+                <Table.Th className={`${rankingTableColumns.amount} text-gray-600`}>
                   {translate(`Amount (${translation.currency})`, `المبلغ (${translation.currency})`)}
                 </Table.Th>
-                <Table.Th className="text-gray-600">{translate("Unpriced Lines", "بنود غير مسعّرة")}</Table.Th>
+                <Table.Th className={`${rankingTableColumns.unpriced} text-gray-600`}>
+                  {translate("Unpriced Lines", "بنود غير مسعّرة")}
+                </Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {data.map((row, index) => (
                 <Table.Tr key={row.productCode} className="text-gray-600">
-                  <Table.Td className="font-medium text-gray-400">{index + 1}</Table.Td>
-                  <Table.Td className="max-w-60 truncate font-medium text-gray-800">
+                  <Table.Td className={`${rankingTableColumns.index} font-medium text-gray-400`}>{index + 1}</Table.Td>
+                  <Table.Td className={`${rankingTableColumns.name} truncate font-medium text-gray-800`}>
                     <ProtectedLink
                       permission={PERMISSIONS.READ_PRODUCTS}
                       href={`/products/${row.productCode}`}
@@ -57,17 +63,20 @@ export default function TopProductsTable({ data }: { data: SalesContractsSummary
                       {row.productTitle}
                     </ProtectedLink>
                   </Table.Td>
-                  <Table.Td>
+                  <Table.Td className={rankingTableColumns.code}>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs text-gray-500">{row.productCode}</span>
+                      <span className="truncate font-mono text-xs text-gray-500">{row.productCode}</span>
                       <CopyButton text={row.productCode} />
                     </div>
                   </Table.Td>
-                  <Table.Td className="font-semibold text-gray-800">{formatQuantity(row.totalQuantity)}</Table.Td>
-                  <Table.Td>{row.lineCount}</Table.Td>
-                  <Table.Td>{row.contractCount}</Table.Td>
-                  <Table.Td className="font-semibold text-gray-800">{formatMoney(row.totalAmount)}</Table.Td>
-                  <Table.Td>{row.unpricedLineCount}</Table.Td>
+                  <Table.Td className={`${rankingTableColumns.quantity} font-semibold text-gray-800`}>
+                    {formatQuantity(row.totalQuantity)}
+                  </Table.Td>
+                  <Table.Td className={rankingTableColumns.contracts}>{row.contractCount}</Table.Td>
+                  <Table.Td className={`${rankingTableColumns.amount} font-semibold text-gray-800`}>
+                    {formatMoney(row.totalAmount)}
+                  </Table.Td>
+                  <Table.Td className={rankingTableColumns.unpriced}>{row.unpricedLineCount}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
