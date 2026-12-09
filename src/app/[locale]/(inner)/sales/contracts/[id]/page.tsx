@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Menu, Table } from "@mantine/core";
+import { Button, Menu, Table, Tabs } from "@mantine/core";
 import { ArrowLeft, Pencil } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
@@ -20,7 +21,12 @@ import useHasPermission from "@/hooks/use-has-permission";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
-import { getSalesLineKind, getSalesLineKindLabel, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
+import {
+  getSalesLineKind,
+  getSalesLineKindLabel,
+  SALES_LINE_KINDS,
+  type SalesLineKind,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
@@ -200,6 +206,8 @@ export default function Page() {
   );
 }
 
+type ContractKindFilter = "all" | SalesLineKind;
+
 function ContractItemSections({
   items,
   locale,
@@ -211,14 +219,41 @@ function ContractItemSections({
   currency: string;
   dimensionUnit: string;
 }) {
+  const { translate } = useI18n();
   const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(items);
-  const showProductHeading = suppliedProductItems.length > 0 || materialItems.length > 0;
+  const groups = (
+    [
+      { kind: SALES_LINE_KINDS.PRODUCT, items: productItems },
+      { kind: SALES_LINE_KINDS.SUPPLIED_PRODUCT, items: suppliedProductItems },
+      { kind: SALES_LINE_KINDS.MATERIAL, items: materialItems },
+    ] as const
+  ).filter((group) => group.items.length > 0);
+  const showKindFilter = groups.length > 1;
+  const [kindFilter, setKindFilter] = useState<ContractKindFilter>("all");
+  const activeFilter: ContractKindFilter =
+    kindFilter === "all" || groups.some((group) => group.kind === kindFilter) ? kindFilter : "all";
+  const visibleGroups = activeFilter === "all" ? groups : groups.filter((group) => group.kind === activeFilter);
+  const showHeadings = showKindFilter && activeFilter === "all";
 
   return (
     <div className="flex flex-col gap-5">
-      {productItems.length > 0 ? (
-        <ItemKindSection title={showProductHeading ? getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale) : undefined}>
-          {productItems.map((item, index) => (
+      {showKindFilter ? (
+        <ContractKindFilter
+          value={activeFilter}
+          onChange={setKindFilter}
+          options={[
+            { value: "all", label: translate("All", "الكل"), count: items.length },
+            ...groups.map((group) => ({
+              value: group.kind,
+              label: getSalesLineKindLabel(group.kind, locale),
+              count: group.items.length,
+            })),
+          ]}
+        />
+      ) : null}
+      {visibleGroups.map((group) => (
+        <ItemKindSection key={group.kind} title={showHeadings ? getSalesLineKindLabel(group.kind, locale) : undefined}>
+          {group.items.map((item, index) => (
             <ContractItemCard
               key={item.id}
               item={item}
@@ -229,36 +264,50 @@ function ContractItemSections({
             />
           ))}
         </ItemKindSection>
-      ) : null}
-      {suppliedProductItems.length > 0 ? (
-        <ItemKindSection title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}>
-          {suppliedProductItems.map((item, index) => (
-            <ContractItemCard
-              key={item.id}
-              item={item}
-              index={index}
-              locale={locale}
-              currency={currency}
-              dimensionUnit={dimensionUnit}
-            />
-          ))}
-        </ItemKindSection>
-      ) : null}
-      {materialItems.length > 0 ? (
-        <ItemKindSection title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)}>
-          {materialItems.map((item, index) => (
-            <ContractItemCard
-              key={item.id}
-              item={item}
-              index={index}
-              locale={locale}
-              currency={currency}
-              dimensionUnit={dimensionUnit}
-            />
-          ))}
-        </ItemKindSection>
-      ) : null}
+      ))}
     </div>
+  );
+}
+
+function ContractKindFilter({
+  value,
+  onChange,
+  options,
+}: {
+  value: ContractKindFilter;
+  onChange: (value: ContractKindFilter) => void;
+  options: { value: ContractKindFilter; label: string; count: number }[];
+}) {
+  return (
+    <Tabs
+      value={value}
+      onChange={(next) => {
+        const option = options.find((item) => item.value === next);
+        if (option) onChange(option.value);
+      }}
+      color="haze"
+      className="max-w-full min-w-0"
+      styles={{
+        list: {
+          flexWrap: "nowrap",
+          overflowX: "auto",
+          overscrollBehaviorX: "contain",
+        },
+        tab: { flexShrink: 0 },
+      }}
+    >
+      <Tabs.List>
+        {options.map((option) => (
+          <Tabs.Tab
+            key={option.value}
+            value={option.value}
+            rightSection={<span className="text-xs tabular-nums">{option.count}</span>}
+          >
+            {option.label}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+    </Tabs>
   );
 }
 
