@@ -1,20 +1,6 @@
 "use client";
 
-import {
-  Ban,
-  CheckCircle,
-  CircleHelp,
-  ClipboardList,
-  Clock,
-  Factory,
-  Layers,
-  MapPin,
-  Percent,
-  StickyNote,
-  TrendingUp,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { Ban, CheckCircle, CircleHelp, ClipboardList, Clock, TrendingUp, Users, Wallet } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import { formatMoney } from "@/lib/helpers/format-money";
 import type { SalesContractsSummaryOverview } from "@/types/reports";
@@ -25,7 +11,7 @@ export default function OverviewStats({ overview }: { overview: SalesContractsSu
   const currency = translation.currency;
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <KpiCard
         label={translate("Total Contract Reviews", "إجمالي مراجعات العقود")}
         value={overview.contractCount}
@@ -52,6 +38,12 @@ export default function OverviewStats({ overview }: { overview: SalesContractsSu
         hint={translate("Among priced contract reviews only.", "لمراجعات العقود المسعّرة فقط.")}
         icon={<TrendingUp size={20} />}
         valueClassName={reportTheme.kpi.info}
+      />
+      <KpiCard
+        label={translate("Customers", "العملاء")}
+        value={overview.distinctCustomerCount}
+        hint={translate("Distinct customers in this period.", "عملاء مميزون في هذه الفترة.")}
+        icon={<Users size={20} />}
       />
       <KpiCard
         label={translate("Open", "مفتوح")}
@@ -83,63 +75,6 @@ export default function OverviewStats({ overview }: { overview: SalesContractsSu
         hint={translate("Contract reviews with no total amount yet.", "مراجعات عقود بلا إجمالي مبلغ بعد.")}
         icon={<CircleHelp size={20} />}
         valueClassName={overview.unpricedCount > 0 ? reportTheme.kpi.warning : reportTheme.kpi.neutral}
-      />
-      <KpiCard
-        label={translate("Customers", "العملاء")}
-        value={overview.distinctCustomerCount}
-        hint={translate("Distinct customers in this period.", "عملاء مميزون في هذه الفترة.")}
-        icon={<Users size={20} />}
-      />
-      <KpiCard
-        label={translate("Active Lines", "البنود النشطة")}
-        value={overview.activeLineCount}
-        hint={translate(
-          `${overview.productLineCount} product, ${overview.materialLineCount} material. ${overview.cancelledLineCount} cancelled.`,
-          `${overview.productLineCount} منتج، ${overview.materialLineCount} مادة. ${overview.cancelledLineCount} ملغاة.`,
-        )}
-        icon={<Layers size={20} />}
-        valueClassName={reportTheme.kpi.info}
-      />
-      <KpiCard
-        label={translate("Unpriced Lines", "بنود غير مسعّرة")}
-        value={overview.unpricedLineCount}
-        hint={translate("Active lines with no unit price.", "بنود نشطة بلا سعر وحدة.")}
-        icon={<CircleHelp size={20} />}
-        valueClassName={overview.unpricedLineCount > 0 ? reportTheme.kpi.warning : reportTheme.kpi.neutral}
-      />
-      <KpiCard
-        label={translate("With Discount", "بخصم")}
-        value={overview.withDiscountCount}
-        hint={translate("Contract reviews with a discount percentage.", "مراجعات عقود بنسبة خصم.")}
-        icon={<Percent size={20} />}
-      />
-      <KpiCard
-        label={translate("With Notes", "بملاحظات")}
-        value={overview.withNotesCount}
-        hint={translate("Contract reviews with non-empty notes.", "مراجعات عقود بملاحظات غير فارغة.")}
-        icon={<StickyNote size={20} />}
-      />
-      <KpiCard
-        label={translate("Factory Fulfillment", "تنفيذ بالمصنع")}
-        value={overview.factoryFulfillmentCount}
-        hint={translate(
-          `${overview.deliveryAddressCount} with delivery address.`,
-          `${overview.deliveryAddressCount} بعنوان تسليم.`,
-        )}
-        icon={<Factory size={20} />}
-      />
-      <KpiCard
-        label={translate("With Delivery Time", "بموعد تسليم")}
-        value={overview.withDeliveryTimeCount}
-        hint={translate("Contract reviews with an estimated delivery time.", "مراجعات عقود بموعد تسليم تقديري.")}
-        icon={<MapPin size={20} />}
-      />
-      <KpiCard
-        label={translate("Work Order Started", "بدأ أمر الشغل")}
-        value={overview.startedCount}
-        hint={translate("Contract reviews with a work-order start date.", "مراجعات عقود بتاريخ بداية أمر شغل.")}
-        icon={<Clock size={20} />}
-        valueClassName={reportTheme.kpi.positive}
       />
     </div>
   );
