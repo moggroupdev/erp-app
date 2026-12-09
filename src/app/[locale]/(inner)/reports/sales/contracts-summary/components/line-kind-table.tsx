@@ -4,6 +4,7 @@ import { Table } from "@mantine/core";
 import { Layers } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getSalesLineKindLabel, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
 import type { SalesContractsSummaryByLineKind } from "@/types/reports";
 import ReportCard from "../../components/report-card";
@@ -29,6 +30,7 @@ export default function LineKindTable({ data }: { data: SalesContractsSummaryByL
             <Table.Thead className="bg-gray-50">
               <Table.Tr>
                 <Table.Th className="text-gray-600">{translate("Kind", "النوع")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Quantity", "الكمية")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Lines", "البنود")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Contract Reviews", "مراجعات العقود")}</Table.Th>
                 <Table.Th className="text-gray-600">
@@ -43,6 +45,7 @@ export default function LineKindTable({ data }: { data: SalesContractsSummaryByL
                   <Table.Td className="font-medium text-gray-800">
                     {getSalesLineKindLabel(row.kind as SalesLineKind, locale)}
                   </Table.Td>
+                  <Table.Td className="font-semibold text-gray-800">{formatQuantity(row.totalQuantity)}</Table.Td>
                   <Table.Td>{row.lineCount}</Table.Td>
                   <Table.Td>{row.contractCount}</Table.Td>
                   <Table.Td className="font-semibold text-gray-800">{formatMoney(row.totalAmount)}</Table.Td>

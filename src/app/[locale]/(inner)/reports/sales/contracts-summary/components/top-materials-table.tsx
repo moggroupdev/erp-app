@@ -8,6 +8,7 @@ import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getMaterialTypeLabel, type MaterialType } from "@/lib/constants/enums/material-types";
 import { useI18n } from "@/lib/i18n/hooks";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import type { SalesContractsSummaryTopMaterial } from "@/types/reports";
 import ReportCard from "../../components/report-card";
 
@@ -35,6 +36,7 @@ export default function TopMaterialsTable({ data }: { data: SalesContractsSummar
                 <Table.Th className="text-gray-600">{translate("Material", "المادة")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Code", "الكود")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Type", "النوع")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Quantity", "الكمية")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Lines", "البنود")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Contract Reviews", "مراجعات العقود")}</Table.Th>
                 <Table.Th className="text-gray-600">
@@ -64,6 +66,7 @@ export default function TopMaterialsTable({ data }: { data: SalesContractsSummar
                     </div>
                   </Table.Td>
                   <Table.Td>{getMaterialTypeLabel(row.materialType as MaterialType, locale)}</Table.Td>
+                  <Table.Td className="font-semibold text-gray-800">{formatQuantity(row.totalQuantity)}</Table.Td>
                   <Table.Td>{row.lineCount}</Table.Td>
                   <Table.Td>{row.contractCount}</Table.Td>
                   <Table.Td className="font-semibold text-gray-800">{formatMoney(row.totalAmount)}</Table.Td>

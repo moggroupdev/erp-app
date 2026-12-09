@@ -2,6 +2,7 @@ import { useI18n } from "@/lib/i18n/hooks";
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getSalesLineKindLabel, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { getMaterialTypeLabel, type MaterialType } from "@/lib/constants/enums/material-types";
 import type { SalesContractsSummary, SalesContractsSummaryOrigin } from "@/types/reports";
@@ -120,6 +121,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           headers={[
             translate("Kind", "النوع"),
+            translate("Quantity", "الكمية"),
             translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
@@ -127,6 +129,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
           ]}
           rows={data.byLineKind.map((row) => [
             getSalesLineKindLabel(row.kind as SalesLineKind, locale),
+            formatQuantity(row.totalQuantity),
             row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
@@ -164,6 +167,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             "#",
             translate("Product", "المنتج"),
             translate("Code", "الكود"),
+            translate("Quantity", "الكمية"),
             translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
@@ -173,6 +177,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             index + 1,
             row.productTitle,
             row.productCode,
+            formatQuantity(row.totalQuantity),
             row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
@@ -189,6 +194,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             "#",
             translate("Supplied Product", "المنتج المورد"),
             translate("Code", "الكود"),
+            translate("Quantity", "الكمية"),
             translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
@@ -198,6 +204,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             index + 1,
             row.materialTitle,
             row.materialCode,
+            formatQuantity(row.totalQuantity),
             row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
@@ -215,6 +222,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             translate("Material", "المادة"),
             translate("Code", "الكود"),
             translate("Type", "النوع"),
+            translate("Quantity", "الكمية"),
             translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
@@ -225,6 +233,7 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             row.materialTitle,
             row.materialCode,
             getMaterialTypeLabel(row.materialType as MaterialType, locale),
+            formatQuantity(row.totalQuantity),
             row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
