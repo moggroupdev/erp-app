@@ -5,10 +5,7 @@ import { Layers } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
-import {
-  getSalesItemSalesKindLabel,
-  type SalesItemSalesKind,
-} from "@/lib/constants/enums/derived/sales-item-sales-kinds";
+import { getSalesLineKindLabel, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
 import type { SalesItemSalesByKind } from "@/types/reports";
 import ReportCard from "../../components/report-card";
 
@@ -19,8 +16,8 @@ export default function KindSummaryTable({ data }: { data: SalesItemSalesByKind[
     <ReportCard
       title={translate("By Kind", "حسب النوع")}
       description={translate(
-        "Active contract review lines grouped as MOG products, supplied products, spare parts, or materials.",
-        "بنود مراجعات العقود النشطة مجمّعة كمنتجات موج أو منتجات موردة أو قطع غيار أو مواد.",
+        "Active contract review lines grouped as MOG products, supplied products, or materials and spare parts.",
+        "بنود مراجعات العقود النشطة مجمّعة كمنتجات موج أو منتجات موردة أو مواد وقطع غيار.",
       )}
       icon={Layers}
       accent="sky"
@@ -46,7 +43,7 @@ export default function KindSummaryTable({ data }: { data: SalesItemSalesByKind[
               {data.map((row) => (
                 <Table.Tr key={row.kind} className="text-gray-600">
                   <Table.Td className="font-medium text-gray-800">
-                    {getSalesItemSalesKindLabel(row.kind as SalesItemSalesKind, locale)}
+                    {getSalesLineKindLabel(row.kind as SalesLineKind, locale)}
                   </Table.Td>
                   <Table.Td className="font-semibold text-gray-800">{formatQuantity(row.totalQuantity)}</Table.Td>
                   <Table.Td>{row.lineCount}</Table.Td>

@@ -1,5 +1,4 @@
 import type { SalesContractsSummarySort } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
-import type { SalesItemSalesKind } from "@/lib/constants/enums/derived/sales-item-sales-kinds";
 import type { MaterialType } from "@/lib/constants/enums/material-types";
 import type { ProductSourceType } from "@/lib/constants/enums/product-source-types";
 
@@ -7,7 +6,7 @@ export type SalesContractsSummaryOrigin = "offer" | "preview" | "inquiry_only" |
 
 export type SalesContractsSummaryLineKind = "product" | "supplied_product" | "material";
 
-export type { SalesContractsSummarySort, SalesItemSalesKind };
+export type { SalesContractsSummarySort };
 
 export type SalesContractsSummaryOverview = {
   contractCount: number;
@@ -113,7 +112,31 @@ export type SalesContractsSummary = {
 };
 
 export type SalesItemSalesByKind = {
-  kind: SalesItemSalesKind;
+  kind: SalesContractsSummaryLineKind;
+  lineCount: number;
+  contractCount: number;
+  totalQuantity: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
+export type SalesItemSalesByMainCategory = {
+  mainCategoryId: string;
+  mainCategoryTitle: string;
+  productCount: number;
+  lineCount: number;
+  contractCount: number;
+  totalQuantity: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
+export type SalesItemSalesBySubCategory = {
+  mainCategoryId: string;
+  mainCategoryTitle: string;
+  subCategoryId: string;
+  subCategoryTitle: string;
+  productCount: number;
   lineCount: number;
   contractCount: number;
   totalQuantity: number;
@@ -124,6 +147,10 @@ export type SalesItemSalesByKind = {
 export type SalesItemSalesProductRow = {
   code: string;
   title: string;
+  mainCategoryId: string;
+  mainCategoryTitle: string;
+  subCategoryId: string;
+  subCategoryTitle: string;
   lineCount: number;
   contractCount: number;
   totalQuantity: number;
@@ -144,9 +171,10 @@ export type SalesItemSalesMaterialRow = {
 
 export type SalesItemSales = {
   byKind: SalesItemSalesByKind[];
+  byMainCategory: SalesItemSalesByMainCategory[];
+  bySubCategory: SalesItemSalesBySubCategory[];
   products: SalesItemSalesProductRow[];
   suppliedProducts: SalesItemSalesMaterialRow[];
-  spareParts: SalesItemSalesMaterialRow[];
   materials: SalesItemSalesMaterialRow[];
   sort: SalesContractsSummarySort;
 };

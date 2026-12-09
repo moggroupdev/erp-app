@@ -1,18 +1,16 @@
+import { useMemo } from "react";
 import { useI18n } from "@/lib/i18n/hooks";
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
-import {
-  getSalesItemSalesKindLabel,
-  type SalesItemSalesKind,
-} from "@/lib/constants/enums/derived/sales-item-sales-kinds";
+import { getSalesLineKindLabel, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
 import {
   getSalesContractsSummarySortLabel,
   resolveSalesContractsSummarySort,
   type SalesContractsSummarySort,
 } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
-import type { SalesItemSales } from "@/types/reports";
+import type { SalesItemSales, SalesItemSalesProductRow } from "@/types/reports";
 
 export default function SalesItemSalesPrintDocument({
   title,
@@ -28,6 +26,29 @@ export default function SalesItemSalesPrintDocument({
   const printedAt = formatDateAndTime(new Date(), locale);
   const currency = translation.currency;
   const rankingSort = resolveSalesContractsSummarySort(sort ?? data.sort);
+
+  const productGroups = useMemo(() => {
+    const byId = new Map<
+      string,
+      { mainCategoryId: string; mainCategoryTitle: string; products: SalesItemSalesProductRow[] }
+    >();
+
+    for (const row of data.products) {
+      const existing = byId.get(row.mainCategoryId);
+      if (existing) {
+        existing.products.push(row);
+        continue;
+      }
+
+      byId.set(row.mainCategoryId, {
+        mainCategoryId: row.mainCategoryId,
+        mainCategoryTitle: row.mainCategoryTitle,
+        products: [row],
+      });
+    }
+
+    return Array.from(byId.values());
+  }, [data.products]);
 
   return (
     <div className="flex flex-col gap-5 text-xs text-gray-900">
@@ -62,7 +83,7 @@ export default function SalesItemSalesPrintDocument({
             translate("Unpriced Lines", "بنود غير مسعّرة"),
           ]}
           rows={data.byKind.map((row) => [
-            getSalesItemSalesKindLabel(row.kind as SalesItemSalesKind, locale),
+            getSalesLineKindLabel(row.kind as SalesLineKind, locale),
             formatQuantity(row.totalQuantity),
             row.lineCount,
             row.contractCount,
@@ -73,29 +94,102 @@ export default function SalesItemSalesPrintDocument({
       </section>
 
       <section>
-        <PrintSectionHeading title={translate("MOG Products", "منتجات موج")} />
+        <PrintSectionHeading title={translate("By Main Category", "حسب الفئة الرئيسية")} />
         <PrintTable
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           headers={[
-            "#",
-            translate("Product", "المنتج"),
-            translate("Code", "الكود"),
+            translate("Main Category", "الفئة الرئيسية"),
+            translate("Products", "المنتجات"),
             translate("Quantity", "الكمية"),
+            translate("Lines", "البنود"),
             translate("Contract Reviews", "مراجعات العقود"),
             translate(`Amount (${currency})`, `المبلغ (${currency})`),
             translate("Unpriced Lines", "بنود غير مسعّرة"),
           ]}
-          rows={data.products.map((row, index) => [
-            index + 1,
-            row.title,
-            row.code,
+          rows={data.byMainCategory.map((row) => [
+            row.mainCategoryTitle,
+            row.productCount,
             formatQuantity(row.totalQuantity),
+            row.lineCount,
             row.contractCount,
             formatMoney(row.totalAmount, currency),
             row.unpricedLineCount,
           ])}
         />
       </section>
+
+      <section>
+        <PrintSectionHeading title={translate("By Subcategory", "حسب الفئة الفرعية")} />
+        <PrintTable
+          emptyLabel={translate("No data available", "لا توجد بيانات")}
+          headers={[
+            translate("Main Category", "الفئة الرئيسية"),
+            translate("Subcategory", "الفئة الفرعية"),
+            translate("Products", "المنتجات"),
+            translate("Quantity", "الكمية"),
+            translate("Lines", "البنود"),
+            translate("Contract Reviews", "مراجعات العقود"),
+            translate(`Amount (${currency})`, `المبلغ (${currency})`),
+            translate("Unpriced Lines", "بنود غير مسعّرة"),
+          ]}
+          rows={data.bySubCategory.map((row) => [
+            row.mainCategoryTitle,
+            row.subCategoryTitle,
+            row.productCount,
+            formatQuantity(row.totalQuantity),
+            row.lineCount,
+            row.contractCount,
+            formatMoney(row.totalAmount, currency),
+            row.unpricedLineCount,
+          ])}
+        />
+      </section>
+
+      {productGroups.map((group) => (
+        <section key={group.mainCategoryId}>
+          <PrintSectionHeading title={`${translate("MOG Products", "منتجات موج")} - ${group.mainCategoryTitle}`} />
+          <PrintTable
+            emptyLabel={translate("No data available", "لا توجد بيانات")}
+            headers={[
+              "#",
+              translate("Product", "المنتج"),
+              translate("Code", "الكود"),
+              translate("Quantity", "الكمية"),
+              translate("Contract Reviews", "مراجعات العقود"),
+              translate(`Amount (${currency})`, `المبلغ (${currency})`),
+              translate("Unpriced Lines", "بنود غير مسعّرة"),
+            ]}
+            rows={group.products.map((row, index) => [
+              index + 1,
+              row.title,
+              row.code,
+              formatQuantity(row.totalQuantity),
+              row.contractCount,
+              formatMoney(row.totalAmount, currency),
+              row.unpricedLineCount,
+            ])}
+          />
+        </section>
+      ))}
+
+      {productGroups.length === 0 && (
+        <section>
+          <PrintSectionHeading title={translate("MOG Products", "منتجات موج")} />
+          <PrintTable
+            emptyLabel={translate("No data available", "لا توجد بيانات")}
+            headers={[
+              "#",
+              translate("Product", "المنتج"),
+              translate("Code", "الكود"),
+              translate("Quantity", "الكمية"),
+              translate("Contract Reviews", "مراجعات العقود"),
+              translate(`Amount (${currency})`, `المبلغ (${currency})`),
+              translate("Unpriced Lines", "بنود غير مسعّرة"),
+            ]}
+            rows={[]}
+          />
+        </section>
+      )}
 
       <section>
         <PrintSectionHeading title={translate("Supplied Products", "المنتجات الموردة")} />
@@ -123,32 +217,7 @@ export default function SalesItemSalesPrintDocument({
       </section>
 
       <section>
-        <PrintSectionHeading title={translate("Spare Parts", "قطع الغيار")} />
-        <PrintTable
-          emptyLabel={translate("No data available", "لا توجد بيانات")}
-          headers={[
-            "#",
-            translate("Spare Part", "قطعة الغيار"),
-            translate("Code", "الكود"),
-            translate("Quantity", "الكمية"),
-            translate("Contract Reviews", "مراجعات العقود"),
-            translate(`Amount (${currency})`, `المبلغ (${currency})`),
-            translate("Unpriced Lines", "بنود غير مسعّرة"),
-          ]}
-          rows={data.spareParts.map((row, index) => [
-            index + 1,
-            row.title,
-            row.code,
-            formatQuantity(row.totalQuantity),
-            row.contractCount,
-            formatMoney(row.totalAmount, currency),
-            row.unpricedLineCount,
-          ])}
-        />
-      </section>
-
-      <section>
-        <PrintSectionHeading title={translate("Materials", "المواد")} />
+        <PrintSectionHeading title={translate("Materials and Spare Parts", "المواد وقطع الغيار")} />
         <PrintTable
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           headers={[

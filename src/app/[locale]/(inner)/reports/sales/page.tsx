@@ -56,8 +56,8 @@ export default function Page() {
               report={{
                 label: { en: "Item Sales", ar: "مبيعات الأصناف" },
                 description: {
-                  en: "Full sales listing of MOG products, supplied products, spare parts, and materials from contract review lines.",
-                  ar: "قائمة كاملة بمبيعات منتجات موج والمنتجات الموردة وقطع الغيار والمواد من بنود مراجعات العقود.",
+                  en: "Full sales listing of MOG products by category, supplied products, and materials and spare parts from contract review lines.",
+                  ar: "قائمة كاملة بمبيعات منتجات موج حسب الفئة والمنتجات الموردة والمواد وقطع الغيار من بنود مراجعات العقود.",
                 },
                 href: "/reports/sales/item-sales",
               }}

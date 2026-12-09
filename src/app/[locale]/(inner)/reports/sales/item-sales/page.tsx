@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, Package, Wrench } from "lucide-react";
+import { Boxes, Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -24,6 +24,8 @@ import SalesItemSalesPrintDocument from "@/components/documents/sales/sales-item
 import ReportSkeleton from "../components/report-skeleton";
 import ReportFilters from "./components/report-filters";
 import KindSummaryTable from "./components/kind-summary-table";
+import MainCategoryTable from "./components/main-category-table";
+import SubCategoryTable from "./components/sub-category-table";
 import ProductsTable from "./components/products-table";
 import MaterialsTable from "./components/materials-table";
 
@@ -33,8 +35,8 @@ const PAGE_TITLE = {
 };
 
 const PAGE_SUBTITLE = {
-  en: "Full sales listing of MOG products, supplied products, spare parts, and materials from active contract review lines by created date.",
-  ar: "قائمة كاملة بمبيعات منتجات موج والمنتجات الموردة وقطع الغيار والمواد من بنود مراجعات العقود النشطة حسب تاريخ الإنشاء.",
+  en: "Full sales listing of MOG products, supplied products, and materials and spare parts from active contract review lines by created date.",
+  ar: "قائمة كاملة بمبيعات منتجات موج والمنتجات الموردة والمواد وقطع الغيار من بنود مراجعات العقود النشطة حسب تاريخ الإنشاء.",
 };
 
 export default function Page() {
@@ -140,6 +142,8 @@ export default function Page() {
           data && (
             <div className="flex flex-col gap-6">
               <KindSummaryTable data={data.byKind} />
+              <MainCategoryTable data={data.byMainCategory} />
+              <SubCategoryTable data={data.bySubCategory} />
               <ProductsTable data={data.products} />
               <MaterialsTable
                 title={translate("Supplied Products", "المنتجات الموردة")}
@@ -153,21 +157,10 @@ export default function Page() {
                 data={data.suppliedProducts}
               />
               <MaterialsTable
-                title={translate("Spare Parts", "قطع الغيار")}
+                title={translate("Materials and Spare Parts", "المواد وقطع الغيار")}
                 description={translate(
-                  "Spare parts ranked by the selected sort on active contract review lines.",
-                  "قطع الغيار مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
-                )}
-                nameLabel={translate("Spare Part", "قطعة الغيار")}
-                icon={Wrench}
-                accent="rose"
-                data={data.spareParts}
-              />
-              <MaterialsTable
-                title={translate("Materials", "المواد")}
-                description={translate(
-                  "Raw, manufactured, and tools materials ranked by the selected sort on active contract review lines.",
-                  "المواد الخام والمصنعة والعدد والأدوات مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
+                  "Warehouse materials and spare parts ranked by the selected sort on active contract review lines.",
+                  "المواد وقطع الغيار مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
                 )}
                 nameLabel={translate("Material", "المادة")}
                 icon={Boxes}
