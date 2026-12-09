@@ -270,7 +270,7 @@ function ContractProductItemsPrintTable({
       columnWidths={columnWidths}
       noWrapIndexes={[0, 3, 4, 5]}
       tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
-      emptyLabel={translate("No product lines", "لا توجد بنود منتجات")}
+      emptyLabel={translate("No MOG product lines", "لا توجد بنود منتجات موج")}
     />
   );
 }
@@ -407,6 +407,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
       : translate("Factory", "المصنع");
 
   const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(contract.items);
+  const showProductHeading = suppliedProductItems.length > 0 || materialItems.length > 0;
   const sharedUnitColumns = visibleUnitColumns(productItems.flatMap((item) => item.productUnits));
 
   return (
@@ -488,7 +489,9 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
         <div className="flex flex-col gap-5">
           {productItems.length > 0 ? (
             <div className="flex flex-col gap-2">
-              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)} />
+              {showProductHeading ? (
+                <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)} />
+              ) : null}
               <ContractProductItemsPrintTable
                 items={productItems}
                 currency={currency}

@@ -212,11 +212,12 @@ function ContractItemSections({
   dimensionUnit: string;
 }) {
   const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(items);
+  const showProductHeading = suppliedProductItems.length > 0 || materialItems.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
       {productItems.length > 0 ? (
-        <ItemKindSection title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}>
+        <ItemKindSection title={showProductHeading ? getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale) : undefined}>
           {productItems.map((item, index) => (
             <ContractItemCard
               key={item.id}
@@ -261,10 +262,10 @@ function ContractItemSections({
   );
 }
 
-function ItemKindSection({ title, children }: { title: string; children: React.ReactNode }) {
+function ItemKindSection({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
+      {title ? <h3 className="text-sm font-semibold text-gray-800">{title}</h3> : null}
       {children}
     </div>
   );

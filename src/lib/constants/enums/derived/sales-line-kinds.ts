@@ -23,8 +23,8 @@ export const SALES_LINE_KIND_LABELS: LocalizedEntity<SalesLineKind> = {
   product: {
     value: "product",
     label: {
-      en: "Products",
-      ar: "المنتجات",
+      en: "MOG products",
+      ar: "منتجات موج",
     },
   },
   supplied_product: {
