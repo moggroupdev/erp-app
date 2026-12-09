@@ -224,7 +224,7 @@ export default function LinesStep({
                       label={getSalesLineKindLabel(item.lineKind, locale)}
                       placeholder={
                         isSuppliedProductDraft(item)
-                          ? translate("Search supplied products", "ابحث عن منتج موّرد")
+                          ? translate("Search supplied products", "ابحث عن منتجات موردة")
                           : translate("Search materials and spare parts", "ابحث عن مواد وقطع غيار")
                       }
                       withBrowseModal

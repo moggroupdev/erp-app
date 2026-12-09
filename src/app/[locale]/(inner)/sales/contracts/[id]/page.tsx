@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Menu, Table } from "@mantine/core";
-import { Pencil } from "lucide-react";
+import { Button, Menu, Table } from "@mantine/core";
+import { ArrowLeft, Pencil } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
-import LayoutBox from "@/components/ui/layout-box";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
@@ -79,6 +78,7 @@ function UnitDate({ value, locale }: { value: string | null; locale: Locale }) {
 export default function Page() {
   const { locale, translate, translation } = useI18n();
   const href = useLocaleHref();
+  const router = useRouter();
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
@@ -102,62 +102,72 @@ export default function Page() {
   );
 
   return (
-    <LayoutBox
-      header={{
-        backLink: true,
-        title: translate(PAGE_TITLE.en, PAGE_TITLE.ar),
-        sideElements: (
-          <div className="flex items-center gap-3">
-            <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
-            <ActionsMenu>
-              {contract && canUpdateLegacyContract && isOpenLegacyContract(contract) && (
-                <Menu.Item
-                  component={Link}
-                  href={href(`/sales/contracts/legacy/${contract.id}/edit`)}
-                  leftSection={<Pencil size={14} />}
-                >
-                  {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
-                </Menu.Item>
-              )}
-              {contract && (
-                <PrintDocument
-                  title={translate(
-                    `${PAGE_TITLE.en} - ${contract.code} - Items`,
-                    `${PAGE_TITLE.ar} - ${contract.code} - البنود`,
-                  )}
-                  buttonLabel={translate("Print contract review", "طباعة مراجعة العقد")}
-                  buttonType="menu"
-                  paperWidth={210}
-                  paperHeight={297}
-                  paperMarginX={12}
-                  paperMarginTop={12}
-                  paperMarginBottom={14}
-                >
-                  <ContractReviewPrintDocument contract={contract} variant="items" />
-                </PrintDocument>
-              )}
-              {contract && (
-                <PrintDocument
-                  title={translate(
-                    `${PAGE_TITLE.en} - ${contract.code} - Items with units`,
-                    `${PAGE_TITLE.ar} - ${contract.code} - البنود مع الوحدات`,
-                  )}
-                  buttonLabel={translate("Print detailed with units", "طباعة تفصيلي بالوحدات")}
-                  buttonType="menu"
-                  paperWidth={210}
-                  paperHeight={297}
-                  paperMarginX={12}
-                  paperMarginTop={12}
-                  paperMarginBottom={14}
-                >
-                  <ContractReviewPrintDocument contract={contract} variant="units" />
-                </PrintDocument>
-              )}
-            </ActionsMenu>
-          </div>
-        ),
-      }}
-    >
+    <div className="flex min-h-full flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            className="inline-flex! size-10! shrink-0 items-center justify-center p-0! max-sm:size-[34px]! max-sm:[&_svg]:size-4!"
+            onClick={() => router.back()}
+            title={translation.back}
+            variant="light"
+            color="dark"
+            radius={20}
+            p={0}
+          >
+            <ArrowLeft size={18} style={{ transform: `rotateY(${translate("0", "180deg")})` }} />
+          </Button>
+          <h1 className="min-w-0 text-lg! sm:text-2xl!">{translate(PAGE_TITLE.en, PAGE_TITLE.ar)}</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
+          <ActionsMenu>
+            {contract && canUpdateLegacyContract && isOpenLegacyContract(contract) && (
+              <Menu.Item
+                component={Link}
+                href={href(`/sales/contracts/legacy/${contract.id}/edit`)}
+                leftSection={<Pencil size={14} />}
+              >
+                {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
+              </Menu.Item>
+            )}
+            {contract && (
+              <PrintDocument
+                title={translate(
+                  `${PAGE_TITLE.en} - ${contract.code} - Items`,
+                  `${PAGE_TITLE.ar} - ${contract.code} - البنود`,
+                )}
+                buttonLabel={translate("Print contract review", "طباعة مراجعة العقد")}
+                buttonType="menu"
+                paperWidth={210}
+                paperHeight={297}
+                paperMarginX={12}
+                paperMarginTop={12}
+                paperMarginBottom={14}
+              >
+                <ContractReviewPrintDocument contract={contract} variant="items" />
+              </PrintDocument>
+            )}
+            {contract && (
+              <PrintDocument
+                title={translate(
+                  `${PAGE_TITLE.en} - ${contract.code} - Items with units`,
+                  `${PAGE_TITLE.ar} - ${contract.code} - البنود مع الوحدات`,
+                )}
+                buttonLabel={translate("Print detailed with units", "طباعة تفصيلي بالوحدات")}
+                buttonType="menu"
+                paperWidth={210}
+                paperHeight={297}
+                paperMarginX={12}
+                paperMarginTop={12}
+                paperMarginBottom={14}
+              >
+                <ContractReviewPrintDocument contract={contract} variant="units" />
+              </PrintDocument>
+            )}
+          </ActionsMenu>
+        </div>
+      </header>
+
       {isFetching ? (
         <LoadingSection message={translate("Loading contract review...", "جاري تحميل مراجعة العقد...")} />
       ) : error ? (
@@ -172,19 +182,6 @@ export default function Page() {
             <ContractDetails contract={contract} />
 
             <section className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-semibold text-gray-900">{translate("Items", "البنود")}</h2>
-                {contract.items.length > 0 ? (
-                  <span className="text-xs font-medium text-gray-500 tabular-nums">
-                    {translate(`${contract.items.length} lines`, `${contract.items.length} بنود`)}
-                    {" · "}
-                    {contract.totalAmount == null
-                      ? translate("Not priced", "غير مسعّر")
-                      : `${formatMoney(contract.totalAmount)} ${translation.currency}`}
-                  </span>
-                ) : null}
-              </div>
-
               {contract.items.length === 0 ? (
                 <EmptySection message={translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")} />
               ) : (
@@ -199,7 +196,7 @@ export default function Page() {
           </div>
         )
       )}
-    </LayoutBox>
+    </div>
   );
 }
 
@@ -302,16 +299,11 @@ function ContractItemCard({
   const quantityLabel = isMaterial ? formatQuantity(item.quantity) : String(item.quantity);
 
   return (
-    <article
-      className={[
-        "overflow-hidden rounded-xl border",
-        cancelled ? "border-gray-200 bg-gray-50/60" : "border-gray-200 bg-white",
-      ].join(" ")}
-    >
+    <article className={["overflow-hidden rounded-xl", cancelled ? "bg-gray-50/60" : "bg-white"].join(" ")}>
       <header
         className={[
-          "flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5",
-          cancelled ? "border-gray-200 bg-gray-100/80" : "border-gray-200 bg-gray-50",
+          "flex flex-wrap items-center justify-between gap-2 px-4 py-2.5",
+          cancelled ? "bg-gray-100/80" : "bg-gray-50",
         ].join(" ")}
       >
         <h3

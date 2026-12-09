@@ -506,7 +506,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
                 locale={locale}
                 translate={translate}
                 entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
-                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتج موّرد")}
+                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتجات موردة")}
                 showUnit={false}
               />
             </div>
@@ -551,7 +551,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
                 locale={locale}
                 translate={translate}
                 entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
-                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتج موّرد")}
+                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتجات موردة")}
                 showUnit={false}
               />
             </div>
