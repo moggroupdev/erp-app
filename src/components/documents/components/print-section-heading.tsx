@@ -12,7 +12,7 @@ export default function PrintSectionHeading({
   className?: string;
 }) {
   return (
-    <div className={`flex break-after-avoid flex-col gap-0.5 ${className}`.trim()}>
+    <div className={`flex break-inside-avoid break-after-avoid flex-col gap-0.5 ${className}`.trim()}>
       <h2 className={titleClassName}>{title}</h2>
       {subtitle && <p className="text-[10px] leading-snug text-gray-500">{subtitle}</p>}
     </div>

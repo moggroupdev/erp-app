@@ -145,7 +145,7 @@ export default function SalesItemSalesPrintDocument({
             )}
           />
           {categoryGroups.map(({ main, subs }) => (
-            <div key={main.mainCategoryId}>
+            <div key={main.mainCategoryId} className="break-inside-avoid">
               <PrintSectionHeading
                 title={main.mainCategoryTitle}
                 subtitle={translate(
@@ -167,25 +167,23 @@ export default function SalesItemSalesPrintDocument({
                   translate("% of category", "النسبة من الفئة"),
                   translate("% of total", "النسبة من الإجمالي"),
                 ]}
-                rows={[
-                  ...subs.map((sub, index) => [
-                    index + 1,
-                    sub.subCategoryTitle,
-                    sub.productCount,
-                    formatQuantity(sub.totalQuantity),
-                    formatMoney(sub.totalAmount, currency),
-                    formatPercent(sub.totalAmount, main.totalAmount),
-                    formatPercent(sub.totalAmount, totalCategoryAmount),
-                  ]),
-                  [
-                    "",
-                    `${translate("Total", "الإجمالي")} (${main.mainCategoryTitle})`,
-                    main.productCount,
-                    formatQuantity(main.totalQuantity),
-                    formatMoney(main.totalAmount, currency),
-                    `${percentageFormatter.format(100)}%`,
-                    formatPercent(main.totalAmount, totalCategoryAmount),
-                  ],
+                rows={subs.map((sub, index) => [
+                  index + 1,
+                  sub.subCategoryTitle,
+                  sub.productCount,
+                  formatQuantity(sub.totalQuantity),
+                  formatMoney(sub.totalAmount, currency),
+                  formatPercent(sub.totalAmount, main.totalAmount),
+                  formatPercent(sub.totalAmount, totalCategoryAmount),
+                ])}
+                footerRow={[
+                  "",
+                  `${translate("Total", "الإجمالي")} (${main.mainCategoryTitle})`,
+                  main.productCount,
+                  formatQuantity(main.totalQuantity),
+                  formatMoney(main.totalAmount, currency),
+                  `${percentageFormatter.format(100)}%`,
+                  formatPercent(main.totalAmount, totalCategoryAmount),
                 ]}
               />
             </div>
@@ -203,7 +201,7 @@ export default function SalesItemSalesPrintDocument({
             )}
           />
           {productGroups.map((group) => (
-            <div key={group.mainCategoryId}>
+            <div key={group.mainCategoryId} className="break-inside-avoid">
               <PrintSectionHeading
                 title={group.mainCategoryTitle}
                 subtitle={translate(
@@ -216,6 +214,7 @@ export default function SalesItemSalesPrintDocument({
               <PrintTable
                 emptyLabel={translate("No data available", "لا توجد بيانات")}
                 columnWidths={ITEM_COLUMN_WIDTHS}
+                monoColumnIndexes={[2]}
                 headers={[
                   "#",
                   translate("Product", "المنتج"),
@@ -254,6 +253,7 @@ export default function SalesItemSalesPrintDocument({
           <PrintTable
             emptyLabel={translate("No data available", "لا توجد بيانات")}
             columnWidths={ITEM_COLUMN_WIDTHS}
+            monoColumnIndexes={[2]}
             headers={[
               "#",
               translate("Supplied Product", "المنتج المورد"),
@@ -290,6 +290,7 @@ export default function SalesItemSalesPrintDocument({
           <PrintTable
             emptyLabel={translate("No data available", "لا توجد بيانات")}
             columnWidths={ITEM_COLUMN_WIDTHS}
+            monoColumnIndexes={[2]}
             headers={[
               "#",
               translate("Material", "المادة"),
