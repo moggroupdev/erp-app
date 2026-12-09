@@ -15,6 +15,12 @@ import { buildItemSalesCategoryGroups } from "@/app/[locale]/(inner)/reports/sal
 
 const TABLE_HEADING_CLASS = "mb-1.5 text-xs font-semibold";
 
+/** Shared across every category table so columns align between categories. */
+const CATEGORY_COLUMN_WIDTHS = ["5%", "26%", "11%", "13%", "15%", "15%", "15%"];
+
+/** Shared across MOG product / supplied / materials item tables. */
+const ITEM_COLUMN_WIDTHS = ["4%", "38%", "10%", "10%", "12%", "14%", "12%"];
+
 function PrintSectionBand({ title }: { title: string }) {
   return (
     <div className="break-inside-avoid bg-gray-100 px-3 py-2.5 text-center">
@@ -127,6 +133,7 @@ export default function SalesItemSalesPrintDocument({
               <PrintSectionHeading title={main.mainCategoryTitle} titleClassName={TABLE_HEADING_CLASS} />
               <PrintTable
                 emptyLabel={translate("No subcategories", "لا توجد فئات فرعية")}
+                columnWidths={CATEGORY_COLUMN_WIDTHS}
                 headers={[
                   "#",
                   translate("Subcategory", "الفئة الفرعية"),
@@ -170,6 +177,7 @@ export default function SalesItemSalesPrintDocument({
               <PrintSectionHeading title={group.mainCategoryTitle} titleClassName={TABLE_HEADING_CLASS} />
               <PrintTable
                 emptyLabel={translate("No data available", "لا توجد بيانات")}
+                columnWidths={ITEM_COLUMN_WIDTHS}
                 headers={[
                   "#",
                   translate("Product", "المنتج"),
@@ -202,6 +210,7 @@ export default function SalesItemSalesPrintDocument({
           />
           <PrintTable
             emptyLabel={translate("No data available", "لا توجد بيانات")}
+            columnWidths={ITEM_COLUMN_WIDTHS}
             headers={[
               "#",
               translate("Supplied Product", "المنتج المورد"),
@@ -232,6 +241,7 @@ export default function SalesItemSalesPrintDocument({
           />
           <PrintTable
             emptyLabel={translate("No data available", "لا توجد بيانات")}
+            columnWidths={ITEM_COLUMN_WIDTHS}
             headers={[
               "#",
               translate("Material", "المادة"),
