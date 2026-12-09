@@ -40,6 +40,8 @@ export const staleTimes = {
     accountingSupplierInvoices: 5 * MINUTE,
     productionBomFollowUp: 5 * MINUTE,
     salesContractsSummary: 5 * MINUTE,
+    salesItemSales: 5 * MINUTE,
+    salesProductHistory: 5 * MINUTE,
   },
   locations: Infinity,
   departments: Infinity,

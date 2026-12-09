@@ -108,6 +108,14 @@ export const REPORTS_DOMAIN = {
           en: "View sales contract reviews summary report",
           ar: "عرض تقرير ملخص مراجعات العقود للمبيعات",
         },
+        read_sales_item_sales_report: {
+          en: "View sales item sales report",
+          ar: "عرض تقرير مبيعات الأصناف",
+        },
+        read_sales_product_history_report: {
+          en: "View sales product history report",
+          ar: "عرض تقرير تاريخ مبيعات المنتج",
+        },
       },
     },
   ],

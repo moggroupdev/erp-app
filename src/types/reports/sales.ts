@@ -1,10 +1,13 @@
 import type { SalesContractsSummarySort } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
+import type { SalesItemSalesKind } from "@/lib/constants/enums/derived/sales-item-sales-kinds";
+import type { MaterialType } from "@/lib/constants/enums/material-types";
+import type { ProductSourceType } from "@/lib/constants/enums/product-source-types";
 
 export type SalesContractsSummaryOrigin = "offer" | "preview" | "inquiry_only" | "legacy";
 
 export type SalesContractsSummaryLineKind = "product" | "supplied_product" | "material";
 
-export type { SalesContractsSummarySort };
+export type { SalesContractsSummarySort, SalesItemSalesKind };
 
 export type SalesContractsSummaryOverview = {
   contractCount: number;
@@ -107,4 +110,84 @@ export type SalesContractsSummary = {
   topSuppliedProducts: SalesContractsSummaryTopSuppliedProduct[];
   topMaterials: SalesContractsSummaryTopMaterial[];
   sort: SalesContractsSummarySort;
+};
+
+export type SalesItemSalesByKind = {
+  kind: SalesItemSalesKind;
+  lineCount: number;
+  contractCount: number;
+  totalQuantity: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
+export type SalesItemSalesProductRow = {
+  code: string;
+  title: string;
+  lineCount: number;
+  contractCount: number;
+  totalQuantity: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
+export type SalesItemSalesMaterialRow = {
+  code: string;
+  title: string;
+  materialType: MaterialType;
+  lineCount: number;
+  contractCount: number;
+  totalQuantity: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
+export type SalesItemSales = {
+  byKind: SalesItemSalesByKind[];
+  products: SalesItemSalesProductRow[];
+  suppliedProducts: SalesItemSalesMaterialRow[];
+  spareParts: SalesItemSalesMaterialRow[];
+  materials: SalesItemSalesMaterialRow[];
+  sort: SalesContractsSummarySort;
+};
+
+export type SalesProductHistoryProduct = {
+  code: string;
+  title: string;
+  sourceType: ProductSourceType;
+};
+
+export type SalesProductHistoryOverview = {
+  lineCount: number;
+  contractCount: number;
+  totalQuantity: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
+export type SalesProductHistoryDimension = {
+  id: string;
+  length: number | null;
+  depth: number | null;
+  diameter: number | null;
+  height: number;
+};
+
+export type SalesProductHistoryEntry = {
+  contractItemId: string;
+  contractId: string;
+  contractCode: string;
+  contractCreatedAt: string;
+  customerId: string;
+  customerName: string;
+  quantity: number;
+  unitPrice: number | null;
+  amount: number | null;
+  productDimension: SalesProductHistoryDimension | null;
+};
+
+export type SalesProductHistory = {
+  product: SalesProductHistoryProduct;
+  overview: SalesProductHistoryOverview;
+  entries: SalesProductHistoryEntry[];
 };

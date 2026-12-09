@@ -50,6 +50,32 @@ export default function Page() {
               }}
             />
           </PermissionGuard>
+
+          <PermissionGuard permission={PERMISSIONS.READ_SALES_ITEM_SALES_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Item Sales", ar: "مبيعات الأصناف" },
+                description: {
+                  en: "Full sales listing of MOG products, supplied products, spare parts, and materials from contract review lines.",
+                  ar: "قائمة كاملة بمبيعات منتجات موج والمنتجات الموردة وقطع الغيار والمواد من بنود مراجعات العقود.",
+                },
+                href: "/reports/sales/item-sales",
+              }}
+            />
+          </PermissionGuard>
+
+          <PermissionGuard permission={PERMISSIONS.READ_SALES_PRODUCT_HISTORY_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Product Sales History", ar: "تاريخ مبيعات المنتج" },
+                description: {
+                  en: "Contract review sales lines and totals for one selected MOG product over time.",
+                  ar: "بنود مبيعات مراجعات العقود والإجماليات لمنتج موج محدد عبر الوقت.",
+                },
+                href: "/reports/sales/product-history",
+              }}
+            />
+          </PermissionGuard>
         </div>
       </main>
     </div>
