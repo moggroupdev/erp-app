@@ -40,13 +40,8 @@ export default function SalesProductHistoryPrintDocument({
       <section className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-3">
         <PrintDetail label={translate("Product", "المنتج")} value={product.title} />
         <PrintDetail label={translate("Code", "الكود")} value={product.code} />
-        <PrintDetail
-          label={translate("Source", "المصدر")}
-          value={getProductSourceTypeLabel(product.sourceType, locale)}
-        />
-        {startDate && (
-          <PrintDetail label={translate("From", "من")} value={formatDate(startDate, locale)} />
-        )}
+        <PrintDetail label={translate("Source", "المصدر")} value={getProductSourceTypeLabel(product.sourceType, locale)} />
+        {startDate && <PrintDetail label={translate("From", "من")} value={formatDate(startDate, locale)} />}
         {endDate && <PrintDetail label={translate("To", "إلى")} value={formatDate(endDate, locale)} />}
         <PrintDetail label={translate("Lines", "البنود")} value={overview.lineCount} />
         <PrintDetail label={translate("Contract Reviews", "مراجعات العقود")} value={overview.contractCount} />
@@ -59,7 +54,10 @@ export default function SalesProductHistoryPrintDocument({
       </section>
 
       <section>
-        <PrintSectionHeading title={translate("Sales History", "سجل المبيعات")} />
+        <PrintSectionHeading
+          title={translate("Sales History", "سجل المبيعات")}
+          titleClassName="mb-1.5 text-xs font-semibold"
+        />
         <PrintTable
           emptyLabel={translate("No data available", "لا توجد بيانات")}
           headers={[
