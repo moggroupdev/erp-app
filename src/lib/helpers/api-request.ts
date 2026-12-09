@@ -1,4 +1,4 @@
-import type { ApiRequestOptions, Dictionary } from "@/types/api";
+import type { ApiRequestOptions, RequestParams } from "@/types/api";
 import { getLocaleFromPathname, translate } from "@/lib/i18n/utils";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -74,9 +74,17 @@ export default async function apiRequest<T>({
 
 // =============================================================
 
-function serializeParams(params: Dictionary): string {
-  const filteredEntries = Object.entries(params).filter(([, value]) => value !== null && value !== undefined);
-  return new URLSearchParams(filteredEntries.map(([key, value]) => [key, String(value)])).toString();
+function serializeParams(params: RequestParams): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === null || value === undefined) continue;
+    if (Array.isArray(value)) {
+      for (const entry of value) search.append(key, String(entry));
+      continue;
+    }
+    search.append(key, String(value));
+  }
+  return search.toString();
 }
 
 // =============================================================

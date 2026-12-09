@@ -9,7 +9,11 @@ import ProductDimensionModal from "@/components/global/data-modals/product-dimen
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
 import SelectProduct, { type SelectableProduct } from "@/components/global/selections/remote-based/select-product";
 import useHasPermission from "@/hooks/use-has-permission";
-import { LINE_ITEM_TYPES, type LineItemType } from "@/lib/constants/enums/line-item-types";
+import {
+  materialTypesForKind,
+  SALES_LINE_KINDS,
+  type SalesLineKind,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
@@ -21,6 +25,7 @@ import {
   createEmptyItem,
   isMaterialDraft,
   isProductDraft,
+  isSuppliedProductDraft,
   type ItemDraft,
 } from "../form-state";
 
@@ -30,7 +35,7 @@ const ASIDE_INPUT =
 type LinesStepProps = {
   items: ItemDraft[];
   setItems: Dispatch<SetStateAction<ItemDraft[]>>;
-  changeItemType: (key: string, itemType: LineItemType) => void;
+  changeLineKind: (key: string, lineKind: SalesLineKind) => void;
   applyProduct: (key: string, product: SelectableProduct | null) => void;
   applyMaterial: (key: string, material: MaterialWithUnitConversionsSelection | null) => void;
   updateQuantity: (key: string, raw: number | string) => void;
@@ -40,7 +45,7 @@ type LinesStepProps = {
 export default function LinesStep({
   items,
   setItems,
-  changeItemType,
+  changeLineKind,
   applyProduct,
   applyMaterial,
   updateQuantity,
@@ -130,12 +135,16 @@ export default function LinesStep({
                   </p>
                   <SegmentedControl
                     fullWidth
-                    value={item.itemType}
+                    value={item.lineKind}
                     disabled={typeLocked}
-                    onChange={(value) => changeItemType(item.key, value as LineItemType)}
+                    onChange={(value) => changeLineKind(item.key, value as SalesLineKind)}
                     data={[
-                      { value: LINE_ITEM_TYPES.PRODUCT, label: translate("Product", "منتج") },
-                      { value: LINE_ITEM_TYPES.MATERIAL, label: translate("Material", "مادة") },
+                      { value: SALES_LINE_KINDS.PRODUCT, label: translate("Product", "منتج") },
+                      { value: SALES_LINE_KINDS.MATERIAL, label: translate("Material", "مادة") },
+                      {
+                        value: SALES_LINE_KINDS.SUPPLIED_PRODUCT,
+                        label: translate("Supplied product", "منتج مورد"),
+                      },
                     ]}
                     color="haze"
                     radius="md"
@@ -211,8 +220,17 @@ export default function LinesStep({
                       }}
                       onMaterialSelect={(material) => applyMaterial(item.key, material)}
                       excludeCodes={usedMaterialCodes.filter((code) => code !== item.materialCode)}
-                      label={translate("Material", "المادة")}
-                      placeholder={translate("Search materials", "ابحث عن المواد")}
+                      materialTypes={materialTypesForKind(item.lineKind) ?? undefined}
+                      label={
+                        isSuppliedProductDraft(item)
+                          ? translate("Supplied product", "المنتج المورد")
+                          : translate("Material", "المادة")
+                      }
+                      placeholder={
+                        isSuppliedProductDraft(item)
+                          ? translate("Search supplied products", "ابحث عن المنتجات الموردة")
+                          : translate("Search materials", "ابحث عن المواد")
+                      }
                       withBrowseModal
                       required
                     />
@@ -242,7 +260,9 @@ export default function LinesStep({
                       placeholder={
                         item.materialCode
                           ? translate("Choose a unit", "اختر وحدة")
-                          : translate("Choose a material first", "اختر مادة أولاً")
+                          : isSuppliedProductDraft(item)
+                            ? translate("Choose a supplied product first", "اختر منتجًا موردًا أولاً")
+                            : translate("Choose a material first", "اختر مادة أولاً")
                       }
                       disabled={!item.materialBaseUnit}
                       required
@@ -401,26 +421,15 @@ export default function LinesStep({
       })}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="light"
-            color="haze"
-            leftSection={<Plus size={16} />}
-            onClick={() => setItems((current) => [...current, createEmptyItem(LINE_ITEM_TYPES.PRODUCT)])}
-          >
-            {translate("Add product line", "إضافة بند منتج")}
-          </Button>
-          <Button
-            type="button"
-            variant="light"
-            color="haze"
-            leftSection={<Plus size={16} />}
-            onClick={() => setItems((current) => [...current, createEmptyItem(LINE_ITEM_TYPES.MATERIAL)])}
-          >
-            {translate("Add material line", "إضافة بند مادة")}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="light"
+          color="haze"
+          leftSection={<Plus size={16} />}
+          onClick={() => setItems((current) => [...current, createEmptyItem()])}
+        >
+          {translate("Add line", "إضافة بند")}
+        </Button>
         <div className="text-end">
           <p className="text-xs text-gray-500">{translate(`Total (${currency})`, `الإجمالي (${currency})`)}</p>
           <p className="text-haze-700 text-base font-semibold tabular-nums">

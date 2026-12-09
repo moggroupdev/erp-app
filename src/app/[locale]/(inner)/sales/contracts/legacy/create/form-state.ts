@@ -1,4 +1,10 @@
 import type { ProductDimension } from "@/types/product";
+import {
+  getSalesLineKind,
+  SALES_LINE_KINDS,
+  salesLineKindToItemType,
+  type SalesLineKind,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES, type LineItemType } from "@/lib/constants/enums/line-item-types";
 import { PRODUCT_BOM_STATUSES } from "@/lib/constants/enums/product-bom-status";
 import { PRODUCT_SOURCE_TYPES, type ProductSourceType } from "@/lib/constants/enums/product-source-types";
@@ -25,6 +31,8 @@ export type UnitDraft = {
 export type ItemDraft = {
   key: string;
   id?: string;
+  /** UI kind (product / material / supplied_product). Persisted itemType stays product | material. */
+  lineKind: SalesLineKind;
   itemType: LineItemType;
   productCode: string | null;
   productTitle: string;
@@ -80,9 +88,11 @@ export function createEmptyUnit(): UnitDraft {
   };
 }
 
-export function createEmptyItem(itemType: LineItemType = LINE_ITEM_TYPES.PRODUCT): ItemDraft {
+export function createEmptyItem(lineKind: SalesLineKind = SALES_LINE_KINDS.PRODUCT): ItemDraft {
+  const itemType = salesLineKindToItemType(lineKind);
   return {
     key: createKey("item"),
+    lineKind,
     itemType,
     productCode: null,
     productTitle: "",
@@ -107,11 +117,19 @@ export function isImportedSource(sourceType: ProductSourceType | null) {
 }
 
 export function isProductDraft(item: ItemDraft) {
-  return item.itemType === LINE_ITEM_TYPES.PRODUCT;
+  return item.lineKind === SALES_LINE_KINDS.PRODUCT;
 }
 
 export function isMaterialDraft(item: ItemDraft) {
-  return item.itemType === LINE_ITEM_TYPES.MATERIAL;
+  return item.lineKind === SALES_LINE_KINDS.MATERIAL || item.lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+}
+
+export function isSuppliedProductDraft(item: ItemDraft) {
+  return item.lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+}
+
+export function isWarehouseMaterialDraft(item: ItemDraft) {
+  return item.lineKind === SALES_LINE_KINDS.MATERIAL;
 }
 
 export function unitHasContent(unit: UnitDraft) {
@@ -229,7 +247,12 @@ export function validateItemsStep(items: ItemDraft[], translate: Translate) {
     }
 
     if (isMaterialDraft(item)) {
-      if (!item.materialCode) return translate(`Line ${line}: choose a material.`, `البند ${line}: اختر مادة.`);
+      const isSupplied = isSuppliedProductDraft(item);
+      if (!item.materialCode) {
+        return isSupplied
+          ? translate(`Line ${line}: choose a supplied product.`, `البند ${line}: اختر منتجًا موردًا.`)
+          : translate(`Line ${line}: choose a material.`, `البند ${line}: اختر مادة.`);
+      }
       if (!item.unitOfMeasurementSelected) {
         return translate(`Line ${line}: choose a unit.`, `البند ${line}: اختر وحدة.`);
       }
@@ -237,10 +260,15 @@ export function validateItemsStep(items: ItemDraft[], translate: Translate) {
         return translate(`Line ${line}: enter a quantity greater than 0.`, `البند ${line}: أدخل كمية أكبر من 0.`);
       }
       if (materialCodes.has(item.materialCode)) {
-        return translate(
-          `Line ${line}: material ${item.materialCode} is repeated.`,
-          `البند ${line}: المادة ${item.materialCode} مكررة.`,
-        );
+        return isSupplied
+          ? translate(
+              `Line ${line}: supplied product ${item.materialCode} is repeated.`,
+              `البند ${line}: المنتج المورد ${item.materialCode} مكرر.`,
+            )
+          : translate(
+              `Line ${line}: material ${item.materialCode} is repeated.`,
+              `البند ${line}: المادة ${item.materialCode} مكررة.`,
+            );
       }
       materialCodes.add(item.materialCode);
       continue;
@@ -423,6 +451,7 @@ export function legacyFormSnapshot(input: {
     deliveryTime: input.deliveryTime,
     items: input.items.map((item) => ({
       id: item.id ?? null,
+      lineKind: item.lineKind,
       itemType: item.itemType,
       productCode: item.productCode,
       productDimensionId: item.productDimensionId,
@@ -470,9 +499,11 @@ function toItemDraftFromContract(
   materialsByCode: Map<string, { unitConversions: MaterialUnitConversionSummary[] }>,
 ): ItemDraft {
   if (item.itemType === LINE_ITEM_TYPES.MATERIAL) {
+    const lineKind = getSalesLineKind(item.itemType, item.material.materialType);
     return {
       key: item.id,
       id: item.id,
+      lineKind,
       itemType: LINE_ITEM_TYPES.MATERIAL,
       productCode: null,
       productTitle: "",
@@ -514,6 +545,7 @@ function toItemDraftFromContract(
   return {
     key: item.id,
     id: item.id,
+    lineKind: SALES_LINE_KINDS.PRODUCT,
     itemType: LINE_ITEM_TYPES.PRODUCT,
     productCode: item.productCode,
     productTitle: product?.title ?? item.product.title,

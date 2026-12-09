@@ -12,6 +12,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
+import type { MaterialType } from "@/lib/constants/enums/material-types";
 import type { MaterialWithUnitConversions } from "@/types/material";
 import { Table, TextInput } from "@mantine/core";
 import { Search, X } from "lucide-react";
@@ -31,12 +32,14 @@ export default function BrowseMaterialsModal({
   close,
   onSelect,
   excludeCodes = [],
+  materialTypes,
   initialKeyword = "",
 }: {
   opened: boolean;
   close: () => void;
   onSelect: (material: MaterialWithUnitConversions) => void;
   excludeCodes?: string[];
+  materialTypes?: MaterialType[];
   initialKeyword?: string;
 }) {
   const { locale, translate } = useI18n();
@@ -69,7 +72,15 @@ export default function BrowseMaterialsModal({
     subCategoryId: subCategoryFilter,
   };
 
-  const params = { limit: MATERIALS_PER_PAGE, ...removeEmptyParams(urlParams) };
+  const params = {
+    limit: MATERIALS_PER_PAGE,
+    ...removeEmptyParams(urlParams),
+    ...(materialTypes && materialTypes.length === 1
+      ? { materialType: materialTypes[0] }
+      : materialTypes && materialTypes.length > 1
+        ? { materialType: materialTypes }
+        : {}),
+  };
 
   const hasActiveFilters = !!(debouncedKeyword || mainCategoryFilter || subCategoryFilter);
 

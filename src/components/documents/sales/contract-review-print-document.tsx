@@ -2,6 +2,12 @@ import { useI18n } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import useLocations from "@/hooks/reference/use-locations";
+import { partitionContractItemsByKind } from "@/app/[locale]/(inner)/sales/contracts/helpers";
+import {
+  getSalesLineKind,
+  getSalesLineKindLabel,
+  SALES_LINE_KINDS,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
@@ -134,6 +140,9 @@ function ProductItemPrintBlock({
               <span>
                 {index + 1}. {item.product.title}
               </span>
+              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+                {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
+              </span>
               <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
                 {item.product.code}
               </span>
@@ -199,6 +208,7 @@ function MaterialItemPrintBlock({
   const lineTitle = item.title?.trim() || "";
   const cancelled = !!item.cancelledAt;
   const lineAmount = item.unitPrice == null ? null : item.quantity * item.unitPrice;
+  const lineKind = getSalesLineKind(item.itemType, item.material.materialType);
 
   return (
     <section className="flex break-inside-avoid flex-col gap-2.5">
@@ -208,6 +218,9 @@ function MaterialItemPrintBlock({
             <span className="flex flex-wrap items-center gap-2">
               <span>
                 {index + 1}. {item.material.title}
+              </span>
+              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+                {getSalesLineKindLabel(lineKind, locale)}
               </span>
               <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
                 {item.material.code}
@@ -341,17 +354,21 @@ function ContractMaterialItemsPrintTable({
   currency,
   locale,
   translate,
+  entityHeader,
+  emptyLabel,
 }: {
   items: ContractMaterialItem[];
   currency: string;
   locale: Locale;
   translate: (en: string, ar: string) => string;
+  entityHeader?: string;
+  emptyLabel?: string;
 }) {
   const showNotes = items.some((item) => !!item.notes?.trim() || !!item.cancellationReason?.trim());
 
   const headers = [
     "#",
-    translate("Material", "المادة"),
+    entityHeader ?? translate("Material", "المادة"),
     translate("Description", "البيان"),
     translate("Unit", "الوحدة"),
     translate("Quantity", "الكمية"),
@@ -422,7 +439,7 @@ function ContractMaterialItemsPrintTable({
       columnWidths={columnWidths}
       noWrapIndexes={[0, 3, 4, 5, 6]}
       tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
-      emptyLabel={translate("No material lines", "لا توجد بنود مواد")}
+      emptyLabel={emptyLabel ?? translate("No material lines", "لا توجد بنود مواد")}
     />
   );
 }
@@ -453,12 +470,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
       ? translate("Not recorded", "غير مسجل")
       : translate("Factory", "المصنع");
 
-  const productItems = contract.items.filter(
-    (item): item is ContractProductItem => item.itemType === LINE_ITEM_TYPES.PRODUCT,
-  );
-  const materialItems = contract.items.filter(
-    (item): item is ContractMaterialItem => item.itemType === LINE_ITEM_TYPES.MATERIAL,
-  );
+  const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(contract.items);
   const sharedUnitColumns = visibleUnitColumns(productItems.flatMap((item) => item.productUnits));
 
   return (
@@ -550,6 +562,19 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
                 currency={currency}
                 locale={locale}
                 translate={translate}
+              />
+            </div>
+          ) : null}
+          {suppliedProductItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={translate("Supplied products", "المنتجات الموردة")} />
+              <ContractMaterialItemsPrintTable
+                items={suppliedProductItems}
+                currency={currency}
+                locale={locale}
+                translate={translate}
+                entityHeader={translate("Supplied product", "المنتج المورد")}
+                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتجات موردة")}
               />
             </div>
           ) : null}

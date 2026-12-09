@@ -1,3 +1,7 @@
+import { getSalesLineKind, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
+import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
+import type { ContractItem, ContractMaterialItem, ContractProductItem } from "@/types/contract";
+
 export function isOpenLegacyContract(contract: {
   legacyNumber: string | null;
   inquiry: { id: string } | null;
@@ -5,6 +9,27 @@ export function isOpenLegacyContract(contract: {
   completedAt: string | null;
 }) {
   return !!contract.legacyNumber && !contract.inquiry && !contract.cancelledAt && !contract.completedAt;
+}
+
+/** Split contract lines into UI kinds (product / warehouse material / supplied product). */
+export function partitionContractItemsByKind(items: ContractItem[]) {
+  const productItems: ContractProductItem[] = [];
+  const materialItems: ContractMaterialItem[] = [];
+  const suppliedProductItems: ContractMaterialItem[] = [];
+
+  for (const item of items) {
+    if (item.itemType === LINE_ITEM_TYPES.PRODUCT) {
+      productItems.push(item);
+      continue;
+    }
+    if (getSalesLineKind(item.itemType, item.material.materialType) === SALES_LINE_KINDS.SUPPLIED_PRODUCT) {
+      suppliedProductItems.push(item);
+      continue;
+    }
+    materialItems.push(item);
+  }
+
+  return { productItems, materialItems, suppliedProductItems };
 }
 
 export function getContractStatusLabel(

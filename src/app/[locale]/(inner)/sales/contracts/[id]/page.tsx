@@ -21,6 +21,7 @@ import useHasPermission from "@/hooks/use-has-permission";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
+import { getSalesLineKind, getSalesLineKindLabel } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
@@ -33,7 +34,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import type { ContractItem, ContractProductUnit } from "@/types/contract";
-import { isOpenLegacyContract } from "../helpers";
+import { isOpenLegacyContract, partitionContractItemsByKind } from "../helpers";
 import ContractDetails from "./components/contract-details";
 
 const PAGE_TITLE = { en: "Contract Review Details", ar: "تفاصيل مراجعة العقد" };
@@ -187,24 +188,89 @@ export default function Page() {
               {contract.items.length === 0 ? (
                 <EmptySection message={translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")} />
               ) : (
-                <div className="flex flex-col gap-3">
-                  {contract.items.map((item, index) => (
-                    <ContractItemCard
-                      key={item.id}
-                      item={item}
-                      index={index}
-                      locale={locale}
-                      currency={translation.currency}
-                      dimensionUnit={translation.productDimensionUnit}
-                    />
-                  ))}
-                </div>
+                <ContractItemSections
+                  items={contract.items}
+                  locale={locale}
+                  currency={translation.currency}
+                  dimensionUnit={translation.productDimensionUnit}
+                />
               )}
             </section>
           </div>
         )
       )}
     </LayoutBox>
+  );
+}
+
+function ContractItemSections({
+  items,
+  locale,
+  currency,
+  dimensionUnit,
+}: {
+  items: ContractItem[];
+  locale: Locale;
+  currency: string;
+  dimensionUnit: string;
+}) {
+  const { translate } = useI18n();
+  const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(items);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {productItems.length > 0 ? (
+        <ItemKindSection title={translate("Products", "المنتجات")}>
+          {productItems.map((item, index) => (
+            <ContractItemCard
+              key={item.id}
+              item={item}
+              index={index}
+              locale={locale}
+              currency={currency}
+              dimensionUnit={dimensionUnit}
+            />
+          ))}
+        </ItemKindSection>
+      ) : null}
+      {materialItems.length > 0 ? (
+        <ItemKindSection title={translate("Materials", "المواد")}>
+          {materialItems.map((item, index) => (
+            <ContractItemCard
+              key={item.id}
+              item={item}
+              index={index}
+              locale={locale}
+              currency={currency}
+              dimensionUnit={dimensionUnit}
+            />
+          ))}
+        </ItemKindSection>
+      ) : null}
+      {suppliedProductItems.length > 0 ? (
+        <ItemKindSection title={translate("Supplied products", "المنتجات الموردة")}>
+          {suppliedProductItems.map((item, index) => (
+            <ContractItemCard
+              key={item.id}
+              item={item}
+              index={index}
+              locale={locale}
+              currency={currency}
+              dimensionUnit={dimensionUnit}
+            />
+          ))}
+        </ItemKindSection>
+      ) : null}
+    </div>
+  );
+}
+
+function ItemKindSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
+      {children}
+    </div>
   );
 }
 
@@ -226,6 +292,10 @@ function ContractItemCard({
   const cancelled = !!item.cancelledAt;
   const lineAmount = item.unitPrice == null ? null : item.quantity * item.unitPrice;
   const isMaterial = item.itemType === LINE_ITEM_TYPES.MATERIAL;
+  const lineKind = getSalesLineKind(
+    item.itemType,
+    isMaterial ? item.material.materialType : null,
+  );
   const units = isMaterial ? [] : item.productUnits;
   const columns = visibleUnitColumns(units);
   const serialWidth = columns.length === 0 ? "100%" : "18%";
@@ -263,7 +333,7 @@ function ContractItemCard({
             {index + 1}
           </span>
           <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-600">
-            {isMaterial ? translate("Material", "مادة") : translate("Product", "منتج")}
+            {getSalesLineKindLabel(lineKind, locale)}
           </span>
           <ProtectedLink
             permission={entityPermission}

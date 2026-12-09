@@ -1,4 +1,4 @@
-export type ListFilters = Record<string, string | number | boolean | null | undefined>;
+export type ListFilters = Record<string, string | number | boolean | string[] | null | undefined>;
 
 /**
  * Central React Query cache keys for the app.
@@ -52,8 +52,7 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.suppliers.details(), id] as const,
     addresses: (id: string) => [...queryKeys.suppliers.detail(id), "addresses"] as const,
     contactPersons: (id: string) => [...queryKeys.suppliers.detail(id), "contact-persons"] as const,
-    advancePaymentCertificates: (id: string) =>
-      [...queryKeys.suppliers.detail(id), "advance-payment-certificates"] as const,
+    advancePaymentCertificates: (id: string) => [...queryKeys.suppliers.detail(id), "advance-payment-certificates"] as const,
   },
   customers: {
     all: ["customers"] as const,

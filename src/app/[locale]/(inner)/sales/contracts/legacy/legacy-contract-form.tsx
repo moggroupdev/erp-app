@@ -12,7 +12,8 @@ import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
-import { LINE_ITEM_TYPES, type LineItemType } from "@/lib/constants/enums/line-item-types";
+import { SALES_LINE_KINDS, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
+import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
 import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
@@ -323,12 +324,12 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     clearStepError();
   }
 
-  function changeItemType(key: string, itemType: LineItemType) {
+  function changeLineKind(key: string, lineKind: SalesLineKind) {
     setItems((current) =>
       current.map((item) => {
-        if (item.key !== key || item.itemType === itemType || item.id) return item;
+        if (item.key !== key || item.lineKind === lineKind || item.id) return item;
         return {
-          ...createEmptyItem(itemType),
+          ...createEmptyItem(lineKind),
           key: item.key,
           title: item.title,
           unitPrice: item.unitPrice,
@@ -345,7 +346,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
         if (item.key !== key || !isProductDraft(item)) return item;
         if (!product) {
           return {
-            ...createEmptyItem(LINE_ITEM_TYPES.PRODUCT),
+            ...createEmptyItem(SALES_LINE_KINDS.PRODUCT),
             key: item.key,
             id: item.id,
             unitPrice: item.unitPrice,
@@ -378,7 +379,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
         if (item.key !== key || !isMaterialDraft(item)) return item;
         if (!material) {
           return {
-            ...createEmptyItem(LINE_ITEM_TYPES.MATERIAL),
+            ...createEmptyItem(item.lineKind),
             key: item.key,
             id: item.id,
             unitPrice: item.unitPrice,
@@ -488,7 +489,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           <LinesStep
             items={items}
             setItems={setItems}
-            changeItemType={changeItemType}
+            changeLineKind={changeLineKind}
             applyProduct={applyProduct}
             applyMaterial={applyMaterial}
             updateQuantity={updateQuantity}
