@@ -22,7 +22,14 @@ import { formatMoney } from "@/lib/helpers/format-money";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import type { ProductDimension } from "@/types/product";
-import { createEmptyItem, isMaterialDraft, isProductDraft, isSuppliedProductDraft, type ItemDraft } from "../form-state";
+import {
+  createEmptyItem,
+  isMaterialDraft,
+  isProductDraft,
+  isSuppliedProductDraft,
+  isWarehouseMaterialDraft,
+  type ItemDraft,
+} from "../form-state";
 
 const ASIDE_INPUT =
   "w-full min-w-0 bg-transparent py-2.5 text-base font-semibold text-gray-900 tabular-nums outline-none placeholder:font-normal placeholder:text-gray-400";
@@ -327,7 +334,7 @@ export default function LinesStep({
                         {translate("Quantity", "الكمية")}
                         <span className="text-clay-600"> *</span>
                       </span>
-                      {isMaterialDraft(item) && item.unitOfMeasurementSelected ? (
+                      {isWarehouseMaterialDraft(item) && item.unitOfMeasurementSelected ? (
                         <span className="font-normal text-gray-400">
                           {getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}
                         </span>

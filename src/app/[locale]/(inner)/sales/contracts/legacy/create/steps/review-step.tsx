@@ -170,7 +170,10 @@ function MaterialReviewCard({
   const priced = item.unitPrice !== "" && Number(item.unitPrice) > 0;
   const price = priced ? Number(item.unitPrice) : null;
   const notPriced = translate("Not priced", "غير مسعّر");
-  const unitLabel = item.unitOfMeasurementSelected ? getMaterialUnitLabel(item.unitOfMeasurementSelected, locale) : "";
+  const unitLabel =
+    isSuppliedProductDraft(item) || !item.unitOfMeasurementSelected
+      ? ""
+      : getMaterialUnitLabel(item.unitOfMeasurementSelected, locale);
 
   return (
     <article className="rounded-xl border border-gray-200 p-4">

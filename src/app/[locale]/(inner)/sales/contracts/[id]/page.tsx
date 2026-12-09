@@ -365,7 +365,9 @@ function ContractItemCard({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600">
           {isMaterial ? (
-            <span>{getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}</span>
+            lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT ? null : (
+              <span>{getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}</span>
+            )
           ) : (
             <span>{formatDimensionLabel(item.productDimension, dimensionUnit)}</span>
           )}

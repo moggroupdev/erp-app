@@ -282,6 +282,7 @@ function ContractMaterialItemsPrintTable({
   translate,
   entityHeader,
   emptyLabel,
+  showUnit = true,
 }: {
   items: ContractMaterialItem[];
   currency: string;
@@ -289,6 +290,7 @@ function ContractMaterialItemsPrintTable({
   translate: (en: string, ar: string) => string;
   entityHeader?: string;
   emptyLabel?: string;
+  showUnit?: boolean;
 }) {
   const showNotes = items.some((item) => !!item.notes?.trim() || !!item.cancellationReason?.trim());
 
@@ -296,16 +298,20 @@ function ContractMaterialItemsPrintTable({
     "#",
     entityHeader ?? getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale),
     translate("Description", "البيان"),
-    translate("Unit", "الوحدة"),
+    ...(showUnit ? [translate("Unit", "الوحدة")] : []),
     translate("Quantity", "الكمية"),
     translate(`Unit Price (${currency})`, `سعر الوحدة (${currency})`),
     translate(`Line Total (${currency})`, `إجمالي البند (${currency})`),
     ...(showNotes ? [translate("Notes", "الملاحظات")] : []),
   ];
 
-  const columnWidths = showNotes
-    ? ["4%", "18%", "18%", "8%", "8%", "10%", "10%", "24%"]
-    : ["4%", "22%", "24%", "10%", "10%", "15%", "15%"];
+  const columnWidths = showUnit
+    ? showNotes
+      ? ["4%", "18%", "18%", "8%", "8%", "10%", "10%", "24%"]
+      : ["4%", "22%", "24%", "10%", "10%", "15%", "15%"]
+    : showNotes
+      ? ["4%", "20%", "26%", "7%", "11%", "11%", "21%"]
+      : ["4%", "24%", "31%", "8%", "16%", "17%"];
 
   const rows = items.map((item, index) => {
     const lineTitle = item.title?.trim() || "-";
@@ -335,7 +341,7 @@ function ContractMaterialItemsPrintTable({
           {lineTitle}
         </span>
       ),
-      getMaterialUnitLabel(item.unitOfMeasurementSelected, locale),
+      ...(showUnit ? [getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)] : []),
       formatQuantity(item.quantity),
       item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.unitPrice),
       item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.quantity * item.unitPrice),
@@ -349,7 +355,7 @@ function ContractMaterialItemsPrintTable({
     ];
   });
 
-  const lineTotalIndex = 6;
+  const lineTotalIndex = showUnit ? 6 : 5;
   const footer = headers.map(() => "");
   footer[1] = translate(`Total (${currency})`, `الإجمالي (${currency})`);
   const pricedTotal = items.reduce<number | null>((sum, item) => {
@@ -359,13 +365,15 @@ function ContractMaterialItemsPrintTable({
   }, 0);
   footer[lineTotalIndex] = pricedTotal == null ? translate("Not priced", "غير مسعّر") : formatMoney(pricedTotal);
 
+  const noWrapIndexes = showUnit ? [0, 3, 4, 5, 6] : [0, 3, 4, 5];
+
   return (
     <PrintTable
       headers={headers}
       rows={rows}
       footerRow={footer}
       columnWidths={columnWidths}
-      noWrapIndexes={[0, 3, 4, 5, 6]}
+      noWrapIndexes={noWrapIndexes}
       tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
       emptyLabel={emptyLabel ?? translate("No materials and spare parts lines", "لا توجد بنود مواد وقطع غيار")}
     />
@@ -499,6 +507,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
                 translate={translate}
                 entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
                 emptyLabel={translate("No supplied product lines", "لا توجد بنود منتج موّرد")}
+                showUnit={false}
               />
             </div>
           ) : null}
@@ -543,6 +552,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
                 translate={translate}
                 entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
                 emptyLabel={translate("No supplied product lines", "لا توجد بنود منتج موّرد")}
+                showUnit={false}
               />
             </div>
           ) : null}
