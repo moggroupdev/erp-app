@@ -17,6 +17,7 @@ import type {
   PurchasingMaterialsPriceOutliers,
   PurchasingMaterialsAveragePriceGaps,
   ProductionBomFollowUpReport,
+  SalesContractsSummary,
 } from "@/types/reports";
 
 const reportsApi = {
@@ -382,6 +383,26 @@ const reportsApi = {
           isStandard: isStandard === undefined ? undefined : String(isStandard),
           emptyOnly: emptyOnly === undefined ? undefined : String(emptyOnly),
         },
+        signal,
+      });
+    },
+  },
+
+  sales: {
+    async getContractsSummary({
+      privateRequest,
+      from,
+      to,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      from?: string;
+      to?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<SalesContractsSummary>({
+        url: "reports/sales/contracts-summary",
+        params: { from, to },
         signal,
       });
     },

@@ -100,5 +100,15 @@ export const REPORTS_DOMAIN = {
         },
       },
     },
+    {
+      key: "sales",
+      label: { en: "Sales", ar: "المبيعات" },
+      permissions: {
+        read_sales_contracts_summary_report: {
+          en: "View sales contracts summary report",
+          ar: "عرض تقرير ملخص العقود للمبيعات",
+        },
+      },
+    },
   ],
 } as const satisfies PermissionDomainDefinition;

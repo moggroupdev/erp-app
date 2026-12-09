@@ -226,6 +226,11 @@ export const queryKeys = {
         emptyOnly?: boolean;
       }) => [...queryKeys.reports.production.all, "bom-follow-up", filters] as const,
     },
+    sales: {
+      all: ["reports", "sales"] as const,
+      contractsSummary: (filters?: { from?: string; to?: string }) =>
+        [...queryKeys.reports.sales.all, "contracts-summary", filters] as const,
+    },
   },
   dashboard: {
     all: ["dashboard"] as const,

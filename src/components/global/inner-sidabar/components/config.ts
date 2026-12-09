@@ -6,6 +6,7 @@ import {
   MATERIAL_PURCHASING_REPORT_PERMISSIONS,
   ACCOUNTING_REPORT_PERMISSIONS,
   PRODUCTION_REPORT_PERMISSIONS,
+  SALES_REPORT_PERMISSIONS,
   type Permission,
 } from "@/lib/constants/enums/permissions";
 import {
@@ -96,6 +97,12 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         href: "/reports/production",
         icon: Factory,
         requiredPermission: PRODUCTION_REPORT_PERMISSIONS,
+      },
+      {
+        label: { en: "Sales", ar: "المبيعات" },
+        href: "/reports/sales",
+        icon: BadgeDollarSign,
+        requiredPermission: SALES_REPORT_PERMISSIONS,
       },
     ],
   },

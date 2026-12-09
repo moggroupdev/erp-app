@@ -11,6 +11,7 @@ import {
   MATERIAL_PURCHASING_REPORT_PERMISSIONS,
   MATERIAL_REPORT_PERMISSIONS,
   PRODUCTION_REPORT_PERMISSIONS,
+  SALES_REPORT_PERMISSIONS,
 } from "@/lib/constants/enums/permissions";
 
 const PAGE_TITLE = { en: "Reports", ar: "التقارير" };
@@ -81,6 +82,18 @@ export default function Page() {
                   ar: "تقارير جاهزية التصنيع، بدءاً بمتابعة حالات قوائم مواد المنتجات عبر الأبعاد.",
                 },
                 href: "/reports/production",
+              }}
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={SALES_REPORT_PERMISSIONS}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Sales Reports", ar: "تقارير المبيعات" },
+                description: {
+                  en: "Sales analytics for contract reviews, starting with status, money, origin, and customer totals.",
+                  ar: "تحليلات المبيعات لمراجعات العقود، بدءاً بإجماليات الحالة والمبالغ والأصل والعملاء.",
+                },
+                href: "/reports/sales",
               }}
             />
           </PermissionGuard>

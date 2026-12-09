@@ -127,6 +127,9 @@ export const ACCOUNTING_REPORT_PERMISSIONS = [PERMISSIONS.READ_ACCOUNTING_SUPPLI
 /** Production report permissions — hub/sidebar visible if user has any. */
 export const PRODUCTION_REPORT_PERMISSIONS = [PERMISSIONS.READ_PRODUCT_BOM_FOLLOW_UP_REPORT] as const;
 
+/** Sales report permissions — hub/sidebar visible if user has any. */
+export const SALES_REPORT_PERMISSIONS = [PERMISSIONS.READ_SALES_CONTRACTS_SUMMARY_REPORT] as const;
+
 assertHubMatchesCatalog("MATERIAL_REPORT_PERMISSIONS", "reports", "inventory", MATERIAL_REPORT_PERMISSIONS);
 assertHubMatchesCatalog(
   "MATERIAL_PURCHASING_REPORT_PERMISSIONS",
@@ -137,6 +140,7 @@ assertHubMatchesCatalog(
 );
 assertHubMatchesCatalog("ACCOUNTING_REPORT_PERMISSIONS", "reports", "accounting", ACCOUNTING_REPORT_PERMISSIONS);
 assertHubMatchesCatalog("PRODUCTION_REPORT_PERMISSIONS", "reports", "production", PRODUCTION_REPORT_PERMISSIONS);
+assertHubMatchesCatalog("SALES_REPORT_PERMISSIONS", "reports", "sales", SALES_REPORT_PERMISSIONS);
 
 /** All report permissions — /reports index visible if user has any. */
 export const ALL_REPORT_PERMISSIONS = [
@@ -144,4 +148,5 @@ export const ALL_REPORT_PERMISSIONS = [
   ...MATERIAL_PURCHASING_REPORT_PERMISSIONS,
   ...ACCOUNTING_REPORT_PERMISSIONS,
   ...PRODUCTION_REPORT_PERMISSIONS,
+  ...SALES_REPORT_PERMISSIONS,
 ] as const;
