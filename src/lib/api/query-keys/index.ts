@@ -230,8 +230,14 @@ export const queryKeys = {
       all: ["reports", "sales"] as const,
       contractsSummary: (filters?: { from?: string; to?: string; sort?: string }) =>
         [...queryKeys.reports.sales.all, "contracts-summary", filters] as const,
-      itemSales: (filters?: { from?: string; to?: string; sort?: string }) =>
-        [...queryKeys.reports.sales.all, "item-sales", filters] as const,
+      itemSales: (filters?: {
+        from?: string;
+        to?: string;
+        sort?: string;
+        mainCategoryId?: string;
+        subCategoryId?: string;
+        scope?: string;
+      }) => [...queryKeys.reports.sales.all, "item-sales", filters] as const,
       productHistory: (productCode: string, filters?: { from?: string; to?: string }) =>
         [...queryKeys.reports.sales.all, "product-history", productCode, filters] as const,
     },

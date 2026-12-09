@@ -15,6 +15,11 @@ import {
   resolveSalesContractsSummarySort,
   type SalesContractsSummarySort,
 } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
+import {
+  SALES_ITEM_SALES_SCOPE_DEFAULT,
+  resolveSalesItemSalesScope,
+  type SalesItemSalesScope,
+} from "@/lib/constants/enums/derived/sales-item-sales-scope";
 import { formatDate } from "@/lib/helpers/date-formaters";
 import ErrorSection from "@/components/ui/sections/error";
 import RefetchButton from "@/components/ui/refetch-button";
@@ -24,10 +29,14 @@ import SalesItemSalesPrintDocument from "@/components/documents/sales/sales-item
 import ReportSkeleton from "../components/report-skeleton";
 import ReportFilters from "./components/report-filters";
 import KindSummaryTable from "./components/kind-summary-table";
-import MainCategoryTable from "./components/main-category-table";
-import SubCategoryTable from "./components/sub-category-table";
+import CategoriesTable from "./components/categories-table";
 import ProductsTable from "./components/products-table";
 import MaterialsTable from "./components/materials-table";
+import {
+  ITEM_SALES_CATEGORIES_SORT_DEFAULT,
+  resolveItemSalesCategoriesSort,
+  type ItemSalesCategoriesSort,
+} from "./components/sort";
 
 const PAGE_TITLE = {
   en: "Item Sales",
@@ -50,8 +59,20 @@ export default function Page() {
   const from = searchParams.get("from");
   const to = searchParams.get("to");
   const sort = resolveSalesContractsSummarySort(searchParams.get("sort"));
+  const mainCategoryId = searchParams.get("mainCategoryId");
+  const subCategoryId = searchParams.get("subCategoryId");
+  const scope = resolveSalesItemSalesScope(searchParams.get("scope"));
+  const categoriesSort = resolveItemSalesCategoriesSort(searchParams.get("categoriesSort"));
 
-  function updateQuery(patch: { from?: string | null; to?: string | null; sort?: SalesContractsSummarySort | null }) {
+  function updateQuery(patch: {
+    from?: string | null;
+    to?: string | null;
+    sort?: SalesContractsSummarySort | null;
+    mainCategoryId?: string | null;
+    subCategoryId?: string | null;
+    scope?: SalesItemSalesScope | null;
+    categoriesSort?: ItemSalesCategoriesSort | null;
+  }) {
     const params = new URLSearchParams(searchParams.toString());
 
     if ("from" in patch) {
@@ -66,6 +87,23 @@ export default function Page() {
       if (patch.sort && patch.sort !== SALES_CONTRACTS_SUMMARY_SORT_DEFAULT) params.set("sort", patch.sort);
       else params.delete("sort");
     }
+    if ("mainCategoryId" in patch) {
+      if (patch.mainCategoryId) params.set("mainCategoryId", patch.mainCategoryId);
+      else params.delete("mainCategoryId");
+    }
+    if ("subCategoryId" in patch) {
+      if (patch.subCategoryId) params.set("subCategoryId", patch.subCategoryId);
+      else params.delete("subCategoryId");
+    }
+    if ("scope" in patch) {
+      if (patch.scope && patch.scope !== SALES_ITEM_SALES_SCOPE_DEFAULT) params.set("scope", patch.scope);
+      else params.delete("scope");
+    }
+    if ("categoriesSort" in patch) {
+      if (patch.categoriesSort && patch.categoriesSort !== ITEM_SALES_CATEGORIES_SORT_DEFAULT) {
+        params.set("categoriesSort", patch.categoriesSort);
+      } else params.delete("categoriesSort");
+    }
 
     const query = params.toString();
     router.replace(query ? `?${query}` : "?", { scroll: false });
@@ -75,6 +113,9 @@ export default function Page() {
     from: from || undefined,
     to: to || undefined,
     sort,
+    mainCategoryId: mainCategoryId || undefined,
+    subCategoryId: subCategoryId || undefined,
+    scope: scope === SALES_ITEM_SALES_SCOPE_DEFAULT ? undefined : scope,
   };
 
   const { data, isFetching, error, refetch } = useQuery({
@@ -95,6 +136,10 @@ export default function Page() {
       : printDate;
   const printTitle = `${translate("Report", "تقرير")} - ${reportTitle} - ${printDateSuffix}`;
 
+  const showProducts = scope === "all" || scope === "product";
+  const showSupplied = scope === "all" || scope === "supplied_product";
+  const showMaterials = scope === "all" || scope === "material";
+
   return (
     <div className="space-y-6">
       <ReportPageHeader
@@ -112,7 +157,7 @@ export default function Page() {
             <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
             {data && !isFetching && !errorMessage && (
               <PrintDocument title={printTitle} buttonType="icon" paperWidth={210} paperHeight={297}>
-                <SalesItemSalesPrintDocument title={reportTitle} data={data} sort={sort} />
+                <SalesItemSalesPrintDocument title={reportTitle} data={data} sort={sort} categoriesSort={categoriesSort} />
               </PrintDocument>
             )}
           </div>
@@ -123,9 +168,21 @@ export default function Page() {
         from={from}
         to={to}
         sort={sort}
+        mainCategoryId={mainCategoryId}
+        subCategoryId={subCategoryId}
+        scope={scope}
         onFromChange={(value) => updateQuery({ from: value })}
         onToChange={(value) => updateQuery({ to: value })}
         onSortChange={(value) => updateQuery({ sort: value })}
+        onMainCategoryChange={(value) => updateQuery({ mainCategoryId: value, subCategoryId: null })}
+        onSubCategoryChange={(value) => updateQuery({ subCategoryId: value })}
+        onScopeChange={(value) => {
+          if (value === "supplied_product" || value === "material") {
+            updateQuery({ scope: value, mainCategoryId: null, subCategoryId: null });
+          } else {
+            updateQuery({ scope: value });
+          }
+        }}
       />
 
       <main>
@@ -142,31 +199,43 @@ export default function Page() {
           data && (
             <div className="flex flex-col gap-6">
               <KindSummaryTable data={data.byKind} />
-              <MainCategoryTable data={data.byMainCategory} />
-              <SubCategoryTable data={data.bySubCategory} />
-              <ProductsTable data={data.products} />
-              <MaterialsTable
-                title={translate("Supplied Products", "المنتجات الموردة")}
-                description={translate(
-                  "Supplied products ranked by the selected sort on active contract review lines.",
-                  "المنتجات الموردة مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
-                )}
-                nameLabel={translate("Supplied Product", "المنتج المورد")}
-                icon={Package}
-                accent="sky"
-                data={data.suppliedProducts}
-              />
-              <MaterialsTable
-                title={translate("Materials and Spare Parts", "المواد وقطع الغيار")}
-                description={translate(
-                  "Warehouse materials and spare parts ranked by the selected sort on active contract review lines.",
-                  "المواد وقطع الغيار مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
-                )}
-                nameLabel={translate("Material", "المادة")}
-                icon={Boxes}
-                accent="amber"
-                data={data.materials}
-              />
+              {showProducts && (
+                <>
+                  <CategoriesTable
+                    categories={data.byMainCategory}
+                    subCategories={data.bySubCategory}
+                    sort={categoriesSort}
+                    onSortChange={(value) => updateQuery({ categoriesSort: value })}
+                  />
+                  <ProductsTable data={data.products} />
+                </>
+              )}
+              {showSupplied && (
+                <MaterialsTable
+                  title={translate("Supplied Products", "المنتجات الموردة")}
+                  description={translate(
+                    "Supplied products ranked by the selected sort on active contract review lines.",
+                    "المنتجات الموردة مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
+                  )}
+                  nameLabel={translate("Supplied Product", "المنتج المورد")}
+                  icon={Package}
+                  accent="sky"
+                  data={data.suppliedProducts}
+                />
+              )}
+              {showMaterials && (
+                <MaterialsTable
+                  title={translate("Materials and Spare Parts", "المواد وقطع الغيار")}
+                  description={translate(
+                    "Warehouse materials and spare parts ranked by the selected sort on active contract review lines.",
+                    "المواد وقطع الغيار مرتبة حسب معيار الترتيب المحدد في بنود مراجعات العقود النشطة.",
+                  )}
+                  nameLabel={translate("Material", "المادة")}
+                  icon={Boxes}
+                  accent="amber"
+                  data={data.materials}
+                />
+              )}
             </div>
           )
         )}

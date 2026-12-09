@@ -1,4 +1,5 @@
 import type { SalesContractsSummarySort } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
+import type { SalesItemSalesScope } from "@/lib/constants/enums/derived/sales-item-sales-scope";
 import type { MaterialType } from "@/lib/constants/enums/material-types";
 import type { ProductSourceType } from "@/lib/constants/enums/product-source-types";
 
@@ -6,7 +7,7 @@ export type SalesContractsSummaryOrigin = "offer" | "preview" | "inquiry_only" |
 
 export type SalesContractsSummaryLineKind = "product" | "supplied_product" | "material";
 
-export type { SalesContractsSummarySort };
+export type { SalesContractsSummarySort, SalesItemSalesScope };
 
 export type SalesContractsSummaryOverview = {
   contractCount: number;
@@ -177,6 +178,9 @@ export type SalesItemSales = {
   suppliedProducts: SalesItemSalesMaterialRow[];
   materials: SalesItemSalesMaterialRow[];
   sort: SalesContractsSummarySort;
+  scope: SalesItemSalesScope;
+  mainCategoryId: string | null;
+  subCategoryId: string | null;
 };
 
 export type SalesProductHistoryProduct = {

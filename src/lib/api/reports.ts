@@ -416,17 +416,23 @@ const reportsApi = {
       from,
       to,
       sort,
+      mainCategoryId,
+      subCategoryId,
+      scope,
       signal,
     }: {
       privateRequest: PrivateRequest;
       from?: string;
       to?: string;
       sort?: string;
+      mainCategoryId?: string;
+      subCategoryId?: string;
+      scope?: string;
       signal?: AbortSignal;
     }) {
       return await privateRequest<SalesItemSales>({
         url: "reports/sales/item-sales",
-        params: { from, to, sort },
+        params: { from, to, sort, mainCategoryId, subCategoryId, scope },
         signal,
       });
     },
