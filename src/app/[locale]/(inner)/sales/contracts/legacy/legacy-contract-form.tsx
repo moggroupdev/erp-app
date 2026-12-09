@@ -14,6 +14,7 @@ import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
 import { SALES_LINE_KINDS, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
+import { MATERIAL_UNITS } from "@/lib/constants/enums/material-units";
 import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
@@ -46,9 +47,7 @@ import {
 const CREATE_TITLE = { en: "Add Legacy Contract Review", ar: "إضافة مراجعة عقد مرحلية" };
 const EDIT_TITLE = { en: "Edit Legacy Contract Review", ar: "تعديل مراجعة عقد مرحلية" };
 
-type LegacyContractFormProps =
-  | { mode: "create" }
-  | { mode: "edit"; contractId: string; initial: LegacyFormInitial };
+type LegacyContractFormProps = { mode: "create" } | { mode: "edit"; contractId: string; initial: LegacyFormInitial };
 
 export default function LegacyContractForm(props: LegacyContractFormProps) {
   const { locale, translate } = useI18n();
@@ -230,9 +229,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
         privateRequest,
         dto: {
           ...(contractId ? { contractId } : {}),
-          items: isEdit
-            ? buildUpdateLegacyContractDto(unitsPayload).items
-            : buildLegacyContractDto(unitsPayload).items,
+          items: isEdit ? buildUpdateLegacyContractDto(unitsPayload).items : buildLegacyContractDto(unitsPayload).items,
         },
       });
     }
@@ -388,14 +385,22 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           };
         }
         const keepTitle = item.title.trim() !== "" && item.title !== item.materialTitle;
+        const conversions = material.unitConversions ?? [];
+        const isSupplied = item.lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+        const unitOfMeasurementSelected = isSupplied
+          ? MATERIAL_UNITS.COUNT
+          : conversions.length > 0
+            ? null
+            : material.unitOfMeasurement;
         return {
           ...item,
           materialCode: material.code,
           materialTitle: material.title,
           materialBaseUnit: material.unitOfMeasurement,
-          materialUnitConversions: material.unitConversions ?? [],
-          unitOfMeasurementSelected: material.unitOfMeasurement,
+          materialUnitConversions: conversions,
+          unitOfMeasurementSelected,
           title: keepTitle ? item.title : material.title,
+          quantity: isSupplied && (item.quantity === "" || item.quantity === 0) ? 1 : item.quantity,
         };
       }),
     );
@@ -497,9 +502,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           />
         ) : null}
 
-        {step === 2 ? (
-          <UnitsStep items={productItems(items)} setItems={setItems} clearStepError={clearStepError} />
-        ) : null}
+        {step === 2 ? <UnitsStep items={productItems(items)} setItems={setItems} clearStepError={clearStepError} /> : null}
 
         {step === 3 ? (
           <ReviewStep
@@ -527,23 +530,11 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
             <span />
           )}
           {step < 3 ? (
-            <Button
-              key="next"
-              type="button"
-              color="haze"
-              loading={stepValidating}
-              onClick={() => void goNext()}
-            >
+            <Button key="next" type="button" color="haze" loading={stepValidating} onClick={() => void goNext()}>
               {translate("Next", "التالي")}
             </Button>
           ) : (
-            <Button
-              key="save"
-              type="button"
-              color="haze"
-              loading={mutation.isPending}
-              onClick={saveContract}
-            >
+            <Button key="save" type="button" color="haze" loading={mutation.isPending} onClick={saveContract}>
               {isEdit
                 ? translate("Save changes", "حفظ التعديلات")
                 : translate("Create legacy contract review", "إنشاء مراجعة العقد المرحلية")}

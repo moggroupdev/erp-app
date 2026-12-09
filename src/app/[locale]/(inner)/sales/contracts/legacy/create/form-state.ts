@@ -8,7 +8,7 @@ import {
 import { LINE_ITEM_TYPES, type LineItemType } from "@/lib/constants/enums/line-item-types";
 import { PRODUCT_BOM_STATUSES } from "@/lib/constants/enums/product-bom-status";
 import { PRODUCT_SOURCE_TYPES, type ProductSourceType } from "@/lib/constants/enums/product-source-types";
-import type { MaterialUnit } from "@/lib/constants/enums/material-units";
+import { MATERIAL_UNITS, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { dateOnlyToTwoPmIso, toDatePickerValue } from "@/lib/helpers/datetime-picker";
 import type {
   ContractDetailed,
@@ -103,10 +103,10 @@ export function createEmptyItem(lineKind: SalesLineKind = SALES_LINE_KINDS.PRODU
     materialTitle: "",
     materialBaseUnit: null,
     materialUnitConversions: [],
-    unitOfMeasurementSelected: null,
+    unitOfMeasurementSelected: lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT ? MATERIAL_UNITS.COUNT : null,
     title: "",
     unitPrice: "",
-    quantity: itemType === LINE_ITEM_TYPES.PRODUCT ? 1 : "",
+    quantity: itemType === LINE_ITEM_TYPES.PRODUCT || lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT ? 1 : "",
     notes: "",
     units: itemType === LINE_ITEM_TYPES.PRODUCT ? [createEmptyUnit()] : [],
   };
@@ -138,13 +138,17 @@ export function unitHasContent(unit: UnitDraft) {
 
 export function isItemUntouched(item: ItemDraft) {
   if (isMaterialDraft(item)) {
+    const defaultUnit =
+      isSuppliedProductDraft(item) && item.unitOfMeasurementSelected === MATERIAL_UNITS.COUNT
+        ? true
+        : item.unitOfMeasurementSelected == null;
     return (
       item.materialCode == null &&
       item.title.trim() === "" &&
       item.unitPrice === "" &&
       (item.quantity === "" || item.quantity === 1) &&
       item.notes.trim() === "" &&
-      item.unitOfMeasurementSelected == null
+      defaultUnit
     );
   }
 
@@ -338,10 +342,7 @@ export function validateUnitsStep(items: ItemDraft[], translate: Translate) {
 }
 
 /** Highest step index the user may open: 0 until the previous step's data is complete. */
-export function getMaxReachableLegacyStep(
-  input: Parameters<typeof validateContractStep>[0],
-  items: ItemDraft[],
-) {
+export function getMaxReachableLegacyStep(input: Parameters<typeof validateContractStep>[0], items: ItemDraft[]) {
   const silent: Translate = () => "";
   if (validateContractStep(input, silent) !== null) return 0;
   if (validateItemsStep(items, silent) !== null) return 1;

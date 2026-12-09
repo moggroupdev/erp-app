@@ -9,11 +9,7 @@ import ProductDimensionModal from "@/components/global/data-modals/product-dimen
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
 import SelectProduct, { type SelectableProduct } from "@/components/global/selections/remote-based/select-product";
 import useHasPermission from "@/hooks/use-has-permission";
-import {
-  materialTypesForKind,
-  SALES_LINE_KINDS,
-  type SalesLineKind,
-} from "@/lib/constants/enums/derived/sales-line-kinds";
+import { materialTypesForKind, SALES_LINE_KINDS, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
@@ -21,13 +17,7 @@ import { formatMoney } from "@/lib/helpers/format-money";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import type { ProductDimension } from "@/types/product";
-import {
-  createEmptyItem,
-  isMaterialDraft,
-  isProductDraft,
-  isSuppliedProductDraft,
-  type ItemDraft,
-} from "../form-state";
+import { createEmptyItem, isMaterialDraft, isProductDraft, isSuppliedProductDraft, type ItemDraft } from "../form-state";
 
 const ASIDE_INPUT =
   "w-full min-w-0 bg-transparent py-2.5 text-base font-semibold text-gray-900 tabular-nums outline-none placeholder:font-normal placeholder:text-gray-400";
@@ -62,7 +52,11 @@ export default function LinesStep({
     : items.reduce((sum, item) => sum + (lineAmount(item) ?? 0), 0);
   const dimensionLine = items.find((item) => item.key === dimensionLineKey) ?? null;
   const usedMaterialCodes = useMemo(
-    () => items.filter(isMaterialDraft).map((item) => item.materialCode).filter((code): code is string => !!code),
+    () =>
+      items
+        .filter(isMaterialDraft)
+        .map((item) => item.materialCode)
+        .filter((code): code is string => !!code),
     [items],
   );
 
@@ -173,9 +167,7 @@ export default function LinesStep({
                           setValue={(next) => {
                             const resolved = typeof next === "function" ? next(item.productDimensionId) : next;
                             setItems((current) =>
-                              current.map((row) =>
-                                row.key === item.key ? { ...row, productDimensionId: resolved } : row,
-                              ),
+                              current.map((row) => (row.key === item.key ? { ...row, productDimensionId: resolved } : row)),
                             );
                             clearStepError();
                           }}
@@ -234,39 +226,35 @@ export default function LinesStep({
                       withBrowseModal
                       required
                     />
-                    <DataSelect
-                      value={item.unitOfMeasurementSelected}
-                      setValue={(next) => {
-                        const resolved = typeof next === "function" ? next(item.unitOfMeasurementSelected) : next;
-                        setItems((current) =>
-                          current.map((row) =>
-                            row.key === item.key
-                              ? { ...row, unitOfMeasurementSelected: resolved as MaterialUnit | null }
-                              : row,
-                          ),
-                        );
-                        clearStepError();
-                      }}
-                      data={
-                        item.materialBaseUnit
-                          ? getMaterialUnitSelectOptions(
-                              item.materialBaseUnit,
-                              item.materialUnitConversions,
-                              locale,
-                            )
-                          : []
-                      }
-                      label={translate("Unit", "الوحدة")}
-                      placeholder={
-                        item.materialCode
-                          ? translate("Choose a unit", "اختر وحدة")
-                          : isSuppliedProductDraft(item)
-                            ? translate("Choose a supplied product first", "اختر منتجًا موردًا أولاً")
+                    {isSuppliedProductDraft(item) ? null : (
+                      <DataSelect
+                        value={item.unitOfMeasurementSelected}
+                        setValue={(next) => {
+                          const resolved = typeof next === "function" ? next(item.unitOfMeasurementSelected) : next;
+                          setItems((current) =>
+                            current.map((row) =>
+                              row.key === item.key
+                                ? { ...row, unitOfMeasurementSelected: resolved as MaterialUnit | null }
+                                : row,
+                            ),
+                          );
+                          clearStepError();
+                        }}
+                        data={
+                          item.materialBaseUnit
+                            ? getMaterialUnitSelectOptions(item.materialBaseUnit, item.materialUnitConversions, locale)
+                            : []
+                        }
+                        label={translate("Unit", "الوحدة")}
+                        placeholder={
+                          item.materialCode
+                            ? translate("Choose a unit", "اختر وحدة")
                             : translate("Choose a material first", "اختر مادة أولاً")
-                      }
-                      disabled={!item.materialBaseUnit}
-                      required
-                    />
+                        }
+                        disabled={!item.materialBaseUnit}
+                        required
+                      />
+                    )}
                   </>
                 )}
 
