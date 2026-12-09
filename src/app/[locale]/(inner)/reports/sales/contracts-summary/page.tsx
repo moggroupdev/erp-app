@@ -21,7 +21,10 @@ import OverviewStats from "./components/overview-stats";
 import ReportSkeleton from "../components/report-skeleton";
 import MonthlyChart from "./components/monthly-chart";
 import OriginTable from "./components/origin-table";
+import LineKindTable from "./components/line-kind-table";
 import TopCustomersTable from "./components/top-customers-table";
+import TopProductsTable from "./components/top-products-table";
+import TopMaterialsTable from "./components/top-materials-table";
 
 const PAGE_TITLE = {
   en: "Contract Reviews Summary",
@@ -129,10 +132,11 @@ export default function Page() {
             <div className="flex flex-col gap-6">
               <OverviewStats overview={data.overview} />
               <MonthlyChart data={data.byMonth} />
-              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                <OriginTable data={data.byOrigin} />
-                <TopCustomersTable data={data.topCustomers} />
-              </div>
+              <OriginTable data={data.byOrigin} />
+              <LineKindTable data={data.byLineKind} />
+              <TopCustomersTable data={data.topCustomers} />
+              <TopProductsTable data={data.topProducts} />
+              <TopMaterialsTable data={data.topMaterials} />
             </div>
           )
         )}

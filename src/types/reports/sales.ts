@@ -1,10 +1,13 @@
 export type SalesContractsSummaryOrigin = "offer" | "preview" | "inquiry_only" | "legacy";
 
+export type SalesContractsSummaryLineKind = "product" | "supplied_product" | "material";
+
 export type SalesContractsSummaryOverview = {
   contractCount: number;
   totalAmount: number;
   pricedCount: number;
   unpricedCount: number;
+  avgAmount: number;
   openCount: number;
   notStartedCount: number;
   notStartedAmount: number;
@@ -16,6 +19,18 @@ export type SalesContractsSummaryOverview = {
   cancelledAmount: number;
   legacyCount: number;
   erpNativeCount: number;
+  distinctCustomerCount: number;
+  withDiscountCount: number;
+  withNotesCount: number;
+  factoryFulfillmentCount: number;
+  deliveryAddressCount: number;
+  withDeliveryTimeCount: number;
+  startedCount: number;
+  activeLineCount: number;
+  cancelledLineCount: number;
+  productLineCount: number;
+  materialLineCount: number;
+  unpricedLineCount: number;
 };
 
 export type SalesContractsSummaryByMonth = {
@@ -31,6 +46,14 @@ export type SalesContractsSummaryByOrigin = {
   unpricedCount: number;
 };
 
+export type SalesContractsSummaryByLineKind = {
+  kind: SalesContractsSummaryLineKind;
+  lineCount: number;
+  contractCount: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
 export type SalesContractsSummaryTopCustomer = {
   customerId: string;
   customerName: string;
@@ -39,9 +62,31 @@ export type SalesContractsSummaryTopCustomer = {
   unpricedCount: number;
 };
 
+export type SalesContractsSummaryTopProduct = {
+  productCode: string;
+  productTitle: string;
+  lineCount: number;
+  contractCount: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
+export type SalesContractsSummaryTopMaterial = {
+  materialCode: string;
+  materialTitle: string;
+  materialType: string;
+  lineCount: number;
+  contractCount: number;
+  totalAmount: number;
+  unpricedLineCount: number;
+};
+
 export type SalesContractsSummary = {
   overview: SalesContractsSummaryOverview;
   byMonth: SalesContractsSummaryByMonth[];
   byOrigin: SalesContractsSummaryByOrigin[];
+  byLineKind: SalesContractsSummaryByLineKind[];
   topCustomers: SalesContractsSummaryTopCustomer[];
+  topProducts: SalesContractsSummaryTopProduct[];
+  topMaterials: SalesContractsSummaryTopMaterial[];
 };

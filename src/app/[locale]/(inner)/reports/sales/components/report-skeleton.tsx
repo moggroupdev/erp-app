@@ -6,7 +6,7 @@ export default function ReportSkeleton() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, index) => (
+        {Array.from({ length: 15 }).map((_, index) => (
           <div key={index} className="relative overflow-hidden rounded-3xl bg-white p-5 sm:p-6">
             <div className="flex flex-col gap-3">
               <Skeleton height={40} width={40} radius="xl" />
@@ -27,27 +27,25 @@ export default function ReportSkeleton() {
         </div>
       </article>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        {Array.from({ length: 2 }).map((_, index) => (
-          <article key={index} className="overflow-hidden rounded-3xl bg-white">
-            <header className="border-b border-dashed border-gray-200 px-5 py-5 sm:px-6">
-              <Skeleton height={16} width={200} radius="md" />
-            </header>
-            <div className="px-5 py-5 sm:px-6">
-              <div className="flex flex-col gap-3">
-                {Array.from({ length: 5 }).map((_, row) => (
-                  <div key={row} className="flex items-center gap-3">
-                    <Skeleton height={14} width={40} radius="md" />
-                    <Skeleton height={14} width="30%" radius="md" />
-                    <Skeleton height={14} width="20%" radius="md" />
-                    <Skeleton height={14} width="20%" radius="md" />
-                  </div>
-                ))}
-              </div>
+      {Array.from({ length: 5 }).map((_, index) => (
+        <article key={index} className="overflow-hidden rounded-3xl bg-white">
+          <header className="border-b border-dashed border-gray-200 px-5 py-5 sm:px-6">
+            <Skeleton height={16} width={200} radius="md" />
+          </header>
+          <div className="px-5 py-5 sm:px-6">
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 5 }).map((_, row) => (
+                <div key={row} className="flex items-center gap-3">
+                  <Skeleton height={14} width={40} radius="md" />
+                  <Skeleton height={14} width="30%" radius="md" />
+                  <Skeleton height={14} width="20%" radius="md" />
+                  <Skeleton height={14} width="20%" radius="md" />
+                </div>
+              ))}
             </div>
-          </article>
-        ))}
-      </div>
+          </div>
+        </article>
+      ))}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { useI18n } from "@/lib/i18n/hooks";
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { getSalesLineKindLabel, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
+import { getMaterialTypeLabel, type MaterialType } from "@/lib/constants/enums/material-types";
 import type { SalesContractsSummary, SalesContractsSummaryOrigin } from "@/types/reports";
 
 function originLabel(origin: SalesContractsSummaryOrigin, translate: (en: string, ar: string) => string) {
@@ -45,8 +47,13 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
           label={translate(`Total Amount (${currency})`, `إجمالي المبلغ (${currency})`)}
           value={formatMoney(overview.totalAmount, currency)}
         />
+        <PrintDetail
+          label={translate(`Average Amount (${currency})`, `متوسط المبلغ (${currency})`)}
+          value={formatMoney(overview.avgAmount, currency)}
+        />
         <PrintDetail label={translate("Priced", "مسعّر")} value={overview.pricedCount} />
         <PrintDetail label={translate("Unpriced", "غير مسعّر")} value={overview.unpricedCount} />
+        <PrintDetail label={translate("Customers", "العملاء")} value={overview.distinctCustomerCount} />
         <PrintDetail label={translate("Open", "مفتوح")} value={overview.openCount} />
         <PrintDetail label={translate("Not Started", "لم تبدأ")} value={overview.notStartedCount} />
         <PrintDetail label={translate("In Progress", "قيد التنفيذ")} value={overview.inProgressCount} />
@@ -62,6 +69,17 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
         />
         <PrintDetail label={translate("ERP-native", "من النظام")} value={overview.erpNativeCount} />
         <PrintDetail label={translate("Legacy", "مرحلية")} value={overview.legacyCount} />
+        <PrintDetail label={translate("Active Lines", "البنود النشطة")} value={overview.activeLineCount} />
+        <PrintDetail label={translate("Cancelled Lines", "البنود الملغاة")} value={overview.cancelledLineCount} />
+        <PrintDetail label={translate("Product Lines", "بنود المنتجات")} value={overview.productLineCount} />
+        <PrintDetail label={translate("Material Lines", "بنود المواد")} value={overview.materialLineCount} />
+        <PrintDetail label={translate("Unpriced Lines", "بنود غير مسعّرة")} value={overview.unpricedLineCount} />
+        <PrintDetail label={translate("With Discount", "بخصم")} value={overview.withDiscountCount} />
+        <PrintDetail label={translate("With Notes", "بملاحظات")} value={overview.withNotesCount} />
+        <PrintDetail label={translate("Factory Fulfillment", "تنفيذ بالمصنع")} value={overview.factoryFulfillmentCount} />
+        <PrintDetail label={translate("With Delivery Address", "بعنوان تسليم")} value={overview.deliveryAddressCount} />
+        <PrintDetail label={translate("With Delivery Time", "بموعد تسليم")} value={overview.withDeliveryTimeCount} />
+        <PrintDetail label={translate("Work Order Started", "بدأ أمر الشغل")} value={overview.startedCount} />
       </section>
 
       <section>
@@ -97,6 +115,27 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
       </section>
 
       <section>
+        <PrintSectionHeading title={translate("By Line Kind", "حسب نوع البند")} />
+        <PrintTable
+          emptyLabel={translate("No data available", "لا توجد بيانات")}
+          headers={[
+            translate("Kind", "النوع"),
+            translate("Lines", "البنود"),
+            translate("Contract Reviews", "مراجعات العقود"),
+            translate(`Amount (${currency})`, `المبلغ (${currency})`),
+            translate("Unpriced Lines", "بنود غير مسعّرة"),
+          ]}
+          rows={data.byLineKind.map((row) => [
+            getSalesLineKindLabel(row.kind as SalesLineKind, locale),
+            row.lineCount,
+            row.contractCount,
+            formatMoney(row.totalAmount, currency),
+            row.unpricedLineCount,
+          ])}
+        />
+      </section>
+
+      <section>
         <PrintSectionHeading title={translate("Top Customers", "أعلى العملاء")} />
         <PrintTable
           emptyLabel={translate("No data available", "لا توجد بيانات")}
@@ -113,6 +152,58 @@ export default function SalesContractsSummaryPrintDocument({ title, data }: { ti
             row.contractCount,
             formatMoney(row.totalAmount, currency),
             row.unpricedCount,
+          ])}
+        />
+      </section>
+
+      <section>
+        <PrintSectionHeading title={translate("Top Products", "أعلى المنتجات")} />
+        <PrintTable
+          emptyLabel={translate("No data available", "لا توجد بيانات")}
+          headers={[
+            "#",
+            translate("Product", "المنتج"),
+            translate("Code", "الكود"),
+            translate("Lines", "البنود"),
+            translate("Contract Reviews", "مراجعات العقود"),
+            translate(`Amount (${currency})`, `المبلغ (${currency})`),
+            translate("Unpriced Lines", "بنود غير مسعّرة"),
+          ]}
+          rows={data.topProducts.map((row, index) => [
+            index + 1,
+            row.productTitle,
+            row.productCode,
+            row.lineCount,
+            row.contractCount,
+            formatMoney(row.totalAmount, currency),
+            row.unpricedLineCount,
+          ])}
+        />
+      </section>
+
+      <section>
+        <PrintSectionHeading title={translate("Top Materials", "أعلى المواد")} />
+        <PrintTable
+          emptyLabel={translate("No data available", "لا توجد بيانات")}
+          headers={[
+            "#",
+            translate("Material", "المادة"),
+            translate("Code", "الكود"),
+            translate("Type", "النوع"),
+            translate("Lines", "البنود"),
+            translate("Contract Reviews", "مراجعات العقود"),
+            translate(`Amount (${currency})`, `المبلغ (${currency})`),
+            translate("Unpriced Lines", "بنود غير مسعّرة"),
+          ]}
+          rows={data.topMaterials.map((row, index) => [
+            index + 1,
+            row.materialTitle,
+            row.materialCode,
+            getMaterialTypeLabel(row.materialType as MaterialType, locale),
+            row.lineCount,
+            row.contractCount,
+            formatMoney(row.totalAmount, currency),
+            row.unpricedLineCount,
           ])}
         />
       </section>
