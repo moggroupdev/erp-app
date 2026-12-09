@@ -22,6 +22,7 @@ import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import PermissionGuard from "@/components/guards/permission";
+import ItemContractReviewsSection from "@/components/global/item-contract-reviews-section";
 import MaterialModal from "@/components/global/data-modals/material-modal";
 import MaterialMarketPriceModal from "./components/material-market-price-modal";
 import MaterialMarketManufacturingCostModal from "./components/material-market-manufacturing-cost-modal";
@@ -53,6 +54,7 @@ export default function Page() {
   const canSetMarketPrice = useHasPermission(PERMISSIONS.SET_MATERIAL_MARKET_PRICE);
   const canSetMaterialType = useHasPermission(PERMISSIONS.SET_MATERIAL_TYPE);
   const canReadLastPurchasePrice = useHasPermission(PERMISSIONS.READ_MATERIAL_PURCHASE_ORDERS);
+  const canReadContracts = useHasPermission(PERMISSIONS.READ_CONTRACTS);
 
   const materialQuery = useQuery({
     queryKey: queryKeys.materials.detail(code),
@@ -80,12 +82,16 @@ export default function Page() {
   const changeHistoryFetching = useIsFetching({
     queryKey: queryKeys.materials.changeHistories(code),
   });
+  const contractReviewsFetching = useIsFetching({
+    queryKey: queryKeys.contracts.byMaterial(code),
+  });
 
   const loading =
     materialQuery.isFetching ||
     (shouldLoadBom && bomQuery.isFetching) ||
     (canReadLastPurchasePrice && lastPurchasePriceQuery.isFetching) ||
-    (canReadAuditLogs && changeHistoryFetching > 0);
+    (canReadAuditLogs && changeHistoryFetching > 0) ||
+    (canReadContracts && contractReviewsFetching > 0);
   const queryError = materialQuery.error || (shouldLoadBom ? bomQuery.error : null);
   const errorMessage = queryError ? getErrorMessage(locale, queryError) : "";
   // Keep existing content mounted during refetch so nested usage queries are not unmounted mid-invalidate (which would refetch twice).
@@ -99,6 +105,7 @@ export default function Page() {
     if (canReadLastPurchasePrice) lastPurchasePriceQuery.refetch();
     if (canReadProductBoms) queryClient.invalidateQueries({ queryKey: queryKeys.boms.usages(code) });
     if (canReadAuditLogs) queryClient.invalidateQueries({ queryKey: queryKeys.materials.changeHistories(code) });
+    if (canReadContracts) queryClient.invalidateQueries({ queryKey: queryKeys.contracts.byMaterial(code) });
   }
 
   // ========================= MODALS =========================
@@ -252,6 +259,8 @@ export default function Page() {
             )}
 
             <MaterialBomUsagesSection material={material} />
+
+            {canReadContracts && <ItemContractReviewsSection key={material.code} subject="material" code={material.code} />}
 
             <PermissionGuard permission={PERMISSIONS.READ_AUDIT_LOGS}>
               <MaterialChangeHistorySection materialCode={code} />

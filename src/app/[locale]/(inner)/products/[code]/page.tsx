@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n/hooks";
 import { useDisclosure } from "@mantine/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -20,6 +20,7 @@ import RefetchButton from "@/components/ui/refetch-button";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
+import ItemContractReviewsSection from "@/components/global/item-contract-reviews-section";
 import ProductModal from "@/components/global/data-modals/product-modal";
 import ProductDetails from "./components/product-details";
 import ProductPricingFactorModal from "./components/product-pricing-factor-modal";
@@ -32,8 +33,10 @@ export default function Page() {
   const { locale, translate } = useI18n();
   const { code } = useParams<{ code: string }>();
   const privateRequest = usePrivateRequest();
+  const queryClient = useQueryClient();
   const canUpdateProduct = useHasPermission(PERMISSIONS.UPDATE_PRODUCT);
   const canSetPricingFactor = useHasPermission(PERMISSIONS.SET_PRODUCT_PRICING_FACTOR);
+  const canReadContracts = useHasPermission(PERMISSIONS.READ_CONTRACTS);
 
   const productQuery = useQuery({
     queryKey: queryKeys.products.detail(code),
@@ -59,6 +62,9 @@ export default function Page() {
   const productionRoutes = productionRoutesQuery.data || [];
   const showProductionRoutes = !!product && isManufactured(product.sourceType);
 
+  const contractReviewsFetching = useIsFetching({
+    queryKey: queryKeys.contracts.byProduct(code),
+  });
   const loading = productQuery.isFetching || dimensionsQuery.isFetching || productionRoutesQuery.isFetching;
   const queryError = productQuery.error || dimensionsQuery.error || productionRoutesQuery.error;
   const errorMessage = queryError ? getErrorMessage(locale, queryError) : "";
@@ -69,6 +75,9 @@ export default function Page() {
     productQuery.refetch();
     dimensionsQuery.refetch();
     productionRoutesQuery.refetch();
+    if (canReadContracts) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.contracts.byProduct(code) });
+    }
   }
 
   const [updateModalOpened, { open: openUpdateModal, close: closeUpdateModal }] = useDisclosure(false);
@@ -81,7 +90,7 @@ export default function Page() {
         backLink: true,
         sideElements: (
           <div className="flex gap-3">
-            <RefetchButton isFetching={loading} onRefetch={handleRetry} />
+            <RefetchButton isFetching={loading || contractReviewsFetching > 0} onRefetch={handleRetry} />
             {product && (
               <ActionsMenu>
                 {canUpdateProduct && (
@@ -133,6 +142,8 @@ export default function Page() {
             {showProductionRoutes && (
               <ProductProductionRoutesSection productCode={product.code} productionRoutes={productionRoutes} />
             )}
+
+            {canReadContracts && <ItemContractReviewsSection key={product.code} subject="product" code={product.code} />}
           </>
         )
       )}

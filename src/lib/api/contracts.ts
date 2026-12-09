@@ -25,6 +25,42 @@ const contractsApi = {
     return await privateRequest<PaginatedData<ContractListItem>>({ url: "contracts", params, signal });
   },
 
+  async listByProduct({
+    privateRequest,
+    code,
+    params,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    params: Dictionary;
+    signal: AbortSignal;
+  }) {
+    return await privateRequest<PaginatedData<ContractListItem>>({
+      url: `contracts/by-product/${encodeURIComponent(code)}`,
+      params,
+      signal,
+    });
+  },
+
+  async listByMaterial({
+    privateRequest,
+    code,
+    params,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    params: Dictionary;
+    signal: AbortSignal;
+  }) {
+    return await privateRequest<PaginatedData<ContractListItem>>({
+      url: `contracts/by-material/${encodeURIComponent(code)}`,
+      params,
+      signal,
+    });
+  },
+
   async get({ privateRequest, id, signal }: { privateRequest: PrivateRequest; id: string; signal?: AbortSignal }) {
     return await privateRequest<ContractDetailed>({ url: `contracts/${id}`, signal });
   },
