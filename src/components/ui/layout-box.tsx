@@ -14,7 +14,7 @@ export default function LayoutBox({
     title: string;
     subTitle?: string;
     backLink?: string | boolean;
-    confirmNavigate?: () => boolean;
+    confirmNavigate?: (proceed: () => void) => void;
     sideElements?: React.ReactNode;
     border?: boolean;
   };
@@ -35,9 +35,12 @@ export default function LayoutBox({
                 <Button
                   className="inline-flex! size-10! shrink-0 items-center justify-center p-0! max-sm:size-[34px]! max-sm:[&_svg]:size-4!"
                   onClick={() => {
-                    if (header.confirmNavigate && !header.confirmNavigate()) return;
-                    if (typeof header.backLink === "string") router.push(header.backLink);
-                    else if (header.backLink === true) router.back();
+                    const proceed = () => {
+                      if (typeof header.backLink === "string") router.push(header.backLink);
+                      else if (header.backLink === true) router.back();
+                    };
+                    if (header.confirmNavigate) header.confirmNavigate(proceed);
+                    else proceed();
                   }}
                   title={translation.back}
                   variant="light"

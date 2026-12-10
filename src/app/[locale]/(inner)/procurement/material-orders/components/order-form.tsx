@@ -38,11 +38,7 @@ import {
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import { convertEnteredQuantityBetweenUnits } from "../helpers";
-import {
-  resolveDisplayUnit,
-  shouldShowMaterialUnitSelect,
-  toDisplayUnitPrice,
-} from "@/lib/helpers/unit-conversion";
+import { resolveDisplayUnit, shouldShowMaterialUnitSelect, toDisplayUnitPrice } from "@/lib/helpers/unit-conversion";
 import {
   getProductionSubDepartmentLabel,
   type ProductionSubDepartment,
@@ -188,7 +184,7 @@ function ItemRow({
       </Table.Td>
       <Table.Td
         className={`align-top! transition-colors focus-within:bg-teal-800/5${
-          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? "bg-clay-50" : ""
         }`}
       >
         {showUnitSelect(row) ? (
@@ -198,9 +194,7 @@ function ItemRow({
               const resolved = typeof next === "function" ? next(row.unitOfMeasurementSelected) : next;
               const nextUnit = (resolved as MaterialUnit | null) ?? null;
               const unlink =
-                nextUnit !== row.unitOfMeasurementSelected
-                  ? { supplierQuotationItemId: null, quotationCode: null }
-                  : {};
+                nextUnit !== row.unitOfMeasurementSelected ? { supplierQuotationItemId: null, quotationCode: null } : {};
               if (!nextUnit || !row.unitOfMeasurement || !row.unitOfMeasurementSelected) {
                 onUpdate(row.key, { unitOfMeasurementSelected: nextUnit, ...unlink });
                 return;
@@ -634,7 +628,7 @@ export default function OrderForm({
     );
   }, [isEdit, supplierId, deliveryLocation, deliveryTiming, deliveryPeriodDays, notes, rows, paymentTerms]);
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty && !submitted);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
 
   const excludedRequisitionItemIds = useMemo(
     () => rows.flatMap((row) => row.allocations.map((allocation) => allocation.materialPurchaseRequisitionItemId)),
@@ -882,6 +876,7 @@ export default function OrderForm({
       <div className="flex min-h-full flex-col gap-5">
         <CreateOrderHeading title={pageTitle} onBack={() => router.back()} />
         <LoadingSection message={translate("Loading requisition", "جاري تحميل طلب الشراء")} />
+        {unsavedChangesModal}
       </div>
     );
   }
@@ -898,6 +893,7 @@ export default function OrderForm({
             onClick: () => router.push(getLocalizedHref("/procurement/material-orders")),
           }}
         />
+        {unsavedChangesModal}
       </div>
     );
   }
@@ -907,7 +903,7 @@ export default function OrderForm({
       <CreateOrderHeading
         title={pageTitle}
         onBack={() => {
-          if (confirmNavigation()) router.back();
+          confirmNavigation(() => router.back());
         }}
       />
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
@@ -924,9 +920,7 @@ export default function OrderForm({
           supplierId={supplierId}
           setSupplierId={(next) => {
             setSupplierId(next);
-            setRows((current) =>
-              current.map((row) => ({ ...row, supplierQuotationItemId: null, quotationCode: null })),
-            );
+            setRows((current) => current.map((row) => ({ ...row, supplierQuotationItemId: null, quotationCode: null })));
           }}
           onSupplierSelect={() => setValidationError("")}
           deliveryLocation={deliveryLocation}
@@ -1138,7 +1132,7 @@ export default function OrderForm({
             color="dark"
             radius="md"
             onClick={() => {
-              if (confirmNavigation()) router.push(getLocalizedHref("/procurement/material-orders"));
+              confirmNavigation(() => router.push(getLocalizedHref("/procurement/material-orders")));
             }}
           >
             {translation.cancel}
@@ -1206,6 +1200,7 @@ export default function OrderForm({
           onSave={handleLinkSave}
         />
       )}
+      {unsavedChangesModal}
     </div>
   );
 }

@@ -146,7 +146,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     items,
   ]);
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty);
 
   const contractInput = {
     customerId,
@@ -486,8 +486,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     <LegacyFormPage
       title={translate(pageTitle.en, pageTitle.ar)}
       onBack={() => {
-        if (!confirmNavigation()) return;
-        router.back();
+        confirmNavigation(() => router.back());
       }}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -568,6 +567,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           )}
         </div>
       </form>
+      {unsavedChangesModal}
     </LegacyFormPage>
   );
 }

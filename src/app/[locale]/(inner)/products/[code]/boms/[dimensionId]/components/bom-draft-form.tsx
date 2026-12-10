@@ -254,7 +254,7 @@ export default function BomDraftForm({
     );
   }, [mode, productionSubDepartment, initialDepartment, rows, initialRowsSnapshot]);
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty && !submitted);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
 
   const usedMaterialCodes = useMemo(
     () => rows.map((row) => row.materialCode).filter((code): code is string => !!code),
@@ -646,7 +646,7 @@ export default function BomDraftForm({
                     </Table.Td>
                     <Table.Td
                       className={`transition-colors focus-within:bg-teal-50/60${
-                        showUnitSelect(row) && row.materialCode && !row.unit ? " bg-clay-50" : ""
+                        showUnitSelect(row) && row.materialCode && !row.unit ? "bg-clay-50" : ""
                       }`}
                     >
                       {showUnitSelect(row) ? (
@@ -818,7 +818,7 @@ export default function BomDraftForm({
               color="dark"
               radius="md"
               onClick={() => {
-                if (confirmNavigation()) router.push(getLocalizedHref(cancelHref));
+                confirmNavigation(() => router.push(getLocalizedHref(cancelHref)));
               }}
             >
               {translation.cancel}
@@ -861,6 +861,7 @@ export default function BomDraftForm({
           {error && <ErrorAlert error={error} />}
         </div>
       </Modal>
+      {unsavedChangesModal}
     </LayoutBox>
   );
 }

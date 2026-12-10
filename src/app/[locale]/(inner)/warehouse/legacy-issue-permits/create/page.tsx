@@ -459,7 +459,7 @@ export default function Page() {
     ],
   );
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty && !submitted);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
 
   const usedMaterialCodes = useMemo(
     () => rows.map((row) => row.materialCode).filter((code): code is string => !!code),
@@ -876,7 +876,7 @@ export default function Page() {
             color="dark"
             radius="md"
             onClick={() => {
-              if (confirmNavigation()) router.push(getLocalizedHref("/warehouse/legacy-issue-permits"));
+              confirmNavigation(() => router.push(getLocalizedHref("/warehouse/legacy-issue-permits")));
             }}
           >
             {translation.cancel}
@@ -917,6 +917,7 @@ export default function Page() {
           </Button>
         </div>
       </Modal>
+      {unsavedChangesModal}
     </LayoutBox>
   );
 }

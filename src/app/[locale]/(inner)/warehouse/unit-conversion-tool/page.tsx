@@ -295,7 +295,7 @@ function ItemRow({
       </Table.Td>
       <Table.Td
         className={`${TABLE_COLUMN_CLASS.unit} focus-within:bg-haze-50/60 align-top! transition-colors${
-          showUnitSelect(row) && row.material && !row.enteredUnit ? " bg-clay-50" : ""
+          showUnitSelect(row) && row.material && !row.enteredUnit ? "bg-clay-50" : ""
         }`}
       >
         {row.material ? (
@@ -342,9 +342,7 @@ function ItemRow({
       </Table.Td>
       <Table.Td className={`${TABLE_COLUMN_CLASS.otherUnits} py-2! align-top!`}>
         {showUnitSelect(row) && !row.enteredUnit ? (
-          <span className="text-clay-600 inline-block pt-1.5 text-sm">
-            {translate("Select a unit", "اختر الوحدة")}
-          </span>
+          <span className="text-clay-600 inline-block pt-1.5 text-sm">{translate("Select a unit", "اختر الوحدة")}</span>
         ) : (
           <OtherUnitsCell computation={computation} locale={locale} currency={translation.currency} />
         )}
@@ -382,7 +380,7 @@ export default function Page() {
 
   const isDirty = useMemo(() => rows.length > 1 || rows.some((row) => !isEmptyRow(row)), [rows]);
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty);
 
   const computations = useMemo(() => {
     const map = new Map<string, RowComputation>();
@@ -578,6 +576,7 @@ export default function Page() {
           </div>
         </section>
       </div>
+      {unsavedChangesModal}
     </LayoutBox>
   );
 }
