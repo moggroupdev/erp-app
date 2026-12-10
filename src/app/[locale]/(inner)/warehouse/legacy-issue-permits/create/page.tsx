@@ -42,6 +42,7 @@ import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/help
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
 import type { LegacyIssuePermitSstHeader } from "@/types/legacy-issue-permit";
 import { Button, Checkbox, NumberInput, Table, TextInput, Textarea } from "@mantine/core";
+import { toast } from "sonner";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import ErrorAlert from "@/components/ui/error-alert";
@@ -288,7 +289,6 @@ export default function Page() {
   const [validationError, setValidationError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [lookupLoading, setLookupLoading] = useState(false);
-  const [lookupMissingMessage, setLookupMissingMessage] = useState("");
   const [filledFromNumber, setFilledFromNumber] = useState("");
   const [pendingSstHeader, setPendingSstHeader] = useState<LegacyIssuePermitSstHeader | null>(null);
 
@@ -340,7 +340,6 @@ export default function Page() {
       handlePermitTypeChange(header.permitType);
     }
     setFilledFromNumber(header.issuePermitNumber);
-    setLookupMissingMessage("");
     setPendingSstHeader(null);
     closeConfirmReplace();
   }
@@ -350,8 +349,6 @@ export default function Page() {
     if (!paperNumber || lookupLoading) return;
 
     setLookupLoading(true);
-    setLookupMissingMessage("");
-    setValidationError("");
 
     try {
       const header = await legacyIssuePermitsApi.lookupSstHeader({
@@ -366,11 +363,11 @@ export default function Page() {
         applySstHeader(header);
       }
     } catch (error) {
-      if (isNotFoundError(error)) {
-        setLookupMissingMessage(translate("No SST issue permit uses this paper number.", "لا يوجد إذن صرف SST بهذا الرقم."));
-      } else {
-        setValidationError(getErrorMessage(locale, error));
-      }
+      toast.error(
+        isNotFoundError(error)
+          ? translate("No SST issue permit uses this paper number.", "لا يوجد إذن صرف SST بهذا الرقم.")
+          : getErrorMessage(locale, error),
+      );
     } finally {
       setLookupLoading(false);
     }
@@ -628,7 +625,6 @@ export default function Page() {
               onChange={(e) => {
                 setIssuePermitNumber(e.target.value);
                 setFilledFromNumber("");
-                setLookupMissingMessage("");
               }}
               label={translate("Issue Permit Number", "رقم إذن الصرف")}
               placeholder={translate("Enter issue permit number", "أدخل رقم إذن الصرف")}
@@ -641,37 +637,34 @@ export default function Page() {
               label={translate("SST issue permit", "إذن صرف SST")}
             />
             {isSst && (
-              <>
+              <div className="flex flex-col gap-1">
                 <p className="text-xs text-gray-500">
                   {translate(
                     "Saved as the paper number with an automatic -1, -2, … suffix.",
                     "يُحفظ برقم الورقة مع لاحقة تلقائية -1، -2، …",
                   )}
+                  {canLookupSstHeader && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className="text-haze-600 text-xs underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+                        disabled={!issuePermitNumber.trim() || lookupLoading}
+                        onClick={handleFillHeaderFromSst}
+                      >
+                        {lookupLoading
+                          ? translate("Filling…", "جاري التعبئة…")
+                          : translate("Fill header from SST", "تعبئة الترويسة من SST")}
+                      </button>
+                    </>
+                  )}
                 </p>
-                {canLookupSstHeader && (
-                  <div className="flex flex-col gap-1">
-                    <Button
-                      type="button"
-                      variant="light"
-                      color="haze"
-                      radius="md"
-                      size="compact-sm"
-                      className="self-start"
-                      loading={lookupLoading}
-                      disabled={!issuePermitNumber.trim()}
-                      onClick={handleFillHeaderFromSst}
-                    >
-                      {translate("Fill header from SST", "تعبئة الترويسة من SST")}
-                    </Button>
-                    {lookupMissingMessage && <p className="text-clay-600 text-xs">{lookupMissingMessage}</p>}
-                    {filledFromNumber && (
-                      <p className="text-xs text-gray-500">
-                        {translate(`Filled from ${filledFromNumber}.`, `تمت التعبئة من ${filledFromNumber}.`)}
-                      </p>
-                    )}
-                  </div>
+                {filledFromNumber && (
+                  <p className="text-xs text-gray-500">
+                    {translate(`Filled from ${filledFromNumber}.`, `تمت التعبئة من ${filledFromNumber}.`)}
+                  </p>
                 )}
-              </>
+              </div>
             )}
           </div>
           <div className="flex flex-col gap-2">
@@ -898,7 +891,6 @@ export default function Page() {
         opened={confirmReplaceOpened}
         onClose={handleConfirmReplaceClose}
         title={translate("Replace header?", "استبدال الترويسة؟")}
-        size="sm"
       >
         <p className="mb-4 text-sm text-gray-700">
           {pendingSstHeader
