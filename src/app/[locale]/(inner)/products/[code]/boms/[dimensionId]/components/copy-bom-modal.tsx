@@ -6,9 +6,7 @@ import { Badge, Button, Divider } from "@mantine/core";
 import { toast } from "sonner";
 import Modal from "@/components/ui/modal";
 import DataSelect from "@/components/ui/data-select";
-import SelectProduct, {
-  type SelectableProduct,
-} from "@/components/global/selections/remote-based/select-product";
+import SelectProduct, { type SelectableProduct } from "@/components/global/selections/remote-based/select-product";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
@@ -20,10 +18,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
-import {
-  getProductBomStatusBadgeColor,
-  getProductBomStatusLabel,
-} from "@/lib/constants/enums/product-bom-status";
+import { getProductBomStatusBadgeColor, getProductBomStatusLabel } from "@/lib/constants/enums/product-bom-status";
 import {
   getProductionSubDepartmentLabel,
   type ProductionSubDepartment,
@@ -42,12 +37,7 @@ type DepartmentSummary = {
   count: number;
 };
 
-export default function CopyBomModal({
-  opened,
-  onClose,
-  targetDimensionId,
-  targetProductCode,
-}: CopyBomModalProps) {
+export default function CopyBomModal({ opened, onClose, targetDimensionId, targetProductCode }: CopyBomModalProps) {
   const { locale, translate, translation } = useI18n();
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
@@ -87,10 +77,7 @@ export default function CopyBomModal({
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(targetDimensionId) });
       await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
       toast.success(
-        translate(
-          `Copied ${items.length} BOM items successfully.`,
-          `تم نسخ ${items.length} من بنود قائمة المواد بنجاح.`,
-        ),
+        translate(`Copied ${items.length} BOM items successfully.`, `تم نسخ ${items.length} من بنود قائمة المواد بنجاح.`),
       );
       onClose();
     },
@@ -117,21 +104,20 @@ export default function CopyBomModal({
     [availableDimensions, selectedSourceDimensionId],
   );
 
-  const activeSourceItems = useMemo(
-    () => (sourceBomQuery.data?.standardBoms ?? []).filter((item) => !item.noLongerUsed),
-    [sourceBomQuery.data],
-  );
+  const sourceItems = useMemo(() => sourceBomQuery.data?.standardBoms ?? [], [sourceBomQuery.data]);
+  const retiredSourceCount = useMemo(() => sourceItems.filter((item) => item.noLongerUsed).length, [sourceItems]);
+  const activeSourceCount = sourceItems.length - retiredSourceCount;
 
   const departmentSummaries = useMemo((): DepartmentSummary[] => {
     const grouped = new Map<ProductionSubDepartment | null, number>();
 
-    for (const item of activeSourceItems) {
+    for (const item of sourceItems) {
       const department = item.productionSubDepartment ?? null;
       grouped.set(department, (grouped.get(department) ?? 0) + 1);
     }
 
     return Array.from(grouped.entries()).map(([department, count]) => ({ department, count }));
-  }, [activeSourceItems]);
+  }, [sourceItems]);
 
   const dimensionsError = dimensionsQuery.error ? getErrorMessage(locale, dimensionsQuery.error) : "";
   const sourceBomError = sourceBomQuery.error ? getErrorMessage(locale, sourceBomQuery.error) : "";
@@ -141,7 +127,7 @@ export default function CopyBomModal({
     !!selectedProductCode &&
     !!selectedSourceDimensionId &&
     selectedProductIsManufactured &&
-    activeSourceItems.length > 0 &&
+    sourceItems.length > 0 &&
     !copyMutation.isPending;
 
   function handleProductCodeChange(next: React.SetStateAction<string | null>) {
@@ -162,8 +148,8 @@ export default function CopyBomModal({
       <div className="flex flex-col gap-4">
         <p className="text-sm leading-6 text-gray-600">
           {translate(
-            "Copy active BOM lines from another product dimension into this empty dimension.",
-            "انسخ بنود قائمة المواد الفعالة من مقاس منتج آخر إلى هذا المقاس الفارغ.",
+            "Copy all BOM lines from another product dimension into this empty dimension, including retired lines and legacy quantities.",
+            "انسخ جميع بنود قائمة المواد من مقاس منتج آخر إلى هذا المقاس الفارغ، بما في ذلك البنود المتوقفة والكميات القديمة.",
           )}
         </p>
 
@@ -177,7 +163,7 @@ export default function CopyBomModal({
         />
 
         {selectedProduct && !selectedProductIsManufactured ? (
-          <div className="rounded-xl border border-ochre-200 bg-ochre-50 px-3 py-2 text-sm text-ochre-800">
+          <div className="border-ochre-200 bg-ochre-50 text-ochre-800 rounded-xl border px-3 py-2 text-sm">
             {translate(
               "Only manufactured products can be used as a BOM source.",
               "يمكن استخدام المنتجات المصنعة فقط كمصدر لقائمة المواد.",
@@ -213,9 +199,7 @@ export default function CopyBomModal({
                     <div className="min-w-0">
                       <div className="truncate font-medium text-gray-800">{option.label}</div>
                       <div className="text-xs text-gray-500">
-                        {dimension.isStandard
-                          ? translate("Standard", "نمطي")
-                          : translate("Non-standard", "غير نمطي")}
+                        {dimension.isStandard ? translate("Standard", "نمطي") : translate("Non-standard", "غير نمطي")}
                       </div>
                     </div>
                     <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(dimension.bomStatus)}>
@@ -264,19 +248,19 @@ export default function CopyBomModal({
 
               <Divider className="my-3" />
 
-              {activeSourceItems.length === 0 ? (
+              {sourceItems.length === 0 ? (
                 <EmptySection
                   message={translate(
-                    "This source dimension has no active BOM lines to copy.",
-                    "لا يحتوي هذا المقاس المصدر على بنود قائمة مواد فعالة لنسخها.",
+                    "This source dimension has no BOM lines to copy.",
+                    "لا يحتوي هذا المقاس المصدر على بنود قائمة مواد لنسخها.",
                   )}
                 />
               ) : (
                 <div className="flex flex-col gap-2">
                   <div className="text-sm font-medium text-gray-700">
                     {translate(
-                      `${activeSourceItems.length} active lines will be copied.`,
-                      `سيتم نسخ ${activeSourceItems.length} بنداً فعالاً.`,
+                      `${sourceItems.length} lines will be copied (${activeSourceCount} active, ${retiredSourceCount} retired).`,
+                      `سيتم نسخ ${sourceItems.length} بنداً (${activeSourceCount} فعال، ${retiredSourceCount} متوقف).`,
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -296,14 +280,21 @@ export default function CopyBomModal({
         ) : null}
 
         {copyError ? (
-          <div className="rounded-xl border border-clay-200 bg-clay-50 px-3 py-2 text-sm text-clay-800">{copyError}</div>
+          <div className="border-clay-200 bg-clay-50 text-clay-800 rounded-xl border px-3 py-2 text-sm">{copyError}</div>
         ) : null}
 
         <div className="flex gap-3">
           <Button variant="light" color="dark" radius="md" onClick={handleClose} disabled={copyMutation.isPending} fullWidth>
             {translate("Cancel", "إلغاء")}
           </Button>
-          <Button color="haze" radius="md" onClick={() => copyMutation.mutate()} loading={copyMutation.isPending} disabled={!canSubmit} fullWidth>
+          <Button
+            color="haze"
+            radius="md"
+            onClick={() => copyMutation.mutate()}
+            loading={copyMutation.isPending}
+            disabled={!canSubmit}
+            fullWidth
+          >
             {translate("Copy BOM", "نسخ قائمة المواد")}
           </Button>
         </div>
