@@ -81,6 +81,10 @@ export const WAREHOUSE_DOMAIN = {
       label: { en: "Legacy issue permits", ar: "أذونات الصرف المرحلية" },
       permissions: {
         read_legacy_issue_permits: { en: "View legacy issue permits", ar: "عرض أذونات الصرف المرحلية" },
+        lookup_legacy_issue_permit_sst_header: {
+          en: "Look up SST issue permit header",
+          ar: "البحث عن ترويسة إذن صرف SST",
+        },
         add_legacy_issue_permit: { en: "Add legacy issue permit", ar: "إضافة إذن صرف مرحلي" },
         update_legacy_issue_permit: { en: "Update legacy issue permit", ar: "تحديث إذن صرف مرحلي" },
         cancel_legacy_issue_permit: { en: "Cancel legacy issue permit", ar: "إلغاء إذن صرف مرحلي" },

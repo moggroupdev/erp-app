@@ -115,6 +115,17 @@ export type LegacyIssuePermitWithEmptyItems = {
   emptyItemCount: number;
 };
 
+/** Basic header from `GET /legacy-issue-permits/sst-header` for SST create fill. */
+export type LegacyIssuePermitSstHeader = {
+  issuePermitNumber: string;
+  date: Date | string;
+  issueOrderNumber: string | null;
+  issueOrderDate: Date | string | null;
+  productionSubDepartment: ProductionSubDepartment | null;
+  permitType: LegacyIssuePermitType;
+  creator: { id: string; name: string };
+};
+
 // ==================== DTOs ====================
 
 export type CreateLegacyIssuePermitItemDto = {

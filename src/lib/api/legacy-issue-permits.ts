@@ -11,6 +11,7 @@ import type {
   LegacyIssuePermitNeighbors,
   LegacyIssuePermitNotedItem,
   LegacyIssuePermitPrintFilters,
+  LegacyIssuePermitSstHeader,
   LegacyIssuePermitWithEmptyItems,
   ReorderLegacyIssuePermitItemsDto,
   UpdateLegacyIssuePermitDto,
@@ -95,6 +96,22 @@ const legacyIssuePermitsApi = {
   async get({ privateRequest, id, signal }: { privateRequest: PrivateRequest; id: string; signal?: AbortSignal }) {
     return await privateRequest<LegacyIssuePermitDetailed>({
       url: `legacy-issue-permits/${id}`,
+      signal,
+    });
+  },
+
+  async lookupSstHeader({
+    privateRequest,
+    issuePermitNumber,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    issuePermitNumber: string;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<LegacyIssuePermitSstHeader>({
+      url: "legacy-issue-permits/sst-header",
+      params: { issuePermitNumber },
       signal,
     });
   },

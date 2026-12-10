@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useDisclosure } from "@mantine/hooks";
 import {
   DndContext,
   KeyboardSensor,
@@ -26,10 +27,12 @@ import type { Locale } from "@/lib/i18n/types";
 import useDocumentTitle from "@/hooks/use-document-title";
 import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
 import usePrivateRequest from "@/hooks/use-private-request";
+import useHasPermission from "@/hooks/use-has-permission";
 import legacyIssuePermitsApi from "@/lib/api/legacy-issue-permits";
 import materialsApi from "@/lib/api/materials";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
+import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { LEGACY_ISSUE_PERMIT_TYPES, type LegacyIssuePermitType } from "@/lib/constants/enums/legacy-issue-permit-types";
 import type { LegacyIssuePermitMaintenanceOrderType } from "@/lib/constants/enums/legacy-issue-permit-maintenance-order-types";
 import { type MaterialType } from "@/lib/constants/enums/material-types";
@@ -37,10 +40,12 @@ import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit }
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
+import type { LegacyIssuePermitSstHeader } from "@/types/legacy-issue-permit";
 import { Button, Checkbox, NumberInput, Table, TextInput, Textarea } from "@mantine/core";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import ErrorAlert from "@/components/ui/error-alert";
+import Modal from "@/components/ui/modal";
 import DataSelect from "@/components/ui/data-select";
 import SelectMaterial from "@/components/global/selections/remote-based/select-material";
 import SelectUser from "@/components/global/selections/remote-based/select-user";
@@ -50,6 +55,15 @@ import SelectLegacyIssuePermitType from "@/components/global/selections/enum-bas
 import SelectLegacyIssuePermitMaintenanceOrderType from "@/components/global/selections/enum-based/select-legacy-issue-permit-maintenance-order-type";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import { dateTimePickerValueToIso, toDatePickerValue } from "@/lib/helpers/datetime-picker";
+
+function isNotFoundError(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "statusCode" in error &&
+    (error as { statusCode: unknown }).statusCode === 404
+  );
+}
 
 const PAGE_TITLE = { en: "Create Legacy Issue Permit", ar: "إنشاء إذن صرف مرحلي" };
 
@@ -188,7 +202,7 @@ function SortableItemRow({
       </Table.Td>
       <Table.Td
         className={`transition-colors focus-within:bg-teal-50/60${
-          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? "bg-clay-50" : ""
         }`}
       >
         {showUnitSelect(row) ? (
@@ -250,6 +264,8 @@ export default function Page() {
   const router = useRouter();
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
+  const canLookupSstHeader = useHasPermission(PERMISSIONS.LOOKUP_LEGACY_ISSUE_PERMIT_SST_HEADER);
+  const [confirmReplaceOpened, { open: openConfirmReplace, close: closeConfirmReplace }] = useDisclosure(false);
 
   const [issuePermitNumber, setIssuePermitNumber] = useState("");
   const [issueOrderNumber, setIssueOrderNumber] = useState("");
@@ -258,6 +274,7 @@ export default function Page() {
   const [date, setDate] = useState<string | null>(initialDate);
   const [dateUnlocked, setDateUnlocked] = useState(false);
   const [creatorId, setCreatorId] = useState<string | null>(null);
+  const [initialCreator, setInitialCreator] = useState<{ id: string; name: string } | null>(null);
   const [productionSubDepartment, setProductionSubDepartment] = useState<string | null>(null);
   const [permitType, setPermitType] = useState<string | null>(null);
   const [contractNumber, setContractNumber] = useState("");
@@ -270,6 +287,10 @@ export default function Page() {
   const [rows, setRows] = useState<ItemDraftRow[]>([createEmptyRow()]);
   const [validationError, setValidationError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupMissingMessage, setLookupMissingMessage] = useState("");
+  const [filledFromNumber, setFilledFromNumber] = useState("");
+  const [pendingSstHeader, setPendingSstHeader] = useState<LegacyIssuePermitSstHeader | null>(null);
 
   const isContractReview = permitType === LEGACY_ISSUE_PERMIT_TYPES.CONTRACT_REVIEW;
   const isMaintenanceOrder = permitType === LEGACY_ISSUE_PERMIT_TYPES.MAINTENANCE_ORDER;
@@ -293,6 +314,71 @@ export default function Page() {
       setContractNumber("");
       setMaintenanceOrderNumber("");
     }
+  }
+
+  function hasEnteredTargetedHeaderFields() {
+    return (
+      issueOrderNumber.trim() !== "" ||
+      issueOrderDate !== null ||
+      creatorId !== null ||
+      productionSubDepartment !== null ||
+      permitType !== null ||
+      date !== initialDate
+    );
+  }
+
+  function applySstHeader(header: LegacyIssuePermitSstHeader) {
+    const nextDate = toDatePickerValue(header.date);
+    setDate(nextDate);
+    setDateUnlocked(true);
+    setIssueOrderNumber(header.issueOrderNumber ?? "");
+    setIssueOrderDate(header.issueOrderDate ? toDatePickerValue(header.issueOrderDate) : null);
+    setCreatorId(header.creator.id);
+    setInitialCreator(header.creator);
+    setProductionSubDepartment(header.productionSubDepartment);
+    if (header.permitType !== permitType) {
+      handlePermitTypeChange(header.permitType);
+    }
+    setFilledFromNumber(header.issuePermitNumber);
+    setLookupMissingMessage("");
+    setPendingSstHeader(null);
+    closeConfirmReplace();
+  }
+
+  async function handleFillHeaderFromSst() {
+    const paperNumber = issuePermitNumber.trim();
+    if (!paperNumber || lookupLoading) return;
+
+    setLookupLoading(true);
+    setLookupMissingMessage("");
+    setValidationError("");
+
+    try {
+      const header = await legacyIssuePermitsApi.lookupSstHeader({
+        privateRequest,
+        issuePermitNumber: paperNumber,
+      });
+
+      if (hasEnteredTargetedHeaderFields()) {
+        setPendingSstHeader(header);
+        openConfirmReplace();
+      } else {
+        applySstHeader(header);
+      }
+    } catch (error) {
+      if (isNotFoundError(error)) {
+        setLookupMissingMessage(translate("No SST issue permit uses this paper number.", "لا يوجد إذن صرف SST بهذا الرقم."));
+      } else {
+        setValidationError(getErrorMessage(locale, error));
+      }
+    } finally {
+      setLookupLoading(false);
+    }
+  }
+
+  function handleConfirmReplaceClose() {
+    closeConfirmReplace();
+    setPendingSstHeader(null);
   }
 
   useDocumentTitle(
@@ -539,7 +625,11 @@ export default function Page() {
           <div className="flex flex-col gap-2">
             <TextInput
               value={issuePermitNumber}
-              onChange={(e) => setIssuePermitNumber(e.target.value)}
+              onChange={(e) => {
+                setIssuePermitNumber(e.target.value);
+                setFilledFromNumber("");
+                setLookupMissingMessage("");
+              }}
               label={translate("Issue Permit Number", "رقم إذن الصرف")}
               placeholder={translate("Enter issue permit number", "أدخل رقم إذن الصرف")}
               required
@@ -551,12 +641,37 @@ export default function Page() {
               label={translate("SST issue permit", "إذن صرف SST")}
             />
             {isSst && (
-              <p className="text-xs text-gray-500">
-                {translate(
-                  "Saved as the paper number with an automatic -1, -2, … suffix.",
-                  "يُحفظ برقم الورقة مع لاحقة تلقائية -1، -2، …",
+              <>
+                <p className="text-xs text-gray-500">
+                  {translate(
+                    "Saved as the paper number with an automatic -1, -2, … suffix.",
+                    "يُحفظ برقم الورقة مع لاحقة تلقائية -1، -2، …",
+                  )}
+                </p>
+                {canLookupSstHeader && (
+                  <div className="flex flex-col gap-1">
+                    <Button
+                      type="button"
+                      variant="light"
+                      color="haze"
+                      radius="md"
+                      size="compact-sm"
+                      className="self-start"
+                      loading={lookupLoading}
+                      disabled={!issuePermitNumber.trim()}
+                      onClick={handleFillHeaderFromSst}
+                    >
+                      {translate("Fill header from SST", "تعبئة الترويسة من SST")}
+                    </Button>
+                    {lookupMissingMessage && <p className="text-clay-600 text-xs">{lookupMissingMessage}</p>}
+                    {filledFromNumber && (
+                      <p className="text-xs text-gray-500">
+                        {translate(`Filled from ${filledFromNumber}.`, `تمت التعبئة من ${filledFromNumber}.`)}
+                      </p>
+                    )}
+                  </div>
                 )}
-              </p>
+              </>
             )}
           </div>
           <div className="flex flex-col gap-2">
@@ -609,6 +724,7 @@ export default function Page() {
             value={creatorId}
             setValue={setCreatorId}
             lookup
+            initialUser={initialCreator}
             label={translate("Creator", "المحرر")}
             placeholder={translate("Search users...", "ابحث عن مستخدم...")}
             required
@@ -777,6 +893,38 @@ export default function Page() {
           </Button>
         </div>
       </form>
+
+      <Modal
+        opened={confirmReplaceOpened}
+        onClose={handleConfirmReplaceClose}
+        title={translate("Replace header?", "استبدال الترويسة؟")}
+        size="sm"
+      >
+        <p className="mb-4 text-sm text-gray-700">
+          {pendingSstHeader
+            ? translate(
+                `Replace the header you already entered with the header from ${pendingSstHeader.issuePermitNumber}?`,
+                `استبدال الترويسة التي أدخلتها بالفعل بترويسة ${pendingSstHeader.issuePermitNumber}؟`,
+              )
+            : null}
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="light" color="dark" radius="md" onClick={handleConfirmReplaceClose}>
+            {translation.cancel}
+          </Button>
+          <Button
+            type="button"
+            color="haze"
+            radius="md"
+            disabled={!pendingSstHeader}
+            onClick={() => {
+              if (pendingSstHeader) applySstHeader(pendingSstHeader);
+            }}
+          >
+            {translate("Replace", "استبدال")}
+          </Button>
+        </div>
+      </Modal>
     </LayoutBox>
   );
 }
