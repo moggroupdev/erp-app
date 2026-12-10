@@ -185,7 +185,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     onSuccess: async (saved) => {
       setSubmitted(true);
       await queryClient.invalidateQueries({ queryKey: queryKeys.contracts.all });
-      router.push(href(`/sales/contracts/${saved.id}`));
+      router.replace(href(`/sales/contracts/${saved.id}`));
     },
   });
 
