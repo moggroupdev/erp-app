@@ -144,7 +144,7 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         label: { en: "Receptions", ar: "التسلميات" },
         href: "/fulfillment/receptions",
         icon: ReceiptText,
-        requiredPermission: PERMISSIONS.READ_RECEPTIONS,
+        requiredPermission: PERMISSIONS.READ_CUSTOMER_RECEPTIONS,
       },
       {
         label: { en: "Complaints", ar: "الشكاوي" },
