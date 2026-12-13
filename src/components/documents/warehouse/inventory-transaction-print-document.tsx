@@ -99,6 +99,16 @@ function getSourceDetails(
     ];
   }
 
+  if (transaction.contract) {
+    return [
+      {
+        label: translate("Contract review number", "رقم مراجعة العقد"),
+        value: transaction.contract.code,
+        mono: true,
+      },
+    ];
+  }
+
   return [];
 }
 

@@ -84,7 +84,7 @@ export default function Page() {
 
   const isDirty =
     notes.trim() !== "" || rows.some((row) => row.materialCode || row.quantity !== "" || row.notes.trim() !== "");
-  const confirmNavigation = useUnsavedChangesWarning(isDirty);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty);
 
   const usedCodes = useMemo(() => rows.map((row) => row.materialCode).filter((code): code is string => !!code), [rows]);
 
@@ -214,7 +214,7 @@ export default function Page() {
           h={40}
           w={40}
           onClick={() => {
-            if (confirmNavigation()) router.push(href("/procurement/requests-for-quotation"));
+            confirmNavigation(() => router.push(href("/procurement/requests-for-quotation")));
           }}
           aria-label={translation.back}
           title={translation.back}
@@ -321,7 +321,13 @@ export default function Page() {
                         >
                           {translate("Add material row", "إضافة صف مادة")}
                         </Button>
-                        <Button type="button" color="haze" size="xs" leftSection={<ListPlus size={14} />} onClick={openAddItems}>
+                        <Button
+                          type="button"
+                          color="haze"
+                          size="xs"
+                          leftSection={<ListPlus size={14} />}
+                          onClick={openAddItems}
+                        >
                           {translate("Add from requisitions", "إضافة من طلبات الشراء")}
                         </Button>
                       </div>
@@ -342,7 +348,7 @@ export default function Page() {
             color="dark"
             radius="md"
             onClick={() => {
-              if (confirmNavigation()) router.push(href("/procurement/requests-for-quotation"));
+              confirmNavigation(() => router.push(href("/procurement/requests-for-quotation")));
             }}
           >
             {translation.cancel}
@@ -354,6 +360,7 @@ export default function Page() {
       </form>
 
       <AddQuotationItemsModal opened={addItemsOpened} onClose={closeAddItems} onAdd={addFromRequisitions} />
+      {unsavedChangesModal}
     </div>
   );
 }
@@ -413,7 +420,7 @@ function ItemRow({
       </Table.Td>
       <Table.Td
         className={`focus-within:bg-haze-50/60 align-top! transition-colors${
-          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? "bg-clay-50" : ""
         }`}
       >
         {showUnitSelect(row) ? (

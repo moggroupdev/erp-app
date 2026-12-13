@@ -3,6 +3,7 @@ import type { PaginatedData } from "@/types/global";
 import type {
   ContractDetailed,
   ContractListItem,
+  ProductContractReviewListItem,
   CreatedLegacyContract,
   CreateLegacyContractDto,
   UpdateLegacyContractDto,
@@ -25,21 +26,49 @@ const contractsApi = {
     return await privateRequest<PaginatedData<ContractListItem>>({ url: "contracts", params, signal });
   },
 
+  async listByProduct({
+    privateRequest,
+    code,
+    params,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    params: Dictionary;
+    signal: AbortSignal;
+  }) {
+    return await privateRequest<PaginatedData<ProductContractReviewListItem>>({
+      url: `contracts/by-product/${encodeURIComponent(code)}`,
+      params,
+      signal,
+    });
+  },
+
+  async listByMaterial({
+    privateRequest,
+    code,
+    params,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    params: Dictionary;
+    signal: AbortSignal;
+  }) {
+    return await privateRequest<PaginatedData<ContractListItem>>({
+      url: `contracts/by-material/${encodeURIComponent(code)}`,
+      params,
+      signal,
+    });
+  },
+
   async get({ privateRequest, id, signal }: { privateRequest: PrivateRequest; id: string; signal?: AbortSignal }) {
     return await privateRequest<ContractDetailed>({ url: `contracts/${id}`, signal });
   },
 
-  async validateLegacyContract({
-    privateRequest,
-    dto,
-  }: {
-    privateRequest: PrivateRequest;
-    dto: ValidateLegacyContractDto;
-  }) {
+  async validateLegacyContract({ privateRequest, dto }: { privateRequest: PrivateRequest; dto: ValidateLegacyContractDto }) {
     const { contractId, ...body } = dto;
-    const url = contractId
-      ? `contracts/legacy/${contractId}/validate-contract`
-      : "contracts/legacy/validate-contract";
+    const url = contractId ? `contracts/legacy/${contractId}/validate-contract` : "contracts/legacy/validate-contract";
     return await privateRequest<{ ok: true }>({ method: "POST", url, data: body });
   },
 
@@ -52,9 +81,7 @@ const contractsApi = {
     dto: ValidateLegacyContractItemsDto;
     contractId?: string;
   }) {
-    const url = contractId
-      ? `contracts/legacy/${contractId}/validate-items`
-      : "contracts/legacy/validate-items";
+    const url = contractId ? `contracts/legacy/${contractId}/validate-items` : "contracts/legacy/validate-items";
     return await privateRequest<{ ok: true }>({ method: "POST", url, data: dto });
   },
 
@@ -66,9 +93,7 @@ const contractsApi = {
     dto: ValidateLegacyContractUnitsDto | ValidateUpdateLegacyContractUnitsDto;
   }) {
     const { contractId, ...body } = dto;
-    const url = contractId
-      ? `contracts/legacy/${contractId}/validate-units`
-      : "contracts/legacy/validate-units";
+    const url = contractId ? `contracts/legacy/${contractId}/validate-units` : "contracts/legacy/validate-units";
     return await privateRequest<{ ok: true }>({ method: "POST", url, data: body });
   },
 

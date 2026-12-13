@@ -1,0 +1,28 @@
+import type { PermissionDomainDefinition } from "../types";
+
+export const SALES_DOMAIN = {
+  domain: "sales",
+  label: { en: "Sales & Customers", ar: "المبيعات والعملاء" },
+  resources: [
+    {
+      key: "customers",
+      label: { en: "Customers", ar: "العملاء" },
+      permissions: {
+        read_customers: { en: "View customers", ar: "عرض العملاء" },
+        add_customer: { en: "Add customer", ar: "إضافة عميل" },
+        update_customer: { en: "Update customer", ar: "تحديث عميل" },
+        merge_customers: { en: "Merge customers", ar: "دمج العملاء" },
+        print_customers_list: { en: "Print customers list", ar: "طباعة قائمة العملاء" },
+      },
+    },
+    {
+      key: "contract_reviews",
+      label: { en: "Contract reviews", ar: "مراجعات العقود" },
+      permissions: {
+        read_contracts: { en: "View contract reviews", ar: "عرض مراجعات العقود" },
+        add_legacy_contract: { en: "Add legacy contract review", ar: "إضافة مراجعة عقد مرحلية" },
+        update_legacy_contract: { en: "Update legacy contract review", ar: "تحديث مراجعة عقد مرحلية" },
+      },
+    },
+  ],
+} as const satisfies PermissionDomainDefinition;

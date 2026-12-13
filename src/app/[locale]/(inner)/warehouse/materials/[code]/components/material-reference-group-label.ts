@@ -29,5 +29,11 @@ export function getMaterialReferenceGroupLabel(
       return translate("Quotation requests", "طلبات عروض الأسعار");
     case "supplierQuotations":
       return translate("Supplier quotations", "عروض أسعار الموردين");
+    case "contractItems":
+      return translate("Contract review lines", "بنود مراجعة العقد");
+    case "offerItems":
+      return translate("Offer lines", "بنود العرض");
+    case "inquiryItems":
+      return translate("Inquiry lines", "بنود الاستفسار");
   }
 }

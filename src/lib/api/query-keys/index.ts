@@ -1,4 +1,4 @@
-export type ListFilters = Record<string, string | number | boolean | null | undefined>;
+export type ListFilters = Record<string, string | number | boolean | string[] | null | undefined>;
 
 /**
  * Central React Query cache keys for the app.
@@ -52,8 +52,7 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.suppliers.details(), id] as const,
     addresses: (id: string) => [...queryKeys.suppliers.detail(id), "addresses"] as const,
     contactPersons: (id: string) => [...queryKeys.suppliers.detail(id), "contact-persons"] as const,
-    advancePaymentCertificates: (id: string) =>
-      [...queryKeys.suppliers.detail(id), "advance-payment-certificates"] as const,
+    advancePaymentCertificates: (id: string) => [...queryKeys.suppliers.detail(id), "advance-payment-certificates"] as const,
   },
   customers: {
     all: ["customers"] as const,
@@ -70,6 +69,10 @@ export const queryKeys = {
     all: ["contracts"] as const,
     lists: () => [...queryKeys.contracts.all, "list"] as const,
     list: (filters: ListFilters) => [...queryKeys.contracts.lists(), filters] as const,
+    byProduct: (code: string) => [...queryKeys.contracts.all, "by-product", code] as const,
+    byProductList: (code: string, filters: ListFilters) => [...queryKeys.contracts.byProduct(code), filters] as const,
+    byMaterial: (code: string) => [...queryKeys.contracts.all, "by-material", code] as const,
+    byMaterialList: (code: string, filters: ListFilters) => [...queryKeys.contracts.byMaterial(code), filters] as const,
     details: () => [...queryKeys.contracts.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.contracts.details(), id] as const,
   },
@@ -226,6 +229,21 @@ export const queryKeys = {
         isStandard?: boolean;
         emptyOnly?: boolean;
       }) => [...queryKeys.reports.production.all, "bom-follow-up", filters] as const,
+    },
+    sales: {
+      all: ["reports", "sales"] as const,
+      contractsSummary: (filters?: { from?: string; to?: string; sort?: string }) =>
+        [...queryKeys.reports.sales.all, "contracts-summary", filters] as const,
+      itemSales: (filters?: {
+        from?: string;
+        to?: string;
+        sort?: string;
+        mainCategoryId?: string;
+        subCategoryId?: string;
+        scope?: string;
+      }) => [...queryKeys.reports.sales.all, "item-sales", filters] as const,
+      productHistory: (productCode: string, filters?: { from?: string; to?: string }) =>
+        [...queryKeys.reports.sales.all, "product-history", productCode, filters] as const,
     },
   },
   dashboard: {

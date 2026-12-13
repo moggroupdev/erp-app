@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@mantine/core";
-import LayoutBox from "@/components/ui/layout-box";
+import { ArrowLeft } from "lucide-react";
 import ErrorAlert from "@/components/ui/error-alert";
 import type { SelectableProduct } from "@/components/global/selections/remote-based/select-product";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -12,9 +12,13 @@ import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
+import { SALES_LINE_KINDS, type SalesLineKind } from "@/lib/constants/enums/derived/sales-line-kinds";
+import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
+import { MATERIAL_UNITS } from "@/lib/constants/enums/material-units";
 import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
+import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import CreateStepper from "./create/create-stepper";
 import ContractStep from "./create/steps/contract-step";
 import LinesStep from "./create/steps/lines-step";
@@ -28,7 +32,10 @@ import {
   getMaxReachableLegacyStep,
   isImportedSource,
   isItemUntouched,
+  isMaterialDraft,
+  isProductDraft,
   legacyFormSnapshot,
+  productItems,
   type ItemDraft,
   type LegacyFormInitial,
   unitsForQuantity,
@@ -40,9 +47,33 @@ import {
 const CREATE_TITLE = { en: "Add Legacy Contract Review", ar: "إضافة مراجعة عقد مرحلية" };
 const EDIT_TITLE = { en: "Edit Legacy Contract Review", ar: "تعديل مراجعة عقد مرحلية" };
 
-type LegacyContractFormProps =
-  | { mode: "create" }
-  | { mode: "edit"; contractId: string; initial: LegacyFormInitial };
+type LegacyContractFormProps = { mode: "create" } | { mode: "edit"; contractId: string; initial: LegacyFormInitial };
+
+export function LegacyFormPage({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+  const { translate, translation } = useI18n();
+
+  return (
+    <div className="flex min-h-full flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            className="inline-flex! size-10! shrink-0 items-center justify-center p-0! max-sm:size-[34px]! max-sm:[&_svg]:size-4!"
+            onClick={onBack}
+            title={translation.back}
+            variant="light"
+            color="dark"
+            radius={20}
+            p={0}
+          >
+            <ArrowLeft size={18} style={{ transform: `rotateY(${translate("0", "180deg")})` }} />
+          </Button>
+          <h1 className="min-w-0 text-lg! sm:text-2xl!">{title}</h1>
+        </div>
+      </header>
+      {children}
+    </div>
+  );
+}
 
 export default function LegacyContractForm(props: LegacyContractFormProps) {
   const { locale, translate } = useI18n();
@@ -115,7 +146,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     items,
   ]);
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty);
 
   const contractInput = {
     customerId,
@@ -154,7 +185,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     onSuccess: async (saved) => {
       setSubmitted(true);
       await queryClient.invalidateQueries({ queryKey: queryKeys.contracts.all });
-      router.push(href(`/sales/contracts/${saved.id}`));
+      router.replace(href(`/sales/contracts/${saved.id}`));
     },
   });
 
@@ -192,11 +223,25 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
       await contractsApi.validateLegacyItems({
         privateRequest,
         contractId,
-        dto: { items: items.map((item) => ({ productDimensionId: item.productDimensionId! })) },
+        dto: {
+          items: items.map((item) =>
+            isMaterialDraft(item)
+              ? {
+                  itemType: LINE_ITEM_TYPES.MATERIAL,
+                  materialCode: item.materialCode!,
+                  unitOfMeasurementSelected: item.unitOfMeasurementSelected!,
+                }
+              : {
+                  itemType: LINE_ITEM_TYPES.PRODUCT,
+                  productDimensionId: item.productDimensionId!,
+                },
+          ),
+        },
       });
       return;
     }
     if (index === 2) {
+      if (productItems(items).length === 0) return;
       const unitsPayload = {
         customerId: customerId!,
         legacyNumber,
@@ -210,17 +255,28 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
         privateRequest,
         dto: {
           ...(contractId ? { contractId } : {}),
-          items: isEdit
-            ? buildUpdateLegacyContractDto(unitsPayload).items
-            : buildLegacyContractDto(unitsPayload).items,
+          items: isEdit ? buildUpdateLegacyContractDto(unitsPayload).items : buildLegacyContractDto(unitsPayload).items,
         },
       });
     }
   }
 
+  function nextStepFrom(current: number) {
+    if (current === 1 && productItems(items).length === 0) return 3;
+    return current + 1;
+  }
+
+  function previousStepFrom(current: number) {
+    if (current === 3 && productItems(items).length === 0) return 1;
+    return current - 1;
+  }
+
   async function goToStep(target: number) {
     if (stepValidating || mutation.isPending) return;
     if (target === step || target < 0 || target > 3) return;
+    if (target === 2 && productItems(items).length === 0) {
+      target = target > step ? 3 : 1;
+    }
 
     if (target < step) {
       setStepError(null);
@@ -232,6 +288,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     setStepValidating(true);
     try {
       for (let index = step; index < target; index++) {
+        if (index === 2 && productItems(items).length === 0) continue;
         const error = clientErrorForStep(index);
         if (error) {
           setStepError(error);
@@ -253,13 +310,13 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
   }
 
   function goNext() {
-    void goToStep(step + 1);
+    void goToStep(nextStepFrom(step));
   }
 
   function goBack() {
     if (stepValidating) return;
     setStepError(null);
-    setStep((current) => Math.max(current - 1, 0));
+    setStep((current) => Math.max(previousStepFrom(current), 0));
   }
 
   function saveContract() {
@@ -290,13 +347,29 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     clearStepError();
   }
 
+  function changeLineKind(key: string, lineKind: SalesLineKind) {
+    setItems((current) =>
+      current.map((item) => {
+        if (item.key !== key || item.lineKind === lineKind || item.id) return item;
+        return {
+          ...createEmptyItem(lineKind),
+          key: item.key,
+          title: item.title,
+          unitPrice: item.unitPrice,
+          notes: item.notes,
+        };
+      }),
+    );
+    clearStepError();
+  }
+
   function applyProduct(key: string, product: SelectableProduct | null) {
     setItems((current) =>
       current.map((item) => {
-        if (item.key !== key) return item;
+        if (item.key !== key || !isProductDraft(item)) return item;
         if (!product) {
           return {
-            ...createEmptyItem(),
+            ...createEmptyItem(SALES_LINE_KINDS.PRODUCT),
             key: item.key,
             id: item.id,
             unitPrice: item.unitPrice,
@@ -323,6 +396,43 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
     clearStepError();
   }
 
+  function applyMaterial(key: string, material: MaterialWithUnitConversionsSelection | null) {
+    setItems((current) =>
+      current.map((item) => {
+        if (item.key !== key || !isMaterialDraft(item)) return item;
+        if (!material) {
+          return {
+            ...createEmptyItem(item.lineKind),
+            key: item.key,
+            id: item.id,
+            unitPrice: item.unitPrice,
+            quantity: item.quantity,
+            notes: item.notes,
+          };
+        }
+        const keepTitle = item.title.trim() !== "" && item.title !== item.materialTitle;
+        const conversions = material.unitConversions ?? [];
+        const isSupplied = item.lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+        const unitOfMeasurementSelected = isSupplied
+          ? MATERIAL_UNITS.COUNT
+          : conversions.length > 0
+            ? null
+            : material.unitOfMeasurement;
+        return {
+          ...item,
+          materialCode: material.code,
+          materialTitle: material.title,
+          materialBaseUnit: material.unitOfMeasurement,
+          materialUnitConversions: conversions,
+          unitOfMeasurementSelected,
+          title: keepTitle ? item.title : material.title,
+          quantity: isSupplied && (item.quantity === "" || item.quantity === 0) ? 1 : item.quantity,
+        };
+      }),
+    );
+    clearStepError();
+  }
+
   function updateQuantity(key: string, raw: number | string) {
     const item = items.find((row) => row.key === key);
     if (!item) return;
@@ -331,6 +441,19 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
       clearStepError();
       return;
     }
+
+    if (isMaterialDraft(item)) {
+      const quantity = Number(raw);
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
+        clearStepError();
+        return;
+      }
+      setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity } : row)));
+      clearStepError();
+      return;
+    }
+
     const quantity = Math.trunc(Number(raw));
     if (!Number.isFinite(quantity) || quantity < 1) {
       setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
@@ -360,14 +483,13 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
       }, 0);
 
   return (
-    <LayoutBox
-      header={{
-        title: translate(pageTitle.en, pageTitle.ar),
-        backLink: true,
-        confirmNavigate: confirmNavigation,
+    <LegacyFormPage
+      title={translate(pageTitle.en, pageTitle.ar)}
+      onBack={() => {
+        confirmNavigation(() => router.back());
       }}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <CreateStepper
           active={step}
           maxReachable={maxReachable}
@@ -397,15 +519,15 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           <LinesStep
             items={items}
             setItems={setItems}
+            changeLineKind={changeLineKind}
             applyProduct={applyProduct}
+            applyMaterial={applyMaterial}
             updateQuantity={updateQuantity}
             clearStepError={clearStepError}
           />
         ) : null}
 
-        {step === 2 ? (
-          <UnitsStep items={items} setItems={setItems} clearStepError={clearStepError} />
-        ) : null}
+        {step === 2 ? <UnitsStep items={productItems(items)} setItems={setItems} clearStepError={clearStepError} /> : null}
 
         {step === 3 ? (
           <ReviewStep
@@ -424,7 +546,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
         {stepError ? <ErrorAlert error={stepError} /> : null}
         {apiError ? <ErrorAlert error={apiError} /> : null}
 
-        <div className="flex items-center justify-between gap-3 border-t border-gray-200 pt-4">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
           {step > 0 ? (
             <Button type="button" variant="light" color="dark" disabled={stepValidating} onClick={goBack}>
               {translate("Back", "رجوع")}
@@ -433,23 +555,11 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
             <span />
           )}
           {step < 3 ? (
-            <Button
-              key="next"
-              type="button"
-              color="haze"
-              loading={stepValidating}
-              onClick={() => void goNext()}
-            >
+            <Button key="next" type="button" color="haze" loading={stepValidating} onClick={() => void goNext()}>
               {translate("Next", "التالي")}
             </Button>
           ) : (
-            <Button
-              key="save"
-              type="button"
-              color="haze"
-              loading={mutation.isPending}
-              onClick={saveContract}
-            >
+            <Button key="save" type="button" color="haze" loading={mutation.isPending} onClick={saveContract}>
               {isEdit
                 ? translate("Save changes", "حفظ التعديلات")
                 : translate("Create legacy contract review", "إنشاء مراجعة العقد المرحلية")}
@@ -457,6 +567,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           )}
         </div>
       </form>
-    </LayoutBox>
+      {unsavedChangesModal}
+    </LegacyFormPage>
   );
 }

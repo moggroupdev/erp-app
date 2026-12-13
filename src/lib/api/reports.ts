@@ -17,6 +17,9 @@ import type {
   PurchasingMaterialsPriceOutliers,
   PurchasingMaterialsAveragePriceGaps,
   ProductionBomFollowUpReport,
+  SalesContractsSummary,
+  SalesItemSales,
+  SalesProductHistory,
 } from "@/types/reports";
 
 const reportsApi = {
@@ -382,6 +385,74 @@ const reportsApi = {
           isStandard: isStandard === undefined ? undefined : String(isStandard),
           emptyOnly: emptyOnly === undefined ? undefined : String(emptyOnly),
         },
+        signal,
+      });
+    },
+  },
+
+  sales: {
+    async getContractsSummary({
+      privateRequest,
+      from,
+      to,
+      sort,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      from?: string;
+      to?: string;
+      sort?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<SalesContractsSummary>({
+        url: "reports/sales/contracts-summary",
+        params: { from, to, sort },
+        signal,
+      });
+    },
+
+    async getItemSales({
+      privateRequest,
+      from,
+      to,
+      sort,
+      mainCategoryId,
+      subCategoryId,
+      scope,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      from?: string;
+      to?: string;
+      sort?: string;
+      mainCategoryId?: string;
+      subCategoryId?: string;
+      scope?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<SalesItemSales>({
+        url: "reports/sales/item-sales",
+        params: { from, to, sort, mainCategoryId, subCategoryId, scope },
+        signal,
+      });
+    },
+
+    async getProductHistory({
+      privateRequest,
+      productCode,
+      from,
+      to,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      productCode: string;
+      from?: string;
+      to?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<SalesProductHistory>({
+        url: "reports/sales/product-history",
+        params: { productCode, from, to },
         signal,
       });
     },

@@ -11,6 +11,7 @@ import {
   MATERIAL_PURCHASING_REPORT_PERMISSIONS,
   MATERIAL_REPORT_PERMISSIONS,
   PRODUCTION_REPORT_PERMISSIONS,
+  SALES_REPORT_PERMISSIONS,
 } from "@/lib/constants/enums/permissions";
 
 const PAGE_TITLE = { en: "Reports", ar: "التقارير" };
@@ -36,6 +37,18 @@ export default function Page() {
 
       <main>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <PermissionGuard permission={SALES_REPORT_PERMISSIONS}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Sales Reports", ar: "تقارير المبيعات" },
+                description: {
+                  en: "Sales analytics for contract reviews, starting with status, money, origin, and customer totals.",
+                  ar: "تحليلات المبيعات لمراجعات العقود، بدءاً بإجماليات الحالة والمبالغ والأصل والعملاء.",
+                },
+                href: "/reports/sales",
+              }}
+            />
+          </PermissionGuard>
           <PermissionGuard permission={MATERIAL_REPORT_PERMISSIONS}>
             <ReportLinkCard
               report={{

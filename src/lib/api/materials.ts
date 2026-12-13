@@ -1,4 +1,4 @@
-import type { Dictionary, PrivateRequest } from "@/types/api";
+import type { Dictionary, PrivateRequest, RequestParams } from "@/types/api";
 import type { PaginatedData } from "@/types/global";
 import type {
   Material,
@@ -41,7 +41,7 @@ const materialsApi = {
     signal,
   }: {
     privateRequest: PrivateRequest;
-    params: Dictionary;
+    params: RequestParams;
     signal: AbortSignal;
   }) {
     return await privateRequest<PaginatedData<MaterialWithUnitConversions>>({ url: "materials", params, signal });
@@ -152,15 +152,7 @@ const materialsApi = {
     });
   },
 
-  async setType({
-    privateRequest,
-    code,
-    dto,
-  }: {
-    privateRequest: PrivateRequest;
-    code: string;
-    dto: SetMaterialTypeDto;
-  }) {
+  async setType({ privateRequest, code, dto }: { privateRequest: PrivateRequest; code: string; dto: SetMaterialTypeDto }) {
     return await privateRequest<Material>({ method: "PATCH", url: `materials/${code}/material-type`, data: dto });
   },
 
@@ -179,15 +171,7 @@ const materialsApi = {
     });
   },
 
-  async delete({
-    privateRequest,
-    code,
-    dto,
-  }: {
-    privateRequest: PrivateRequest;
-    code: string;
-    dto: DeleteMaterialDto;
-  }) {
+  async delete({ privateRequest, code, dto }: { privateRequest: PrivateRequest; code: string; dto: DeleteMaterialDto }) {
     return await privateRequest<void>({ method: "DELETE", url: `materials/${code}`, data: dto });
   },
 
@@ -213,15 +197,7 @@ const materialsApi = {
     });
   },
 
-  async merge({
-    privateRequest,
-    code,
-    dto,
-  }: {
-    privateRequest: PrivateRequest;
-    code: string;
-    dto: MergeMaterialDto;
-  }) {
+  async merge({ privateRequest, code, dto }: { privateRequest: PrivateRequest; code: string; dto: MergeMaterialDto }) {
     return await privateRequest<Material>({ method: "POST", url: `materials/${code}/merge`, data: dto });
   },
 

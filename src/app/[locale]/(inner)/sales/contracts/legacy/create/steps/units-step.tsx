@@ -93,7 +93,7 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             className={[
@@ -147,10 +147,7 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
               {translate("Units to fill", "الوحدات المراد تعبئتها")}
             </p>
             <p className="mt-1 text-sm font-medium text-gray-800">
-              {translate(
-                `${unitTotal} units across ${items.length} lines`,
-                `${unitTotal} وحدة عبر ${items.length} بند`,
-              )}
+              {translate(`${unitTotal} units across ${items.length} lines`, `${unitTotal} وحدة عبر ${items.length} بند`)}
             </p>
           </div>
 
@@ -183,7 +180,7 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
         const allFilled = unitCount > 0 && filledCount === unitCount;
 
         return (
-          <article key={item.key} className="overflow-hidden rounded-xl border border-gray-200">
+          <article key={item.key} className="overflow-hidden rounded-xl bg-white">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2.5">
               <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gray-900">
                 <span className="bg-haze-100 text-haze-700 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-semibold">

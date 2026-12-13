@@ -128,7 +128,7 @@ function ItemRow({
       </Table.Td>
       <Table.Td
         className={`focus-within:bg-haze-50/60 transition-colors${
-          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? "bg-clay-50" : ""
         }`}
       >
         {showUnitSelect(row) ? (
@@ -236,7 +236,7 @@ export default function Page() {
     [productionSubDepartment, notes, rows],
   );
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty && !submitted);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
 
   const usedMaterialCodes = useMemo(
     () => rows.map((row) => row.materialCode).filter((code): code is string => !!code),
@@ -454,7 +454,7 @@ export default function Page() {
             color="dark"
             radius="md"
             onClick={() => {
-              if (confirmNavigation()) router.push(getLocalizedHref("/procurement/material-requisitions"));
+              confirmNavigation(() => router.push(getLocalizedHref("/procurement/material-requisitions")));
             }}
           >
             {translation.cancel}
@@ -490,6 +490,7 @@ export default function Page() {
           {error && <ErrorAlert error={error} />}
         </div>
       </Modal>
+      {unsavedChangesModal}
     </LayoutBox>
   );
 }

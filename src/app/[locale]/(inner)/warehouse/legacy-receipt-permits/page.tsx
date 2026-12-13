@@ -18,18 +18,12 @@ import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import { queryKeys } from "@/lib/api/query-keys";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
-import type {
-  LegacyReceiptPermitCreatePayload,
-  LegacyReceiptPermitCreateResult,
-} from "@/types/legacy-receipt-permit";
+import type { LegacyReceiptPermitCreatePayload, LegacyReceiptPermitCreateResult } from "@/types/legacy-receipt-permit";
 import { getInitialMaterialUnit } from "@/lib/helpers/unit-conversion";
 import ErrorAlert from "@/components/ui/error-alert";
 import ProtectedLink from "@/components/ui/protected-link";
 import SelectSupplier from "@/components/global/selections/remote-based/select-supplier";
-import InvoicePdfSection, {
-  emptyInvoice,
-  type InvoiceFormState,
-} from "./components/invoice-pdf-section";
+import InvoicePdfSection, { emptyInvoice, type InvoiceFormState } from "./components/invoice-pdf-section";
 import PermitBlock, {
   createEmptyItem,
   createEmptyPermit,
@@ -114,7 +108,7 @@ export default function Page() {
         permit.items.some((item) => !!item.materialCode || item.quantity !== "" || item.unitPrice !== ""),
     );
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty && !result);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !result);
 
   const itemsTotal = useMemo(() => {
     return permits.reduce((sum, permit) => {
@@ -168,19 +162,13 @@ export default function Page() {
       }
       if (!permit.receivedAt) {
         throw new Error(
-          translate(
-            `Permit \`${legacyNumber}\` needs a date.`,
-            `إذن الإضافة \`${legacyNumber}\` يحتاج تاريخًا.`,
-          ),
+          translate(`Permit \`${legacyNumber}\` needs a date.`, `إذن الإضافة \`${legacyNumber}\` يحتاج تاريخًا.`),
         );
       }
       const receivedAtIso = dateOnlyToTwoPmIso(permit.receivedAt);
       if (!receivedAtIso) {
         throw new Error(
-          translate(
-            `Invalid date for permit \`${legacyNumber}\`.`,
-            `تاريخ إذن الإضافة \`${legacyNumber}\` غير صالح.`,
-          ),
+          translate(`Invalid date for permit \`${legacyNumber}\`.`, `تاريخ إذن الإضافة \`${legacyNumber}\` غير صالح.`),
         );
       }
 
@@ -233,9 +221,7 @@ export default function Page() {
 
     const legacyNumbers = payloadPermits.map((permit) => permit.legacyNumber);
     if (new Set(legacyNumbers).size !== legacyNumbers.length) {
-      throw new Error(
-        translate("Addition permit numbers must be unique.", "أرقام أذون الإضافة يجب أن تكون فريدة."),
-      );
+      throw new Error(translate("Addition permit numbers must be unique.", "أرقام أذون الإضافة يجب أن تكون فريدة."));
     }
 
     return {
@@ -248,8 +234,7 @@ export default function Page() {
           totalPurchases: typeof invoice.totalPurchases === "number" ? invoice.totalPurchases : null,
           totalDiscount: typeof invoice.totalDiscount === "number" ? invoice.totalDiscount : null,
           vatAmount: typeof invoice.vatAmount === "number" ? invoice.vatAmount : null,
-          withholdingTaxAmount:
-            typeof invoice.withholdingTaxAmount === "number" ? invoice.withholdingTaxAmount : null,
+          withholdingTaxAmount: typeof invoice.withholdingTaxAmount === "number" ? invoice.withholdingTaxAmount : null,
           totalAmount: typeof invoice.totalAmount === "number" ? invoice.totalAmount : null,
         },
         permits: payloadPermits,
@@ -272,9 +257,7 @@ export default function Page() {
       setConfirmError("");
       setResult(data);
       setValidationError("");
-      toast.success(
-        translate("Legacy receipt entry saved successfully.", "تم حفظ إدخال إذن الإضافة المرحلي بنجاح."),
-      );
+      toast.success(translate("Legacy receipt entry saved successfully.", "تم حفظ إدخال إذن الإضافة المرحلي بنجاح."));
     },
   });
 
@@ -309,9 +292,7 @@ export default function Page() {
 
   function addItem(permitKey: string) {
     setPermits((prev) =>
-      prev.map((permit) =>
-        permit.key === permitKey ? { ...permit, items: [...permit.items, createEmptyItem()] } : permit,
-      ),
+      prev.map((permit) => (permit.key === permitKey ? { ...permit, items: [...permit.items, createEmptyItem()] } : permit)),
     );
   }
 
@@ -337,11 +318,7 @@ export default function Page() {
     );
   }
 
-  function handleMaterialSelect(
-    permitKey: string,
-    itemKey: string,
-    material: MaterialWithUnitConversionsSelection | null,
-  ) {
+  function handleMaterialSelect(permitKey: string, itemKey: string, material: MaterialWithUnitConversionsSelection | null) {
     if (!material) {
       updateItem(permitKey, itemKey, {
         materialCode: null,
@@ -404,7 +381,7 @@ export default function Page() {
                 <ProtectedLink
                   permission={PERMISSIONS.READ_MATERIAL_PURCHASE_ORDERS}
                   href={`/procurement/material-orders/${result.materialPurchaseOrder.id}`}
-                  className="font-mono font-semibold text-haze-700 hover:underline"
+                  className="text-haze-700 font-mono font-semibold hover:underline"
                 >
                   {result.materialPurchaseOrder.code}
                 </ProtectedLink>
@@ -414,7 +391,7 @@ export default function Page() {
                 <ProtectedLink
                   permission={PERMISSIONS.READ_SUPPLIER_INVOICES}
                   href={`/procurement/supplier-invoices/${result.supplierInvoice.id}`}
-                  className="font-mono font-semibold text-haze-700 hover:underline"
+                  className="text-haze-700 font-mono font-semibold hover:underline"
                 >
                   {result.supplierInvoice.invoiceNumber}
                 </ProtectedLink>
@@ -428,7 +405,7 @@ export default function Page() {
                     <ProtectedLink
                       permission={PERMISSIONS.READ_INVENTORY_TRANSACTIONS}
                       href={`/warehouse/transactions/${permit.inventoryTransaction.id}`}
-                      className="font-mono text-haze-700 hover:underline"
+                      className="text-haze-700 font-mono hover:underline"
                     >
                       {permit.inventoryTransaction.code}
                     </ProtectedLink>
@@ -463,7 +440,7 @@ export default function Page() {
       <PageHeading
         title={PAGE_TITLE}
         onBack={() => {
-          if (confirmNavigation()) router.back();
+          confirmNavigation(() => router.back());
         }}
       />
 
@@ -477,18 +454,13 @@ export default function Page() {
 
         <section className="overflow-hidden rounded-2xl bg-white">
           <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-haze-600 text-white">
+            <span className="bg-haze-600 flex size-10 items-center justify-center rounded-2xl text-white">
               <Building2 size={18} />
             </span>
             <div>
-              <h4 className="text-base font-semibold text-gray-950">
-                {translate("Supplier", "المورد")}
-              </h4>
+              <h4 className="text-base font-semibold text-gray-950">{translate("Supplier", "المورد")}</h4>
               <p className="text-sm text-gray-500">
-                {translate(
-                  "Select the supplier shown on the invoice.",
-                  "اختر المورد الظاهر في الفاتورة.",
-                )}
+                {translate("Select the supplier shown on the invoice.", "اختر المورد الظاهر في الفاتورة.")}
               </p>
             </div>
           </div>
@@ -548,7 +520,7 @@ export default function Page() {
             color="dark"
             radius="md"
             onClick={() => {
-              if (confirmNavigation()) router.push(getLocalizedHref("/warehouse/transactions"));
+              confirmNavigation(() => router.push(getLocalizedHref("/warehouse/transactions")));
             }}
           >
             {translation.cancel}
@@ -578,6 +550,7 @@ export default function Page() {
         itemsTotal={itemsTotal}
         permits={permitSummaries}
       />
+      {unsavedChangesModal}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
@@ -38,11 +38,7 @@ import {
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import { convertEnteredQuantityBetweenUnits } from "../helpers";
-import {
-  resolveDisplayUnit,
-  shouldShowMaterialUnitSelect,
-  toDisplayUnitPrice,
-} from "@/lib/helpers/unit-conversion";
+import { resolveDisplayUnit, shouldShowMaterialUnitSelect, toDisplayUnitPrice } from "@/lib/helpers/unit-conversion";
 import {
   getProductionSubDepartmentLabel,
   type ProductionSubDepartment,
@@ -188,7 +184,7 @@ function ItemRow({
       </Table.Td>
       <Table.Td
         className={`align-top! transition-colors focus-within:bg-teal-800/5${
-          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? " bg-clay-50" : ""
+          showUnitSelect(row) && row.materialCode && !row.unitOfMeasurementSelected ? "bg-clay-50" : ""
         }`}
       >
         {showUnitSelect(row) ? (
@@ -198,9 +194,7 @@ function ItemRow({
               const resolved = typeof next === "function" ? next(row.unitOfMeasurementSelected) : next;
               const nextUnit = (resolved as MaterialUnit | null) ?? null;
               const unlink =
-                nextUnit !== row.unitOfMeasurementSelected
-                  ? { supplierQuotationItemId: null, quotationCode: null }
-                  : {};
+                nextUnit !== row.unitOfMeasurementSelected ? { supplierQuotationItemId: null, quotationCode: null } : {};
               if (!nextUnit || !row.unitOfMeasurement || !row.unitOfMeasurementSelected) {
                 onUpdate(row.key, { unitOfMeasurementSelected: nextUnit, ...unlink });
                 return;
@@ -455,11 +449,11 @@ export default function OrderForm({
   const [invalidRowKey, setInvalidRowKey] = useState<string | null>(null);
   const [invalidPaymentTermKeys, setInvalidPaymentTermKeys] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
-  const [prefillDone, setPrefillDone] = useState(!requisitionIdParam);
+  const [appliedSeedId, setAppliedSeedId] = useState<string | null>(null);
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
   const [addOpened, { open: openAdd, close: closeAdd }] = useDisclosure(false);
   const [linkRowKey, setLinkRowKey] = useState<string | null>(null);
-  const editBaseline = useRef(initial ? JSON.stringify(initial) : null);
+  const [editBaseline] = useState<string | null>(() => (initial ? JSON.stringify(initial) : null));
 
   useDocumentTitle(
     `${translate(pageTitle.en, pageTitle.ar)} | ${translate("Material Purchase Orders", "أوامر توريد الخامات")}`,
@@ -476,8 +470,8 @@ export default function OrderForm({
     enabled: !!requisitionIdParam,
   });
 
-  useEffect(() => {
-    if (!requisitionIdParam || !seedRequisition || prefillDone) return;
+  if (seedRequisition && appliedSeedId !== seedRequisition.id) {
+    setAppliedSeedId(seedRequisition.id);
 
     if (getRequisitionStatus(seedRequisition) !== "approved") {
       setValidationError(
@@ -486,59 +480,55 @@ export default function OrderForm({
           "يمكن إنشاء أمر توريد فقط من طلبات الشراء المعتمدة بالكامل.",
         ),
       );
-      setPrefillDone(true);
-      return;
-    }
-
-    const remainingItems = seedRequisition.items.filter((item) => Number(item.quantityRemaining) > 1e-9);
-    if (remainingItems.length === 0) {
-      setValidationError(
-        translate("This requisition has no remaining quantity to order.", "لا توجد كمية متبقية للطلب في طلب الشراء هذا."),
-      );
-      setPrefillDone(true);
-      return;
-    }
-
-    setRows(
-      remainingItems.map((item) => {
-        const { factor } = resolveDisplayUnit(
-          item.unitOfMeasurementSelected,
-          item.material.unitOfMeasurement,
-          item.material.unitConversions,
+    } else {
+      const remainingItems = seedRequisition.items.filter((item) => Number(item.quantityRemaining) > 1e-9);
+      if (remainingItems.length === 0) {
+        setValidationError(
+          translate("This requisition has no remaining quantity to order.", "لا توجد كمية متبقية للطلب في طلب الشراء هذا."),
         );
-        const unitPrice =
-          item.unitPrice != null && Number(item.unitPrice) > 0 ? toDisplayUnitPrice(Number(item.unitPrice), factor) : "";
+      } else {
+        setRows(
+          remainingItems.map((item) => {
+            const { factor } = resolveDisplayUnit(
+              item.unitOfMeasurementSelected,
+              item.material.unitOfMeasurement,
+              item.material.unitConversions,
+            );
+            const unitPrice =
+              item.unitPrice != null && Number(item.unitPrice) > 0 ? toDisplayUnitPrice(Number(item.unitPrice), factor) : "";
 
-        return {
-          key: createRowKey(),
-          materialCode: item.materialCode,
-          materialTitle: item.material.title,
-          materialType: item.material.materialType,
-          unitOfMeasurement: item.material.unitOfMeasurement,
-          unitConversions: item.material.unitConversions,
-          unitOfMeasurementSelected: item.unitOfMeasurementSelected,
-          quantity: Number(item.quantityRemaining),
-          unitPrice,
-          notes: item.notes ?? "",
-          supplierQuotationItemId: null,
-          quotationCode: null,
-          allocations: [
-            {
-              materialPurchaseRequisitionItemId: item.id,
-              requisitionId: seedRequisition.id,
-              requisitionCode: seedRequisition.code,
-              productionSubDepartment: seedRequisition.productionSubDepartment,
+            return {
+              key: createRowKey(),
+              materialCode: item.materialCode,
+              materialTitle: item.material.title,
+              materialType: item.material.materialType,
+              unitOfMeasurement: item.material.unitOfMeasurement,
+              unitConversions: item.material.unitConversions,
               unitOfMeasurementSelected: item.unitOfMeasurementSelected,
-              quantityRemaining: Number(item.quantityRemaining),
-              quantityAllocated: Number(item.quantityRemaining),
-            },
-          ],
-        };
-      }),
-    );
+              quantity: Number(item.quantityRemaining),
+              unitPrice,
+              notes: item.notes ?? "",
+              supplierQuotationItemId: null,
+              quotationCode: null,
+              allocations: [
+                {
+                  materialPurchaseRequisitionItemId: item.id,
+                  requisitionId: seedRequisition.id,
+                  requisitionCode: seedRequisition.code,
+                  productionSubDepartment: seedRequisition.productionSubDepartment,
+                  unitOfMeasurementSelected: item.unitOfMeasurementSelected,
+                  quantityRemaining: Number(item.quantityRemaining),
+                  quantityAllocated: Number(item.quantityRemaining),
+                },
+              ],
+            };
+          }),
+        );
+      }
+    }
+  }
 
-    setPrefillDone(true);
-  }, [requisitionIdParam, seedRequisition, prefillDone, translate]);
+  const prefillDone = !requisitionIdParam || appliedSeedId === seedRequisition?.id;
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -603,9 +593,9 @@ export default function OrderForm({
   const error = validationError || (mutation.error ? getErrorMessage(locale, mutation.error) : "");
 
   const isDirty = useMemo(() => {
-    if (isEdit && editBaseline.current) {
+    if (isEdit && editBaseline) {
       return (
-        editBaseline.current !==
+        editBaseline !==
         JSON.stringify({
           supplierId,
           deliveryLocation,
@@ -632,9 +622,9 @@ export default function OrderForm({
       rows.length > 0 ||
       paymentDirty
     );
-  }, [isEdit, supplierId, deliveryLocation, deliveryTiming, deliveryPeriodDays, notes, rows, paymentTerms]);
+  }, [isEdit, editBaseline, supplierId, deliveryLocation, deliveryTiming, deliveryPeriodDays, notes, rows, paymentTerms]);
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty && !submitted);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
 
   const excludedRequisitionItemIds = useMemo(
     () => rows.flatMap((row) => row.allocations.map((allocation) => allocation.materialPurchaseRequisitionItemId)),
@@ -882,6 +872,7 @@ export default function OrderForm({
       <div className="flex min-h-full flex-col gap-5">
         <CreateOrderHeading title={pageTitle} onBack={() => router.back()} />
         <LoadingSection message={translate("Loading requisition", "جاري تحميل طلب الشراء")} />
+        {unsavedChangesModal}
       </div>
     );
   }
@@ -898,6 +889,7 @@ export default function OrderForm({
             onClick: () => router.push(getLocalizedHref("/procurement/material-orders")),
           }}
         />
+        {unsavedChangesModal}
       </div>
     );
   }
@@ -907,7 +899,7 @@ export default function OrderForm({
       <CreateOrderHeading
         title={pageTitle}
         onBack={() => {
-          if (confirmNavigation()) router.back();
+          confirmNavigation(() => router.back());
         }}
       />
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
@@ -924,9 +916,7 @@ export default function OrderForm({
           supplierId={supplierId}
           setSupplierId={(next) => {
             setSupplierId(next);
-            setRows((current) =>
-              current.map((row) => ({ ...row, supplierQuotationItemId: null, quotationCode: null })),
-            );
+            setRows((current) => current.map((row) => ({ ...row, supplierQuotationItemId: null, quotationCode: null })));
           }}
           onSupplierSelect={() => setValidationError("")}
           deliveryLocation={deliveryLocation}
@@ -1138,7 +1128,7 @@ export default function OrderForm({
             color="dark"
             radius="md"
             onClick={() => {
-              if (confirmNavigation()) router.push(getLocalizedHref("/procurement/material-orders"));
+              confirmNavigation(() => router.push(getLocalizedHref("/procurement/material-orders")));
             }}
           >
             {translation.cancel}
@@ -1206,6 +1196,7 @@ export default function OrderForm({
           onSave={handleLinkSave}
         />
       )}
+      {unsavedChangesModal}
     </div>
   );
 }

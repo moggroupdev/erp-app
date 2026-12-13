@@ -1,12 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Menu, Table } from "@mantine/core";
-import { Pencil } from "lucide-react";
+import { Button, Menu, Table, Tabs } from "@mantine/core";
+import { ArrowLeft, Pencil } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
-import LayoutBox from "@/components/ui/layout-box";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
@@ -21,16 +21,25 @@ import useHasPermission from "@/hooks/use-has-permission";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
+import {
+  getSalesLineKind,
+  getSalesLineKindLabel,
+  SALES_LINE_KINDS,
+  type SalesLineKind,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
+import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
+import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import type { ContractItem, ContractProductUnit } from "@/types/contract";
-import { isOpenLegacyContract } from "../helpers";
+import { isOpenLegacyContract, partitionContractItemsByKind } from "../helpers";
 import ContractDetails from "./components/contract-details";
 
 const PAGE_TITLE = { en: "Contract Review Details", ar: "تفاصيل مراجعة العقد" };
@@ -75,6 +84,7 @@ function UnitDate({ value, locale }: { value: string | null; locale: Locale }) {
 export default function Page() {
   const { locale, translate, translation } = useI18n();
   const href = useLocaleHref();
+  const router = useRouter();
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
@@ -98,62 +108,72 @@ export default function Page() {
   );
 
   return (
-    <LayoutBox
-      header={{
-        backLink: true,
-        title: translate(PAGE_TITLE.en, PAGE_TITLE.ar),
-        sideElements: (
-          <div className="flex items-center gap-3">
-            <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
-            <ActionsMenu>
-              {contract && canUpdateLegacyContract && isOpenLegacyContract(contract) && (
-                <Menu.Item
-                  component={Link}
-                  href={href(`/sales/contracts/legacy/${contract.id}/edit`)}
-                  leftSection={<Pencil size={14} />}
-                >
-                  {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
-                </Menu.Item>
-              )}
-              {contract && (
-                <PrintDocument
-                  title={translate(
-                    `${PAGE_TITLE.en} - ${contract.code} - Items`,
-                    `${PAGE_TITLE.ar} - ${contract.code} - البنود`,
-                  )}
-                  buttonLabel={translate("Print contract review", "طباعة مراجعة العقد")}
-                  buttonType="menu"
-                  paperWidth={210}
-                  paperHeight={297}
-                  paperMarginX={12}
-                  paperMarginTop={12}
-                  paperMarginBottom={14}
-                >
-                  <ContractReviewPrintDocument contract={contract} variant="items" />
-                </PrintDocument>
-              )}
-              {contract && (
-                <PrintDocument
-                  title={translate(
-                    `${PAGE_TITLE.en} - ${contract.code} - Items with units`,
-                    `${PAGE_TITLE.ar} - ${contract.code} - البنود مع الوحدات`,
-                  )}
-                  buttonLabel={translate("Print detailed with units", "طباعة تفصيلي بالوحدات")}
-                  buttonType="menu"
-                  paperWidth={210}
-                  paperHeight={297}
-                  paperMarginX={12}
-                  paperMarginTop={12}
-                  paperMarginBottom={14}
-                >
-                  <ContractReviewPrintDocument contract={contract} variant="units" />
-                </PrintDocument>
-              )}
-            </ActionsMenu>
-          </div>
-        ),
-      }}
-    >
+    <div className="flex min-h-full flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            className="inline-flex! size-10! shrink-0 items-center justify-center p-0! max-sm:size-[34px]! max-sm:[&_svg]:size-4!"
+            onClick={() => router.back()}
+            title={translation.back}
+            variant="light"
+            color="dark"
+            radius={20}
+            p={0}
+          >
+            <ArrowLeft size={18} style={{ transform: `rotateY(${translate("0", "180deg")})` }} />
+          </Button>
+          <h1 className="min-w-0 text-lg! sm:text-2xl!">{translate(PAGE_TITLE.en, PAGE_TITLE.ar)}</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
+          <ActionsMenu>
+            {contract && canUpdateLegacyContract && isOpenLegacyContract(contract) && (
+              <Menu.Item
+                component={Link}
+                href={href(`/sales/contracts/legacy/${contract.id}/edit`)}
+                leftSection={<Pencil size={14} />}
+              >
+                {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
+              </Menu.Item>
+            )}
+            {contract && (
+              <PrintDocument
+                title={translate(
+                  `${PAGE_TITLE.en} - ${contract.code} - Items`,
+                  `${PAGE_TITLE.ar} - ${contract.code} - البنود`,
+                )}
+                buttonLabel={translate("Print contract review", "طباعة مراجعة العقد")}
+                buttonType="menu"
+                paperWidth={210}
+                paperHeight={297}
+                paperMarginX={12}
+                paperMarginTop={12}
+                paperMarginBottom={14}
+              >
+                <ContractReviewPrintDocument contract={contract} variant="items" />
+              </PrintDocument>
+            )}
+            {contract && (
+              <PrintDocument
+                title={translate(
+                  `${PAGE_TITLE.en} - ${contract.code} - Items with units`,
+                  `${PAGE_TITLE.ar} - ${contract.code} - البنود مع الوحدات`,
+                )}
+                buttonLabel={translate("Print detailed with units", "طباعة تفصيلي بالوحدات")}
+                buttonType="menu"
+                paperWidth={210}
+                paperHeight={297}
+                paperMarginX={12}
+                paperMarginTop={12}
+                paperMarginBottom={14}
+              >
+                <ContractReviewPrintDocument contract={contract} variant="units" />
+              </PrintDocument>
+            )}
+          </ActionsMenu>
+        </div>
+      </header>
+
       {isFetching ? (
         <LoadingSection message={translate("Loading contract review...", "جاري تحميل مراجعة العقد...")} />
       ) : error ? (
@@ -168,40 +188,135 @@ export default function Page() {
             <ContractDetails contract={contract} />
 
             <section className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-semibold text-gray-900">{translate("Items", "البنود")}</h2>
-                {contract.items.length > 0 ? (
-                  <span className="text-xs font-medium text-gray-500 tabular-nums">
-                    {translate(`${contract.items.length} lines`, `${contract.items.length} بنود`)}
-                    {" · "}
-                    {contract.totalAmount == null
-                      ? translate("Not priced", "غير مسعّر")
-                      : `${formatMoney(contract.totalAmount)} ${translation.currency}`}
-                  </span>
-                ) : null}
-              </div>
-
               {contract.items.length === 0 ? (
                 <EmptySection message={translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")} />
               ) : (
-                <div className="flex flex-col gap-3">
-                  {contract.items.map((item, index) => (
-                    <ContractItemCard
-                      key={item.id}
-                      item={item}
-                      index={index}
-                      locale={locale}
-                      currency={translation.currency}
-                      dimensionUnit={translation.productDimensionUnit}
-                    />
-                  ))}
-                </div>
+                <ContractItemSections
+                  items={contract.items}
+                  locale={locale}
+                  currency={translation.currency}
+                  dimensionUnit={translation.productDimensionUnit}
+                />
               )}
             </section>
           </div>
         )
       )}
-    </LayoutBox>
+    </div>
+  );
+}
+
+type ContractKindFilter = "all" | SalesLineKind;
+
+function ContractItemSections({
+  items,
+  locale,
+  currency,
+  dimensionUnit,
+}: {
+  items: ContractItem[];
+  locale: Locale;
+  currency: string;
+  dimensionUnit: string;
+}) {
+  const { translate } = useI18n();
+  const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(items);
+  const groups = (
+    [
+      { kind: SALES_LINE_KINDS.PRODUCT, items: productItems },
+      { kind: SALES_LINE_KINDS.SUPPLIED_PRODUCT, items: suppliedProductItems },
+      { kind: SALES_LINE_KINDS.MATERIAL, items: materialItems },
+    ] as const
+  ).filter((group) => group.items.length > 0);
+  const showKindFilter = groups.length > 1;
+  const [kindFilter, setKindFilter] = useState<ContractKindFilter>("all");
+  const activeFilter: ContractKindFilter =
+    kindFilter === "all" || groups.some((group) => group.kind === kindFilter) ? kindFilter : "all";
+  const visibleGroups = activeFilter === "all" ? groups : groups.filter((group) => group.kind === activeFilter);
+  const showHeadings = showKindFilter && activeFilter === "all";
+
+  return (
+    <div className="flex flex-col gap-5">
+      {showKindFilter ? (
+        <ContractKindFilter
+          value={activeFilter}
+          onChange={setKindFilter}
+          options={[
+            { value: "all", label: translate("All", "الكل"), count: items.length },
+            ...groups.map((group) => ({
+              value: group.kind,
+              label: getSalesLineKindLabel(group.kind, locale),
+              count: group.items.length,
+            })),
+          ]}
+        />
+      ) : null}
+      {visibleGroups.map((group) => (
+        <ItemKindSection key={group.kind} title={showHeadings ? getSalesLineKindLabel(group.kind, locale) : undefined}>
+          {group.items.map((item, index) => (
+            <ContractItemCard
+              key={item.id}
+              item={item}
+              index={index}
+              locale={locale}
+              currency={currency}
+              dimensionUnit={dimensionUnit}
+            />
+          ))}
+        </ItemKindSection>
+      ))}
+    </div>
+  );
+}
+
+function ContractKindFilter({
+  value,
+  onChange,
+  options,
+}: {
+  value: ContractKindFilter;
+  onChange: (value: ContractKindFilter) => void;
+  options: { value: ContractKindFilter; label: string; count: number }[];
+}) {
+  return (
+    <Tabs
+      value={value}
+      onChange={(next) => {
+        const option = options.find((item) => item.value === next);
+        if (option) onChange(option.value);
+      }}
+      color="haze"
+      className="max-w-full min-w-0"
+      styles={{
+        list: {
+          flexWrap: "nowrap",
+          overflowX: "auto",
+          overscrollBehaviorX: "contain",
+        },
+        tab: { flexShrink: 0 },
+      }}
+    >
+      <Tabs.List>
+        {options.map((option) => (
+          <Tabs.Tab
+            key={option.value}
+            value={option.value}
+            rightSection={<span className="text-xs tabular-nums">{option.count}</span>}
+          >
+            {option.label}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+    </Tabs>
+  );
+}
+
+function ItemKindSection({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {title ? <h3 className="text-sm font-semibold text-gray-800">{title}</h3> : null}
+      {children}
+    </div>
   );
 }
 
@@ -222,21 +337,23 @@ function ContractItemCard({
   const lineTitle = item.title?.trim() || "";
   const cancelled = !!item.cancelledAt;
   const lineAmount = item.unitPrice == null ? null : item.quantity * item.unitPrice;
-  const units = item.productUnits;
+  const isMaterial = item.itemType === LINE_ITEM_TYPES.MATERIAL;
+  const lineKind = getSalesLineKind(item.itemType, isMaterial ? item.material.materialType : null);
+  const units = isMaterial ? [] : item.productUnits;
   const columns = visibleUnitColumns(units);
   const serialWidth = columns.length === 0 ? "100%" : "18%";
+  const entityTitle = isMaterial ? item.material.title : item.product.title;
+  const entityCode = isMaterial ? item.material.code : item.product.code;
+  const entityHref = isMaterial ? `/warehouse/materials/${entityCode}` : `/products/${entityCode}`;
+  const entityPermission = isMaterial ? PERMISSIONS.READ_MATERIALS : PERMISSIONS.READ_PRODUCTS;
+  const quantityLabel = isMaterial ? formatQuantity(item.quantity) : String(item.quantity);
 
   return (
-    <article
-      className={[
-        "overflow-hidden rounded-xl border",
-        cancelled ? "border-gray-200 bg-gray-50/60" : "border-gray-200 bg-white",
-      ].join(" ")}
-    >
+    <article className={["overflow-hidden rounded-xl", cancelled ? "bg-gray-50/60" : "bg-white"].join(" ")}>
       <header
         className={[
-          "flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5",
-          cancelled ? "border-gray-200 bg-gray-100/80" : "border-gray-200 bg-gray-50",
+          "flex flex-wrap items-center justify-between gap-2 px-4 py-2.5",
+          cancelled ? "bg-gray-100/80" : "bg-gray-50",
         ].join(" ")}
       >
         <h3
@@ -253,22 +370,21 @@ function ContractItemCard({
           >
             {index + 1}
           </span>
-          <ProtectedLink
-            permission={PERMISSIONS.READ_PRODUCTS}
-            href={`/products/${item.product.code}`}
-            className="min-w-0 leading-relaxed hover:underline"
-          >
-            {item.product.title}
+          <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-600">
+            {getSalesLineKindLabel(lineKind, locale)}
+          </span>
+          <ProtectedLink permission={entityPermission} href={entityHref} className="min-w-0 leading-relaxed hover:underline">
+            {entityTitle}
           </ProtectedLink>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-gray-100 px-1.5 py-0.5">
             <ProtectedLink
-              permission={PERMISSIONS.READ_PRODUCTS}
-              href={`/products/${item.product.code}`}
+              permission={entityPermission}
+              href={entityHref}
               className="font-mono text-xs font-medium text-gray-700 hover:underline"
             >
-              {item.product.code}
+              {entityCode}
             </ProtectedLink>
-            <CopyButton text={item.product.code} />
+            <CopyButton text={entityCode} />
           </span>
           {cancelled ? (
             <span className="bg-clay-100 text-clay-700 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold">
@@ -290,11 +406,17 @@ function ContractItemCard({
         {lineTitle ? <p className="text-sm leading-relaxed text-gray-600">{lineTitle}</p> : null}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600">
-          <span>{formatDimensionLabel(item.productDimension, dimensionUnit)}</span>
+          {isMaterial ? (
+            lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT ? null : (
+              <span>{getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}</span>
+            )
+          ) : (
+            <span>{formatDimensionLabel(item.productDimension, dimensionUnit)}</span>
+          )}
           <span className="tabular-nums">
             {item.unitPrice == null
-              ? `${item.quantity} · ${translate("Not priced", "غير مسعّر")}`
-              : `${item.quantity} × ${formatMoney(item.unitPrice)} ${currency}`}
+              ? `${quantityLabel} · ${translate("Not priced", "غير مسعّر")}`
+              : `${quantityLabel} × ${formatMoney(item.unitPrice)} ${currency}`}
           </span>
           {units.length > 0 ? (
             <span className="text-xs font-medium text-gray-500 tabular-nums">

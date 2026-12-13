@@ -252,11 +252,7 @@ function ReceiptItemRow({
           <TextInput
             value={row.inspectionNotes}
             onChange={(e) => onUpdate(row.orderItemId, { inspectionNotes: e.target.value })}
-            placeholder={
-              rejected > 0
-                ? translate("Required", "مطلوب")
-                : translate("Optional", "اختياري")
-            }
+            placeholder={rejected > 0 ? translate("Required", "مطلوب") : translate("Optional", "اختياري")}
             variant="unstyled"
             radius={0}
             styles={UNSTYLED_INPUT_STYLES}
@@ -358,17 +354,13 @@ function CreateReceiptPage() {
     [notes, rows],
   );
 
-  const confirmNavigation = useUnsavedChangesWarning(isDirty && !submitted);
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
 
   const openLines = rows.filter((row) => !row.fullyReceived);
   const completedCount = rows.length - openLines.length;
   const hasOpenLines = openLines.length > 0;
 
-  const linesToSubmit = useMemo(
-    () =>
-      openLines.filter((row) => draftQuantity(row.quantityReceived) > 0),
-    [openLines],
-  );
+  const linesToSubmit = useMemo(() => openLines.filter((row) => draftQuantity(row.quantityReceived) > 0), [openLines]);
 
   const confirmSummary = useMemo(() => {
     let acceptedLines = 0;
@@ -575,7 +567,7 @@ function CreateReceiptPage() {
               color="dark"
               radius="md"
               onClick={() => {
-                if (confirmNavigation()) router.push(getLocalizedHref(`/procurement/material-orders/${orderId}`));
+                confirmNavigation(() => router.push(getLocalizedHref(`/procurement/material-orders/${orderId}`)));
               }}
             >
               {translation.cancel}
@@ -646,6 +638,7 @@ function CreateReceiptPage() {
           </div>
         </div>
       </Modal>
+      {unsavedChangesModal}
     </LayoutBox>
   );
 }

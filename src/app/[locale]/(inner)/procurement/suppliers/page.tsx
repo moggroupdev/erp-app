@@ -217,6 +217,7 @@ export default function Page() {
                   <Table.Tr>
                     <Table.Th>{translate("Name", "الاسم")}</Table.Th>
                     <Table.Th>{translate("Code", "الكود")}</Table.Th>
+                    <Table.Th>{translate("Tax Number", "الرقم الضريبي")}</Table.Th>
                     <Table.Th>{translate("Classification", "التصنيف")}</Table.Th>
                     <Table.Th>{translate("Phone", "الهاتف")}</Table.Th>
                     <Table.Th>{translate("Email", "البريد الإلكتروني")}</Table.Th>
@@ -241,6 +242,16 @@ export default function Page() {
                           <span className="font-mono">{supplier.code}</span>
                           <CopyButton text={supplier.code} />
                         </div>
+                      </Table.Td>
+                      <Table.Td>
+                        {supplier.taxNumber ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono">{supplier.taxNumber}</span>
+                            <CopyButton text={supplier.taxNumber} />
+                          </div>
+                        ) : (
+                          "-"
+                        )}
                       </Table.Td>
                       <Table.Td>
                         {supplier.classification ? getSupplierClassificationLabel(supplier.classification, locale) : "-"}

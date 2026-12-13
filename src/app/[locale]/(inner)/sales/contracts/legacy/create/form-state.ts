@@ -1,13 +1,24 @@
 import type { ProductDimension } from "@/types/product";
+import {
+  getSalesLineKind,
+  SALES_LINE_KINDS,
+  salesLineKindToItemType,
+  type SalesLineKind,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
+import { LINE_ITEM_TYPES, type LineItemType } from "@/lib/constants/enums/line-item-types";
 import { PRODUCT_BOM_STATUSES } from "@/lib/constants/enums/product-bom-status";
 import { PRODUCT_SOURCE_TYPES, type ProductSourceType } from "@/lib/constants/enums/product-source-types";
+import { MATERIAL_UNITS, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { dateOnlyToTwoPmIso, toDatePickerValue } from "@/lib/helpers/datetime-picker";
 import type {
   ContractDetailed,
   ContractItem,
   CreateLegacyContractDto,
+  CreateLegacyContractItemDto,
   UpdateLegacyContractDto,
+  UpdateLegacyContractItemDto,
 } from "@/types/contract";
+import type { MaterialUnitConversionSummary } from "@/types/material";
 
 export type UnitDraft = {
   key: string;
@@ -20,11 +31,19 @@ export type UnitDraft = {
 export type ItemDraft = {
   key: string;
   id?: string;
+  /** UI kind (product / material / supplied_product). Persisted itemType stays product | material. */
+  lineKind: SalesLineKind;
+  itemType: LineItemType;
   productCode: string | null;
   productTitle: string;
   sourceType: ProductSourceType | null;
   dimensions: ProductDimension[];
   productDimensionId: string | null;
+  materialCode: string | null;
+  materialTitle: string;
+  materialBaseUnit: MaterialUnit | null;
+  materialUnitConversions: MaterialUnitConversionSummary[];
+  unitOfMeasurementSelected: MaterialUnit | null;
   title: string;
   unitPrice: number | "";
   quantity: number | "";
@@ -69,19 +88,27 @@ export function createEmptyUnit(): UnitDraft {
   };
 }
 
-export function createEmptyItem(): ItemDraft {
+export function createEmptyItem(lineKind: SalesLineKind = SALES_LINE_KINDS.PRODUCT): ItemDraft {
+  const itemType = salesLineKindToItemType(lineKind);
   return {
     key: createKey("item"),
+    lineKind,
+    itemType,
     productCode: null,
     productTitle: "",
     sourceType: null,
     dimensions: [],
     productDimensionId: null,
+    materialCode: null,
+    materialTitle: "",
+    materialBaseUnit: null,
+    materialUnitConversions: [],
+    unitOfMeasurementSelected: lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT ? MATERIAL_UNITS.COUNT : null,
     title: "",
     unitPrice: "",
-    quantity: 1,
+    quantity: itemType === LINE_ITEM_TYPES.PRODUCT || lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT ? 1 : "",
     notes: "",
-    units: [createEmptyUnit()],
+    units: itemType === LINE_ITEM_TYPES.PRODUCT ? [createEmptyUnit()] : [],
   };
 }
 
@@ -89,11 +116,42 @@ export function isImportedSource(sourceType: ProductSourceType | null) {
   return sourceType === PRODUCT_SOURCE_TYPES.IMPORTED;
 }
 
+export function isProductDraft(item: ItemDraft) {
+  return item.lineKind === SALES_LINE_KINDS.PRODUCT;
+}
+
+export function isMaterialDraft(item: ItemDraft) {
+  return item.lineKind === SALES_LINE_KINDS.MATERIAL || item.lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+}
+
+export function isSuppliedProductDraft(item: ItemDraft) {
+  return item.lineKind === SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+}
+
+export function isWarehouseMaterialDraft(item: ItemDraft) {
+  return item.lineKind === SALES_LINE_KINDS.MATERIAL;
+}
+
 export function unitHasContent(unit: UnitDraft) {
   return unit.serialNumber.trim() !== "" || unit.supplierSerialNumber.trim() !== "" || !!unit.producedAt;
 }
 
 export function isItemUntouched(item: ItemDraft) {
+  if (isMaterialDraft(item)) {
+    const defaultUnit =
+      isSuppliedProductDraft(item) && item.unitOfMeasurementSelected === MATERIAL_UNITS.COUNT
+        ? true
+        : item.unitOfMeasurementSelected == null;
+    return (
+      item.materialCode == null &&
+      item.title.trim() === "" &&
+      item.unitPrice === "" &&
+      (item.quantity === "" || item.quantity === 1) &&
+      item.notes.trim() === "" &&
+      defaultUnit
+    );
+  }
+
   return (
     item.productCode == null &&
     item.title.trim() === "" &&
@@ -126,7 +184,12 @@ export function unitsForQuantity(units: UnitDraft[], quantity: number): UnitDraf
 export function lineTitle(item: ItemDraft) {
   const title = item.title.trim();
   if (title) return title;
+  if (isMaterialDraft(item)) return item.materialTitle.trim();
   return item.productTitle.trim();
+}
+
+export function productItems(items: ItemDraft[]) {
+  return items.filter(isProductDraft);
 }
 
 export function validateContractStep(
@@ -175,19 +238,51 @@ export function validateContractStep(
 export function validateItemsStep(items: ItemDraft[], translate: Translate) {
   if (items.length === 0) return translate("Add at least one contract review line.", "أضف بندًا واحدًا على الأقل.");
 
+  const materialCodes = new Set<string>();
+
   for (const [index, item] of items.entries()) {
     const line = index + 1;
-    if (!item.productCode) return translate(`Line ${line}: choose a product.`, `البند ${line}: اختر منتجًا.`);
-    if (item.dimensions.length === 0) {
-      return translate(`Line ${line}: this product has no dimensions.`, `البند ${line}: هذا المنتج بلا مقاسات.`);
-    }
-    if (!item.productDimensionId) return translate(`Line ${line}: choose a dimension.`, `البند ${line}: اختر مقاسًا.`);
+
     if (item.unitPrice !== "" && !(Number(item.unitPrice) > 0)) {
       return translate(
         `Line ${line}: unit price must be greater than 0 when entered.`,
         `البند ${line}: يجب أن يكون سعر الوحدة أكبر من 0 عند إدخاله.`,
       );
     }
+
+    if (isMaterialDraft(item)) {
+      const isSupplied = isSuppliedProductDraft(item);
+      if (!item.materialCode) {
+        return isSupplied
+          ? translate(`Line ${line}: choose a supplied product.`, `البند ${line}: اختر منتجًا موّردًا.`)
+          : translate(`Line ${line}: choose materials and spare parts.`, `البند ${line}: اختر مواد وقطع غيار.`);
+      }
+      if (!item.unitOfMeasurementSelected) {
+        return translate(`Line ${line}: choose a unit.`, `البند ${line}: اختر وحدة.`);
+      }
+      if (item.quantity === "" || !(Number(item.quantity) > 0)) {
+        return translate(`Line ${line}: enter a quantity greater than 0.`, `البند ${line}: أدخل كمية أكبر من 0.`);
+      }
+      if (materialCodes.has(item.materialCode)) {
+        return isSupplied
+          ? translate(
+              `Line ${line}: supplied product ${item.materialCode} is repeated.`,
+              `البند ${line}: المنتج الموّرد ${item.materialCode} مكرر.`,
+            )
+          : translate(
+              `Line ${line}: materials and spare parts ${item.materialCode} is repeated.`,
+              `البند ${line}: مواد وقطع غيار ${item.materialCode} مكررة.`,
+            );
+      }
+      materialCodes.add(item.materialCode);
+      continue;
+    }
+
+    if (!item.productCode) return translate(`Line ${line}: choose a product.`, `البند ${line}: اختر منتجًا.`);
+    if (item.dimensions.length === 0) {
+      return translate(`Line ${line}: this product has no dimensions.`, `البند ${line}: هذا المنتج بلا مقاسات.`);
+    }
+    if (!item.productDimensionId) return translate(`Line ${line}: choose a dimension.`, `البند ${line}: اختر مقاسًا.`);
     if (item.quantity === "" || !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1) {
       return translate(`Line ${line}: enter a quantity of at least 1.`, `البند ${line}: أدخل كمية لا تقل عن 1.`);
     }
@@ -203,10 +298,13 @@ export function validateItemsStep(items: ItemDraft[], translate: Translate) {
 }
 
 export function validateUnitsStep(items: ItemDraft[], translate: Translate) {
+  const productLines = productItems(items);
+  if (productLines.length === 0) return null;
+
   const serials = new Set<string>();
   const supplierSerials = new Set<string>();
 
-  for (const [index, item] of items.entries()) {
+  for (const [index, item] of productLines.entries()) {
     const line = index + 1;
     const imported = isImportedSource(item.sourceType);
 
@@ -244,14 +342,11 @@ export function validateUnitsStep(items: ItemDraft[], translate: Translate) {
 }
 
 /** Highest step index the user may open: 0 until the previous step's data is complete. */
-export function getMaxReachableLegacyStep(
-  input: Parameters<typeof validateContractStep>[0],
-  items: ItemDraft[],
-) {
+export function getMaxReachableLegacyStep(input: Parameters<typeof validateContractStep>[0], items: ItemDraft[]) {
   const silent: Translate = () => "";
   if (validateContractStep(input, silent) !== null) return 0;
   if (validateItemsStep(items, silent) !== null) return 1;
-  if (validateUnitsStep(items, silent) !== null) return 2;
+  if (productItems(items).length > 0 && validateUnitsStep(items, silent) !== null) return 2;
   return 3;
 }
 
@@ -276,41 +371,66 @@ function legacyContractHeader(input: LegacyContractDtoInput) {
   };
 }
 
-export function buildLegacyContractDto(input: LegacyContractDtoInput): CreateLegacyContractDto {
-  return {
-    ...legacyContractHeader(input),
-    items: input.items.map((item) => ({
-      productDimensionId: item.productDimensionId!,
+function toCreateItemDto(item: ItemDraft): CreateLegacyContractItemDto {
+  if (isMaterialDraft(item)) {
+    return {
+      itemType: LINE_ITEM_TYPES.MATERIAL,
+      materialCode: item.materialCode!,
+      unitOfMeasurementSelected: item.unitOfMeasurementSelected!,
       title: item.title.trim() || null,
       unitPrice: item.unitPrice === "" ? null : Number(item.unitPrice),
       quantity: Number(item.quantity),
       notes: item.notes.trim() || null,
-      units: item.units.map((unit) => ({
-        serialNumber: unit.serialNumber.trim(),
-        supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
-        producedAt: dateOnlyToTwoPmIso(unit.producedAt),
-      })),
+    };
+  }
+
+  return {
+    itemType: LINE_ITEM_TYPES.PRODUCT,
+    productDimensionId: item.productDimensionId!,
+    title: item.title.trim() || null,
+    unitPrice: item.unitPrice === "" ? null : Number(item.unitPrice),
+    quantity: Number(item.quantity),
+    notes: item.notes.trim() || null,
+    units: item.units.map((unit) => ({
+      serialNumber: unit.serialNumber.trim(),
+      supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
+      producedAt: dateOnlyToTwoPmIso(unit.producedAt),
     })),
+  };
+}
+
+function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
+  const base = toCreateItemDto(item);
+  if (base.itemType === LINE_ITEM_TYPES.MATERIAL) {
+    return {
+      ...base,
+      ...(item.id ? { id: item.id } : {}),
+    };
+  }
+
+  return {
+    ...base,
+    ...(item.id ? { id: item.id } : {}),
+    units: item.units.map((unit) => ({
+      ...(unit.id ? { id: unit.id } : {}),
+      serialNumber: unit.serialNumber.trim(),
+      supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
+      producedAt: dateOnlyToTwoPmIso(unit.producedAt),
+    })),
+  };
+}
+
+export function buildLegacyContractDto(input: LegacyContractDtoInput): CreateLegacyContractDto {
+  return {
+    ...legacyContractHeader(input),
+    items: input.items.map(toCreateItemDto),
   };
 }
 
 export function buildUpdateLegacyContractDto(input: LegacyContractDtoInput): UpdateLegacyContractDto {
   return {
     ...legacyContractHeader(input),
-    items: input.items.map((item) => ({
-      ...(item.id ? { id: item.id } : {}),
-      productDimensionId: item.productDimensionId!,
-      title: item.title.trim() || null,
-      unitPrice: item.unitPrice === "" ? null : Number(item.unitPrice),
-      quantity: Number(item.quantity),
-      notes: item.notes.trim() || null,
-      units: item.units.map((unit) => ({
-        ...(unit.id ? { id: unit.id } : {}),
-        serialNumber: unit.serialNumber.trim(),
-        supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
-        producedAt: dateOnlyToTwoPmIso(unit.producedAt),
-      })),
-    })),
+    items: input.items.map(toUpdateItemDto),
   };
 }
 
@@ -332,8 +452,12 @@ export function legacyFormSnapshot(input: {
     deliveryTime: input.deliveryTime,
     items: input.items.map((item) => ({
       id: item.id ?? null,
+      lineKind: item.lineKind,
+      itemType: item.itemType,
       productCode: item.productCode,
       productDimensionId: item.productDimensionId,
+      materialCode: item.materialCode,
+      unitOfMeasurementSelected: item.unitOfMeasurementSelected,
       title: item.title.trim(),
       unitPrice: item.unitPrice,
       quantity: item.quantity,
@@ -351,6 +475,7 @@ export function legacyFormSnapshot(input: {
 export function toLegacyFormInitial(
   contract: ContractDetailed,
   productsByCode: Map<string, { title: string; sourceType: ProductSourceType; dimensions: ProductDimension[] }>,
+  materialsByCode: Map<string, { unitConversions: MaterialUnitConversionSummary[] }> = new Map(),
 ): LegacyFormInitial {
   const activeItems = contract.items.filter((item) => !item.cancelledAt);
   return {
@@ -362,14 +487,43 @@ export function toLegacyFormInitial(
     createdAt: toDatePickerValue(contract.createdAt),
     startedAt: contract.startedAt ? toDatePickerValue(contract.startedAt) : null,
     deliveryTime: contract.deliveryTime ? toDatePickerValue(contract.deliveryTime) : null,
-    items: activeItems.length > 0 ? activeItems.map((item) => toItemDraftFromContract(item, productsByCode)) : [createEmptyItem()],
+    items:
+      activeItems.length > 0
+        ? activeItems.map((item) => toItemDraftFromContract(item, productsByCode, materialsByCode))
+        : [createEmptyItem()],
   };
 }
 
 function toItemDraftFromContract(
   item: ContractItem,
   productsByCode: Map<string, { title: string; sourceType: ProductSourceType; dimensions: ProductDimension[] }>,
+  materialsByCode: Map<string, { unitConversions: MaterialUnitConversionSummary[] }>,
 ): ItemDraft {
+  if (item.itemType === LINE_ITEM_TYPES.MATERIAL) {
+    const lineKind = getSalesLineKind(item.itemType, item.material.materialType);
+    return {
+      key: item.id,
+      id: item.id,
+      lineKind,
+      itemType: LINE_ITEM_TYPES.MATERIAL,
+      productCode: null,
+      productTitle: "",
+      sourceType: null,
+      dimensions: [],
+      productDimensionId: null,
+      materialCode: item.materialCode,
+      materialTitle: item.material.title,
+      materialBaseUnit: item.material.unitOfMeasurement,
+      materialUnitConversions: materialsByCode.get(item.materialCode)?.unitConversions ?? [],
+      unitOfMeasurementSelected: item.unitOfMeasurementSelected,
+      title: item.title ?? "",
+      unitPrice: item.unitPrice ?? "",
+      quantity: item.quantity,
+      notes: item.notes ?? "",
+      units: [],
+    };
+  }
+
   const product = productsByCode.get(item.productCode);
   const dimensions = [...(product?.dimensions ?? [])];
   if (!dimensions.some((dimension) => dimension.id === item.productDimension.id)) {
@@ -392,11 +546,18 @@ function toItemDraftFromContract(
   return {
     key: item.id,
     id: item.id,
+    lineKind: SALES_LINE_KINDS.PRODUCT,
+    itemType: LINE_ITEM_TYPES.PRODUCT,
     productCode: item.productCode,
     productTitle: product?.title ?? item.product.title,
     sourceType: product?.sourceType ?? null,
     dimensions,
     productDimensionId: item.productDimension.id,
+    materialCode: null,
+    materialTitle: "",
+    materialBaseUnit: null,
+    materialUnitConversions: [],
+    unitOfMeasurementSelected: null,
     title: item.title ?? "",
     unitPrice: item.unitPrice ?? "",
     quantity: item.quantity,

@@ -1,3 +1,5 @@
+"use client";
+
 import ProtectedLink from "@/components/ui/protected-link";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { useI18n } from "@/lib/i18n/hooks";
@@ -12,19 +14,21 @@ export default function RoleCard({ role, departmentName }: { role: Role; departm
     <ProtectedLink
       permission={PERMISSIONS.READ_ROLES}
       href={`/organization/roles/${role.id}`}
-      className="group flex h-full flex-col gap-4 rounded-3xl border border-gray-200 bg-white p-5 transition-colors hover:bg-gray-50"
+      className="flex h-full flex-col gap-3 rounded-3xl border border-gray-200 bg-white p-4 transition-colors hover:bg-gray-50 sm:gap-4 sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-haze-100 bg-haze-50 text-haze-600">
-          <Shield size={22} />
+        <div className="border-haze-100 text-haze-600 bg-haze-50 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border sm:h-12 sm:w-12">
+          <Shield className="size-5 sm:size-[22px]" />
         </div>
 
-        <div className="flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="truncate text-lg leading-6 font-semibold text-gray-800">{role.name}</h3>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-base leading-6 font-semibold text-gray-800 sm:text-lg">{role.name}</h3>
 
+          {role.description ? <p className="mt-1.5 line-clamp-2 text-sm text-gray-500">{role.description}</p> : null}
+
+          <div className="mt-1.5">
             {departmentName ? (
-              <Tooltip withArrow label={translate("Department", "القسم")}>
+              <Tooltip position="bottom" withArrow label={translate("Department", "القسم")}>
                 <Badge variant="light" color="haze" radius="md" leftSection={<Building2 size={12} />}>
                   {departmentName}
                 </Badge>
@@ -35,12 +39,6 @@ export default function RoleCard({ role, departmentName }: { role: Role; departm
               </Badge>
             )}
           </div>
-
-          {role.description ? (
-            <p className="mt-1 line-clamp-2 text-sm text-gray-500">{role.description}</p>
-          ) : (
-            <p className="mt-1 text-sm text-gray-400">{translate("No description", "لا يوجد وصف")}</p>
-          )}
         </div>
       </div>
     </ProtectedLink>

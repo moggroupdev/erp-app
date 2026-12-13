@@ -131,9 +131,9 @@ Hierarchy (see JSDoc on `query-keys/index.ts`):
 
 ### Mutations & cache
 
-| After write                        | Prefer                                                                |
-| ---------------------------------- | --------------------------------------------------------------------- |
-| Create / update entity             | `invalidateQueries({ queryKey: queryKeys.<resource>.all })`           |
+| After write                        | Prefer                                                                  |
+| ---------------------------------- | ----------------------------------------------------------------------- |
+| Create / update entity             | `invalidateQueries({ queryKey: queryKeys.<resource>.all })`             |
 | Nested collection only (addresses) | `invalidateQueries` on that nested key (e.g. `suppliers.addresses(id)`) |
 
 ---
@@ -210,20 +210,22 @@ Reports differ from CRUD domains: response shapes are custom aggregates, not ent
 
 ## Auth & permissions
 
-| Piece             | Path                                                     |
-| ----------------- | -------------------------------------------------------- |
-| User context      | `src/contexts/user/` (`useUser`)                         |
-| Auth guard        | `src/components/guards/auth.tsx`                         |
-| Permission guard  | `src/components/guards/permission.tsx`                   |
-| Permission hook   | `src/hooks/use-has-permission.ts`                        |
-| Permission values | `src/lib/constants/enums/permissions.ts` → `PERMISSIONS` |
+| Piece             | Path                                                               |
+| ----------------- | ------------------------------------------------------------------ |
+| User context      | `src/contexts/user/` (`useUser`)                                   |
+| Auth guard        | `src/components/guards/auth.tsx`                                   |
+| Permission guard  | `src/components/guards/permission.tsx`                             |
+| Permission hook   | `src/hooks/use-has-permission.ts`                                  |
+| Permission module | `src/lib/constants/enums/permissions/` → `PERMISSIONS`, catalog, … |
 
 - Use `PERMISSIONS.*` constants only — never invent permission strings.
 - Page access: layout-level `<PermissionGuard permission={…} isForPage>`.
 - Buttons/actions: wrap with `PermissionGuard` or gate with `useHasPermission`.
 - Admins (`user.isAdmin`) bypass permission checks.
-- **Backend sync:** `PERMISSION_VALUES` must match erp-server `PERMISSION_VALUES`. Role forms use only these (via `PERMISSION_DOMAIN_GROUPS`).
-- **Nav placeholders:** `NAV_PLACEHOLDER_PERMISSION_VALUES` are app-only strings used to gate planned sidebar entries in `components/global/inner-sidabar/components/config.ts` before the backend exposes them. Keep that list limited to sidebar `requiredPermission` values; do not add extras or duplicates. The app-wide union is `APP_PERMISSION_VALUES` (`PERMISSION_VALUES` + placeholders). When a feature ships on the backend, move the permission into `PERMISSION_VALUES` (and the matching server constants) and remove it from `NAV_PLACEHOLDER_PERMISSION_VALUES`.
+- **Permission catalog:** Labels and role-form grouping are defined only in `PERMISSION_CATALOG` (`permissions/catalog/` + `catalog.ts`). `PERMISSION_LABELS`, `PERMISSION_DOMAIN_GROUPS`, and the report-hub arrays are derived from it (`derived.ts`). Do not hand-maintain a second label or group list.
+- **Backend sync:** `PERMISSION_VALUES` in `permissions/values.ts` must match erp-server `PERMISSION_VALUES` (same order). Compile-time checks fail if the catalog and `PERMISSION_VALUES` disagree in either direction; a runtime assert rejects duplicate catalog entries. Role forms assign only catalog (server) permissions via `PERMISSION_DOMAIN_GROUPS`.
+- **Adding a permission:** (1) add the value to erp-server `PERMISSION_VALUES` and to app `PERMISSION_VALUES` in the same order; (2) add it under the matching domain/resource in `permissions/catalog/` with en/ar labels (action order: View → Look up → Add → Update → Delete → specials → Print / Download); (3) if it is a report hub gate, update the matching hub array in `derived.ts` (do not put download-only permissions in hub arrays).
+- **Nav placeholders:** `NAV_PLACEHOLDER_PERMISSION_VALUES` are app-only strings used to gate planned sidebar entries in `components/global/inner-sidabar/components/config.ts` before the backend exposes them. Keep this list limited to sidebar `requiredPermission` values; do not add extras or duplicates. Labels for placeholders live in `derived.ts` (not the assignable catalog). The app-wide union is `APP_PERMISSION_VALUES` (`PERMISSION_VALUES` + placeholders). When a feature ships on the backend, move the permission into `PERMISSION_VALUES` and into its domain/resource in the catalog, and remove it from `NAV_PLACEHOLDER_PERMISSION_VALUES`.
 
 ---
 
@@ -257,14 +259,14 @@ Semantic UI colors are **muted** and role-based. Do not introduce random Mantine
 
 ### Single source of hex values
 
-| File | Role |
-| ---- | ---- |
-| `src/lib/constants/color-palette.json` | **Only place to edit theme hex** (brand navy, semantic shades 50/100/200/600/700, Mantine mid-ramp, chart neutral stone) |
-| `src/lib/constants/color-palette.ts` | Typed imports from JSON; `semanticTw()`, `sidebarNavTheme`, chart helpers |
-| `src/lib/constants/color-theme.ts` | Color lab copy (labels, usage, examples); shades reference `semanticPalette` |
-| `src/lib/constants/color-theme-mantine.ts` | Mantine 10-step tuples → `src/components/mantine/theme.ts` |
-| `src/lib/constants/status-colors.ts` | Status → Mantine color + Tailwind classes (`getSemanticStatusColors`) |
-| `src/lib/constants/global.ts` | `NAVY` / `NAVY_WASH` re-exported from `brandColors` (viewport, not status UI) |
+| File                                       | Role                                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/constants/color-palette.json`     | **Only place to edit theme hex** (brand navy, semantic shades 50/100/200/600/700, Mantine mid-ramp, chart neutral stone) |
+| `src/lib/constants/color-palette.ts`       | Typed imports from JSON; `semanticTw()`, `sidebarNavTheme`, chart helpers                                                |
+| `src/lib/constants/color-theme.ts`         | Color lab copy (labels, usage, examples); shades reference `semanticPalette`                                             |
+| `src/lib/constants/color-theme-mantine.ts` | Mantine 10-step tuples → `src/components/mantine/theme.ts`                                                               |
+| `src/lib/constants/status-colors.ts`       | Status → Mantine color + Tailwind classes (`getSemanticStatusColors`)                                                    |
+| `src/lib/constants/global.ts`              | `NAVY` / `NAVY_WASH` re-exported from `brandColors` (viewport, not status UI)                                            |
 
 After changing **`color-palette.json`**, run:
 
@@ -276,14 +278,14 @@ That script patches the marked block in `src/app/globals.css` (`@theme-palette-s
 
 ### Semantic roles
 
-| Token | Mantine / Tailwind name | Use for |
-| ----- | ------------------------ | ------- |
-| Haze | `haze` | Primary actions, create/save, links, guidance; **sidebar** nav (filled parent + light child via `sidebarNavTheme`). Mantine `primaryColor` |
-| Teal | `teal` | Success: approved, confirmed, in stock |
-| Ochre | `ochre` | Warning, pending, low stock |
-| Clay | `clay` | Danger, delete, rejected, errors |
-| Plum | `plum` | Categories, chart series accents (not success/error) |
-| Navy | `navy` / `navy-wash` | Brand only: selection, caret, PWA theme (not status badges) |
+| Token | Mantine / Tailwind name | Use for                                                                                                                                    |
+| ----- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Haze  | `haze`                  | Primary actions, create/save, links, guidance; **sidebar** nav (filled parent + light child via `sidebarNavTheme`). Mantine `primaryColor` |
+| Teal  | `teal`                  | Success: approved, confirmed, in stock                                                                                                     |
+| Ochre | `ochre`                 | Warning, pending, low stock                                                                                                                |
+| Clay  | `clay`                  | Danger, delete, rejected, errors                                                                                                           |
+| Plum  | `plum`                  | Categories, chart series accents (not success/error)                                                                                       |
+| Navy  | `navy` / `navy-wash`    | Brand only: selection, caret, PWA theme (not status badges)                                                                                |
 
 Use **`color="haze"`** for primary actions and **`color="teal"`** (etc.) for other semantic roles on Mantine components, and **`text-haze-600`**, **`bg-teal-50`**, … in Tailwind. Prefer `getSemanticStatusColors()` or `semanticTw()` over hand-written class strings when mapping status.
 

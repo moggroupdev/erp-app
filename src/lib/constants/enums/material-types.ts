@@ -57,6 +57,16 @@ export const MATERIAL_TYPE_LABELS: LocalizedEntity<MaterialType> = {
 
 export const MATERIAL_TYPE_LABELS_LIST = Object.values(MATERIAL_TYPE_LABELS);
 
+/** Warehouse stock types sold as "Material" sales lines (excludes supplied products). */
+export const WAREHOUSE_MATERIAL_TYPE_VALUES = [
+  MATERIAL_TYPES.RAW_MATERIALS,
+  MATERIAL_TYPES.MANUFACTURED_MATERIAL,
+  MATERIAL_TYPES.SPARE_PARTS,
+  MATERIAL_TYPES.TOOLS_AND_EQUIPMENT,
+] as const;
+
+export type WarehouseMaterialType = (typeof WAREHOUSE_MATERIAL_TYPE_VALUES)[number];
+
 // ================ Helpers ================
 
 export function getMaterialTypeLabel(materialType: MaterialType, locale: Locale) {

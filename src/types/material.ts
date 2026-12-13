@@ -132,7 +132,10 @@ export type MaterialDeleteReferenceGroupKey =
   | "maintenanceOrders"
   | "outsourcingOrders"
   | "requestForQuotations"
-  | "supplierQuotations";
+  | "supplierQuotations"
+  | "contractItems"
+  | "offerItems"
+  | "inquiryItems";
 
 export type MaterialDeleteReferenceGroup = {
   key: MaterialDeleteReferenceGroupKey;

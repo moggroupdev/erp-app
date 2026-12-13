@@ -16,6 +16,7 @@ import materialsApi from "@/lib/api/materials";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
+import type { MaterialType } from "@/lib/constants/enums/material-types";
 import type { MaterialWithUnitConversions, MaterialWithUnitConversionsSelection } from "@/types/material";
 import { ActionIcon, Tooltip } from "@mantine/core";
 import { PackageSearch, Table2 } from "lucide-react";
@@ -28,6 +29,8 @@ export type SelectMaterialProps = Omit<GenericDataSelectProps, "data" | "value" 
   onMaterialSelect?: (material: MaterialWithUnitConversionsSelection | null) => void;
   /** Material codes to hide from the options list (e.g. already on the BOM). */
   excludeCodes?: string[];
+  /** When set, only materials of these types appear in search and browse. */
+  materialTypes?: MaterialType[];
   /** Show a button that opens a detail-browse modal for picking a material. */
   withBrowseModal?: boolean;
 };
@@ -37,6 +40,7 @@ export default function SelectMaterial({
   setValue,
   onMaterialSelect,
   excludeCodes = [],
+  materialTypes,
   withBrowseModal = false,
   searchable = true,
   clearable = true,
@@ -56,7 +60,14 @@ export default function SelectMaterial({
   const selectWrapRef = useRef<HTMLDivElement>(null);
 
   const trimmedSearch = debouncedSearch.trim();
-  const listParams = removeEmptyParams({ page: "1", limit: "20", keyword: trimmedSearch });
+  const listParams = {
+    ...removeEmptyParams({ page: "1", limit: "20", keyword: trimmedSearch }),
+    ...(materialTypes && materialTypes.length === 1
+      ? { materialType: materialTypes[0] }
+      : materialTypes && materialTypes.length > 1
+        ? { materialType: materialTypes }
+        : {}),
+  };
 
   const materialsQuery = useQuery({
     queryKey: queryKeys.materials.list(listParams),
@@ -267,6 +278,7 @@ export default function SelectMaterial({
         close={handleCloseBrowse}
         onSelect={handleBrowseSelect}
         excludeCodes={excludeCodes}
+        materialTypes={materialTypes}
         initialKeyword={browseKeyword}
       />
     </>

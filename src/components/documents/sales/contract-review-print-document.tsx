@@ -1,11 +1,16 @@
+import Image from "next/image";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import useLocations from "@/hooks/reference/use-locations";
+import { partitionContractItemsByKind } from "@/app/[locale]/(inner)/sales/contracts/helpers";
+import { getSalesLineKindLabel, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
+import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { formatMoney } from "@/lib/helpers/format-money";
-import type { ContractDetailed, ContractItem, ContractProductUnit } from "@/types/contract";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
+import type { ContractDetailed, ContractMaterialItem, ContractProductItem, ContractProductUnit } from "@/types/contract";
 
 export type ContractReviewPrintVariant = "items" | "units";
 
@@ -79,7 +84,7 @@ function PrintOrgHeader() {
   );
 }
 
-function ContractItemPrintBlock({
+function ProductItemPrintBlock({
   item,
   index,
   locale,
@@ -88,7 +93,7 @@ function ContractItemPrintBlock({
   unitColumns,
   translate,
 }: {
-  item: ContractItem;
+  item: ContractProductItem;
   index: number;
   locale: Locale;
   currency: string;
@@ -125,6 +130,9 @@ function ContractItemPrintBlock({
             <span className="flex flex-wrap items-center gap-2">
               <span>
                 {index + 1}. {item.product.title}
+              </span>
+              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+                {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
               </span>
               <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
                 {item.product.code}
@@ -175,13 +183,13 @@ function ContractItemPrintBlock({
   );
 }
 
-function ContractItemsPrintTable({
+function ContractProductItemsPrintTable({
   items,
   currency,
   dimensionUnit,
   translate,
 }: {
-  items: ContractItem[];
+  items: ContractProductItem[];
   currency: string;
   dimensionUnit: string;
   translate: (en: string, ar: string) => string;
@@ -214,20 +222,22 @@ function ContractItemsPrintTable({
 
     return [
       String(index + 1),
-      <span className="flex flex-col gap-0.5">
+      <span key="entity" className="flex flex-col gap-0.5">
         <span className="font-mono text-gray-600">{item.product.code}</span>
         <span className="leading-relaxed">{item.product.title}</span>
         <span className="text-gray-600">{formatDimensionLabelText(item.productDimension, dimensionUnit)}</span>
       </span>,
       cancelled ? (
-        <span className="leading-relaxed">
+        <span key="description" className="leading-relaxed">
           {lineTitle}{" "}
           <span className="text-[9px] font-semibold tracking-wide text-gray-500 uppercase">
             {translate("Cancelled", "ملغي")}
           </span>
         </span>
       ) : (
-        <span className="leading-relaxed">{lineTitle}</span>
+        <span key="description" className="leading-relaxed">
+          {lineTitle}
+        </span>
       ),
       String(item.quantity),
       item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.unitPrice),
@@ -260,7 +270,112 @@ function ContractItemsPrintTable({
       columnWidths={columnWidths}
       noWrapIndexes={[0, 3, 4, 5]}
       tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
-      emptyLabel={translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")}
+      emptyLabel={translate("No MOG product lines", "لا توجد بنود منتجات موج")}
+    />
+  );
+}
+
+function ContractMaterialItemsPrintTable({
+  items,
+  currency,
+  locale,
+  translate,
+  entityHeader,
+  emptyLabel,
+  showUnit = true,
+}: {
+  items: ContractMaterialItem[];
+  currency: string;
+  locale: Locale;
+  translate: (en: string, ar: string) => string;
+  entityHeader?: string;
+  emptyLabel?: string;
+  showUnit?: boolean;
+}) {
+  const showNotes = items.some((item) => !!item.notes?.trim() || !!item.cancellationReason?.trim());
+
+  const headers = [
+    "#",
+    entityHeader ?? getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale),
+    translate("Description", "البيان"),
+    ...(showUnit ? [translate("Unit", "الوحدة")] : []),
+    translate("Quantity", "الكمية"),
+    translate(`Unit Price (${currency})`, `سعر الوحدة (${currency})`),
+    translate(`Line Total (${currency})`, `إجمالي البند (${currency})`),
+    ...(showNotes ? [translate("Notes", "الملاحظات")] : []),
+  ];
+
+  const columnWidths = showUnit
+    ? showNotes
+      ? ["4%", "18%", "18%", "8%", "8%", "10%", "10%", "24%"]
+      : ["4%", "22%", "24%", "10%", "10%", "15%", "15%"]
+    : showNotes
+      ? ["4%", "20%", "26%", "7%", "11%", "11%", "21%"]
+      : ["4%", "24%", "31%", "8%", "16%", "17%"];
+
+  const rows = items.map((item, index) => {
+    const lineTitle = item.title?.trim() || "-";
+    const cancelled = !!item.cancelledAt;
+    const noteParts = [
+      item.notes?.trim() || "",
+      item.cancellationReason?.trim()
+        ? `${translate("Cancellation reason", "سبب الإلغاء")}: ${item.cancellationReason.trim()}`
+        : "",
+    ].filter(Boolean);
+
+    return [
+      String(index + 1),
+      <span key="entity" className="flex flex-col gap-0.5">
+        <span className="font-mono text-gray-600">{item.material.code}</span>
+        <span className="leading-relaxed">{item.material.title}</span>
+      </span>,
+      cancelled ? (
+        <span key="description" className="leading-relaxed">
+          {lineTitle}{" "}
+          <span className="text-[9px] font-semibold tracking-wide text-gray-500 uppercase">
+            {translate("Cancelled", "ملغي")}
+          </span>
+        </span>
+      ) : (
+        <span key="description" className="leading-relaxed">
+          {lineTitle}
+        </span>
+      ),
+      ...(showUnit ? [getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)] : []),
+      formatQuantity(item.quantity),
+      item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.unitPrice),
+      item.unitPrice == null ? translate("Not priced", "غير مسعّر") : formatMoney(item.quantity * item.unitPrice),
+      ...(showNotes
+        ? [
+            <span key="notes" className="whitespace-pre-line">
+              {noteParts.join("\n") || "-"}
+            </span>,
+          ]
+        : []),
+    ];
+  });
+
+  const lineTotalIndex = showUnit ? 6 : 5;
+  const footer = headers.map(() => "");
+  footer[1] = translate(`Total (${currency})`, `الإجمالي (${currency})`);
+  const pricedTotal = items.reduce<number | null>((sum, item) => {
+    if (item.cancelledAt) return sum;
+    if (sum == null || item.unitPrice == null) return null;
+    return sum + item.quantity * item.unitPrice;
+  }, 0);
+  footer[lineTotalIndex] = pricedTotal == null ? translate("Not priced", "غير مسعّر") : formatMoney(pricedTotal);
+
+  const noWrapIndexes = showUnit ? [0, 3, 4, 5, 6] : [0, 3, 4, 5];
+
+  return (
+    <PrintTable
+      headers={headers}
+      rows={rows}
+      footerRow={footer}
+      columnWidths={columnWidths}
+      noWrapIndexes={noWrapIndexes}
+      tableClassName="border-hidden text-[9px] [&_tr]:border-0 [&_td]:border [&_td]:border-gray-200 [&_td]:align-top [&_th]:border [&_th]:border-gray-200 [&_th]:text-[8px]"
+      emptyLabel={emptyLabel ?? translate("No materials and spare parts lines", "لا توجد بنود مواد وقطع غيار")}
     />
   );
 }
@@ -291,7 +406,9 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
       ? translate("Not recorded", "غير مسجل")
       : translate("Factory", "المصنع");
 
-  const sharedUnitColumns = visibleUnitColumns(contract.items.flatMap((item) => item.productUnits));
+  const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(contract.items);
+  const showProductHeading = suppliedProductItems.length > 0 || materialItems.length > 0;
+  const sharedUnitColumns = visibleUnitColumns(productItems.flatMap((item) => item.productUnits));
 
   return (
     <div className="flex flex-col gap-5 text-xs text-gray-900">
@@ -305,7 +422,14 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
             <h1 className="font-mono text-2xl font-semibold">{contract.code}</h1>
           </div>
         </div>
-        <img src={logoSrc} alt="" width={100} height={100} className="h-24 w-24 shrink-0 rounded object-contain" />
+        <Image
+          src={logoSrc}
+          alt=""
+          width={100}
+          height={100}
+          className="h-24 w-24 shrink-0 rounded object-contain"
+          unoptimized
+        />
       </header>
 
       <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3 [&>div>span:last-child]:text-[11px]">
@@ -362,26 +486,91 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
           {translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")}
         </p>
       ) : variant === "items" ? (
-        <ContractItemsPrintTable
-          items={contract.items}
-          currency={currency}
-          dimensionUnit={dimensionUnit}
-          translate={translate}
-        />
+        <div className="flex flex-col gap-5">
+          {productItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {showProductHeading ? (
+                <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)} />
+              ) : null}
+              <ContractProductItemsPrintTable
+                items={productItems}
+                currency={currency}
+                dimensionUnit={dimensionUnit}
+                translate={translate}
+              />
+            </div>
+          ) : null}
+          {suppliedProductItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)} />
+              <ContractMaterialItemsPrintTable
+                items={suppliedProductItems}
+                currency={currency}
+                locale={locale}
+                translate={translate}
+                entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
+                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتجات موردة")}
+                showUnit={false}
+              />
+            </div>
+          ) : null}
+          {materialItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)} />
+              <ContractMaterialItemsPrintTable
+                items={materialItems}
+                currency={currency}
+                locale={locale}
+                translate={translate}
+                emptyLabel={translate("No materials and spare parts lines", "لا توجد بنود مواد وقطع غيار")}
+              />
+            </div>
+          ) : null}
+        </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          {contract.items.map((item, index) => (
-            <ContractItemPrintBlock
-              key={item.id}
-              item={item}
-              index={index}
-              locale={locale}
-              currency={currency}
-              dimensionUnit={dimensionUnit}
-              unitColumns={sharedUnitColumns}
-              translate={translate}
-            />
-          ))}
+        <div className="flex flex-col gap-5">
+          {productItems.length > 0 ? (
+            <div className="flex flex-col gap-6">
+              {productItems.map((item, index) => (
+                <ProductItemPrintBlock
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  locale={locale}
+                  currency={currency}
+                  dimensionUnit={dimensionUnit}
+                  unitColumns={sharedUnitColumns}
+                  translate={translate}
+                />
+              ))}
+            </div>
+          ) : null}
+          {suppliedProductItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)} />
+              <ContractMaterialItemsPrintTable
+                items={suppliedProductItems}
+                currency={currency}
+                locale={locale}
+                translate={translate}
+                entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
+                emptyLabel={translate("No supplied product lines", "لا توجد بنود منتجات موردة")}
+                showUnit={false}
+              />
+            </div>
+          ) : null}
+          {materialItems.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)} />
+              <ContractMaterialItemsPrintTable
+                items={materialItems}
+                currency={currency}
+                locale={locale}
+                translate={translate}
+                emptyLabel={translate("No materials and spare parts lines", "لا توجد بنود مواد وقطع غيار")}
+              />
+            </div>
+          ) : null}
         </div>
       )}
 
