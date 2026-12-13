@@ -15,11 +15,13 @@ import { Alexandria } from "next/font/google";
 import { Toaster } from "sonner";
 import QueryProvider from "@/providers/query";
 import UserProvider from "@/contexts/user/provider";
+import PwaProvider from "@/components/pwa/pwa-provider";
 import ScrollToTop from "@/components/layouts/scroll-to-top";
 
 export const metadata: Metadata = {
   applicationName: APP_NAME,
-  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -29,7 +31,10 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: NAVY_WASH };
+export const viewport: Viewport = {
+  themeColor: NAVY_WASH,
+  viewportFit: "cover",
+};
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
@@ -52,20 +57,21 @@ export default async function RootLayout({ params, children }: Readonly<LocaleLa
       {...mantineHtmlProps}
     >
       <head>
-        <link rel="manifest" href="/manifest.webmanifest" />
         <MantineColorSchemeScript />
       </head>
       <body style={{ height: "101vh" }} suppressHydrationWarning>
         <QueryProvider>
           <UserProvider>
             <MantineThemeProvider>
-              <ScrollToTop />
-              <MantineDatesProvider locale={locale}>{children}</MantineDatesProvider>
-              <Toaster
-                richColors
-                position={translate("bottom-right", "bottom-left") as "bottom-right" | "bottom-left"}
-                dir={translation.dir as "auto" | "ltr" | "rtl"}
-              />
+              <PwaProvider>
+                <ScrollToTop />
+                <MantineDatesProvider locale={locale}>{children}</MantineDatesProvider>
+                <Toaster
+                  richColors
+                  position={translate("bottom-right", "bottom-left") as "bottom-right" | "bottom-left"}
+                  dir={translation.dir as "auto" | "ltr" | "rtl"}
+                />
+              </PwaProvider>
             </MantineThemeProvider>
           </UserProvider>
         </QueryProvider>

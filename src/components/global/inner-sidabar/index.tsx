@@ -40,18 +40,20 @@ export default function InnerSidebar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 lg:hidden">
-        <Logo title={translation.dashboard} />
-        <button
-          type="button"
-          onClick={openDrawer}
-          aria-expanded={drawerOpened}
-          aria-controls="mobile-navigation-drawer"
-          aria-label={translate("Open menu", "فتح القائمة")}
-          className={iconButtonClassName}
-        >
-          <Menu size={20} />
-        </button>
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] lg:hidden">
+        <div className="flex h-16 items-center justify-between gap-3 px-4">
+          <Logo title={translation.dashboard} />
+          <button
+            type="button"
+            onClick={openDrawer}
+            aria-expanded={drawerOpened}
+            aria-controls="mobile-navigation-drawer"
+            aria-label={translate("Open menu", "فتح القائمة")}
+            className={iconButtonClassName}
+          >
+            <Menu size={20} />
+          </button>
+        </div>
       </header>
 
       <Drawer.Root
@@ -71,6 +73,8 @@ export default function InnerSidebar() {
             content: {
               height: "100dvh",
               maxHeight: "100dvh",
+              paddingTop: "env(safe-area-inset-top)",
+              paddingBottom: "env(safe-area-inset-bottom)",
               overflow: "hidden",
               display: "flex",
               flexDirection: "column",
@@ -111,7 +115,10 @@ export default function InnerSidebar() {
       </Drawer.Root>
 
       <aside style={{ width: `${sidebarWidth}px` }} className="hidden shrink-0 lg:block">
-        <div style={{ width: `${sidebarWidth}px` }} className="fixed z-40 flex h-screen flex-col bg-white">
+        <div
+          style={{ width: `${sidebarWidth}px` }}
+          className="fixed z-40 flex h-dvh flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+        >
           <header
             className={`group flex items-center ${collapsed ? "relative justify-center px-3 py-4" : "justify-between gap-3 px-4 py-4"}`}
           >

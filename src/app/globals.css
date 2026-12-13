@@ -66,6 +66,11 @@
   html {
     caret-color: var(--color-navy);
   }
+  @media (display-mode: standalone) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
   * {
     font-family: var(--font-alexandria);
   }
