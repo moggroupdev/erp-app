@@ -59,7 +59,7 @@ src/
 Providers in `src/app/[locale]/layout.tsx`:
 
 ```
-QueryProvider → UserProvider → MantineProvider
+QueryProvider → UserProvider → MantineProvider → PwaProvider
 ```
 
 Locale routing: `src/proxy.ts` → `src/middlewares/localization.middleware.ts` (no root `middleware.ts`).
@@ -294,6 +294,22 @@ Use **`color="haze"`** for primary actions and **`color="teal"`** (etc.) for oth
 ### Color lab (development only)
 
 `src/app/[locale]/(inner)/development/color-theme/` — previews palette and Mantine specimens; gated with `notFound()` outside `NODE_ENV === "development"`.
+
+---
+
+## PWA
+
+Installable **online-only** PWA. Do not add Serwist, `next-pwa`, Workbox precaching, or Cache Storage for HTML/API responses.
+
+| Piece | Path |
+| ----- | ---- |
+| Manifest | `public/manifest.webmanifest` (`theme_color` synced by `generate:theme`) |
+| Service worker | `public/sw.js` (pass-through fetch; bump `SW_VERSION` when changing it) |
+| Client UI | `src/components/pwa/` + `src/contexts/pwa/` + `src/hooks/use-pwa.ts` |
+
+- Register the service worker only in production.
+- Update banner lives under `components/pwa`; Install stays on the sidebar user menu while `canInstall`.
+- Keep safe-area insets on the mobile header and inner layout for standalone display.
 
 ---
 

@@ -6,8 +6,9 @@ import { Button, Collapse, Menu } from "@mantine/core";
 import { localeNames } from "@/lib/i18n/config";
 import { useUser } from "@/contexts/user/hook";
 import useLogout from "@/hooks/use-logout";
+import usePwa from "@/hooks/use-pwa";
 import { useI18n, useLocaleHref, useLocaleSwitch } from "@/lib/i18n/hooks";
-import { ChevronDown, Globe, LogOut, UserCircle2 } from "lucide-react";
+import { ChevronDown, Download, Globe, LogOut, UserCircle2 } from "lucide-react";
 
 export default function SidebarUserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const { translate } = useI18n();
@@ -16,6 +17,7 @@ export default function SidebarUserMenu({ collapsed, onNavigate }: { collapsed: 
 
   const { user } = useUser();
   const logout = useLogout();
+  const { canInstall, promptInstall } = usePwa();
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -55,6 +57,20 @@ export default function SidebarUserMenu({ collapsed, onNavigate }: { collapsed: 
             >
               {translate("Profile", "الملف الشخصي")}
             </Menu.Item>
+
+            {canInstall ? (
+              <Menu.Item
+                type="button"
+                color="dark"
+                leftSection={<Download size={15} />}
+                onClick={() => {
+                  onNavigate?.();
+                  void promptInstall();
+                }}
+              >
+                {translate("Install app", "تثبيت التطبيق")}
+              </Menu.Item>
+            ) : null}
 
             <Menu.Item
               color="clay"
@@ -120,6 +136,25 @@ export default function SidebarUserMenu({ collapsed, onNavigate }: { collapsed: 
                   {translate("Profile", "الملف الشخصي")}
                 </Button>
               </Link>
+
+              {canInstall ? (
+                <Button
+                  type="button"
+                  variant="subtle"
+                  color="dark"
+                  radius="md"
+                  fullWidth
+                  justify="flex-start"
+                  leftSection={<Download size={15} />}
+                  onClick={() => {
+                    setIsOpen(false);
+                    onNavigate?.();
+                    void promptInstall();
+                  }}
+                >
+                  {translate("Install app", "تثبيت التطبيق")}
+                </Button>
+              ) : null}
 
               <Button
                 type="button"

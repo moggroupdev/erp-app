@@ -6,6 +6,11 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": [
+    "business"
+  ],
   "background_color": "#ffffff",
   "theme_color": "#D2D8E2",
   "icons": [
