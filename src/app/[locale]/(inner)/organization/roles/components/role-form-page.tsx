@@ -33,7 +33,7 @@ const PAGE_COPY = {
 } as const;
 
 export default function RoleFormPage({ mode }: { mode: "create" | "edit" }) {
-  const { translate } = useI18n();
+  const { locale, translate } = useI18n();
   const getLocalizedHref = useLocaleHref();
   const router = useRouter();
   const privateRequest = usePrivateRequest();
