@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ActionIcon, Popover } from "@mantine/core";
-import { Info, Package, StickyNote, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { Info, StickyNote, Truck, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import CopyButton from "@/components/ui/copy-button";
 import { CreatorLink, EmptyValue } from "@/components/ui/entity-details";
 import ProtectedLink from "@/components/ui/protected-link";
@@ -110,7 +110,7 @@ export default function ReceptionDetails({ reception }: { reception: CustomerRec
       <header className="rounded-xl bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start gap-3">
           <div className="bg-haze-50 text-haze-600 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
-            <Package size={20} strokeWidth={1.75} />
+            <UserRound size={20} strokeWidth={1.75} />
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-2">
