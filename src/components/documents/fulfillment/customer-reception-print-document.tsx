@@ -78,16 +78,19 @@ function ProductEntityCell({
   product,
   productDimension,
   dimensionUnit,
+  serialNumber,
 }: {
   product: CustomerReceptionProductItem["product"];
   productDimension: CustomerReceptionProductItem["productDimension"];
   dimensionUnit: string;
+  serialNumber?: string | null;
 }) {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="font-mono text-gray-600">{product.code}</span>
       <span className="leading-relaxed">{product.title}</span>
       <span className="text-gray-600">{formatDimensionLabelText(productDimension, dimensionUnit)}</span>
+      {serialNumber ? <span className="font-mono text-gray-600">{serialNumber}</span> : null}
     </span>
   );
 }
@@ -150,7 +153,6 @@ function ProductItemsUnitsPrintTable({
 }) {
   const headers = [
     "#",
-    translate("Serial", "الرقم المسلسل"),
     translate("Product", "المنتج"),
     translate("Description", "البيان"),
     translate("Notes", "الملاحظات"),
@@ -158,12 +160,12 @@ function ProductItemsUnitsPrintTable({
 
   const rows = items.map((item, index) => [
     String(index + 1),
-    item.serialNumber,
     <ProductEntityCell
       key="entity"
       product={item.product}
       productDimension={item.productDimension}
       dimensionUnit={dimensionUnit}
+      serialNumber={item.serialNumber}
     />,
     <SpaciousTextCell key="description">{lineDescription(item.title)}</SpaciousTextCell>,
     <SpaciousTextCell key="notes">{item.notes?.trim() || "-"}</SpaciousTextCell>,
@@ -173,9 +175,8 @@ function ProductItemsUnitsPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={["6%", "12%", "26%", "34%", "22%"]}
-      monoColumnIndexes={[1]}
-      noWrapIndexes={[0, 1]}
+      columnWidths={["5%", "26%", "38%", "31%"]}
+      noWrapIndexes={[0]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
       emptyLabel={translate(
         "No product units on this reception voucher",
