@@ -23,6 +23,13 @@ type CustomerReceptionPrintDocumentProps = {
   variant?: CustomerReceptionPrintVariant;
 };
 
+/**
+ * Shared fixed widths for items-variant tables.
+ * # / entity / البيان / qty align across kinds; materials insert الوحدة before notes.
+ */
+const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "23%"] as const;
+const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "8%", "15%"] as const;
+
 type AggregatedProductLine = {
   key: string;
   title: string | null;
@@ -37,7 +44,7 @@ function lineDescription(title: string | null | undefined) {
 }
 
 function SpaciousTextCell({ children }: { children: React.ReactNode }) {
-  return <span className="inline-block leading-relaxed whitespace-pre-line">{children}</span>;
+  return <span className="block leading-relaxed break-words whitespace-pre-line">{children}</span>;
 }
 
 function aggregateProductItems(items: CustomerReceptionProductItem[]): AggregatedProductLine[] {
@@ -95,14 +102,13 @@ function ProductItemsSummaryPrintTable({
   translate: (en: string, ar: string) => string;
 }) {
   const lines = aggregateProductItems(items);
-  const showNotes = lines.some((line) => line.notes.length > 0);
 
   const headers = [
     "#",
     translate("Product", "المنتج"),
     translate("Description", "البيان"),
     translate("Quantity", "الكمية"),
-    ...(showNotes ? [translate("Notes", "الملاحظات")] : []),
+    translate("Notes", "الملاحظات"),
   ];
 
   const rows = lines.map((line, index) => [
@@ -115,16 +121,14 @@ function ProductItemsSummaryPrintTable({
     />,
     <SpaciousTextCell key="description">{lineDescription(line.title)}</SpaciousTextCell>,
     String(line.quantity),
-    ...(showNotes
-      ? [<SpaciousTextCell key="notes">{line.notes.join("\n") || "-"}</SpaciousTextCell>]
-      : []),
+    <SpaciousTextCell key="notes">{line.notes.join("\n") || "-"}</SpaciousTextCell>,
   ]);
 
   return (
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={showNotes ? ["6%", "26%", "34%", "10%", "24%"] : ["6%", "34%", "42%", "18%"]}
+      columnWidths={[...ITEMS_VARIANT_COLUMN_WIDTHS]}
       noWrapIndexes={[0, 3]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
       emptyLabel={translate(
@@ -169,7 +173,7 @@ function ProductItemsUnitsPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={["6%", "16%", "24%", "32%", "22%"]}
+      columnWidths={["6%", "12%", "26%", "34%", "22%"]}
       monoColumnIndexes={[1]}
       noWrapIndexes={[0, 1]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
@@ -187,21 +191,24 @@ function MaterialItemsPrintTable({
   translate,
   entityHeader,
   emptyLabel,
-  showUnit = true,
+  /** `value` shows the material unit; `placeholder` keeps the column for alignment; `omit` hides it. */
+  unitColumn = "value",
 }: {
   items: CustomerReceptionMaterialItem[];
   locale: Locale;
   translate: (en: string, ar: string) => string;
   entityHeader: string;
   emptyLabel: string;
-  showUnit?: boolean;
+  unitColumn?: "value" | "placeholder" | "omit";
 }) {
+  const includeUnit = unitColumn !== "omit";
+
   const headers = [
     "#",
     entityHeader,
     translate("Description", "البيان"),
     translate("Quantity", "الكمية"),
-    ...(showUnit ? [translate("Unit", "الوحدة")] : []),
+    ...(includeUnit ? [translate("Unit", "الوحدة")] : []),
     translate("Notes", "الملاحظات"),
   ];
 
@@ -213,20 +220,20 @@ function MaterialItemsPrintTable({
     </span>,
     <SpaciousTextCell key="description">{lineDescription(item.title)}</SpaciousTextCell>,
     formatQuantity(item.quantity),
-    ...(showUnit ? [getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)] : []),
+    ...(includeUnit
+      ? [unitColumn === "value" ? getMaterialUnitLabel(item.unitOfMeasurementSelected, locale) : "-"]
+      : []),
     <SpaciousTextCell key="notes">{item.notes?.trim() || "-"}</SpaciousTextCell>,
   ]);
-
-  const columnWidths = showUnit
-    ? ["6%", "22%", "32%", "10%", "10%", "20%"]
-    : ["6%", "26%", "38%", "12%", "18%"];
 
   return (
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={columnWidths}
-      noWrapIndexes={showUnit ? [0, 3, 4] : [0, 3]}
+      columnWidths={
+        includeUnit ? [...ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS] : [...ITEMS_VARIANT_COLUMN_WIDTHS]
+      }
+      noWrapIndexes={includeUnit ? [0, 3, 4] : [0, 3]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
       emptyLabel={emptyLabel}
     />
@@ -346,7 +353,7 @@ export default function CustomerReceptionPrintDocument({
                         translate={translate}
                         entityHeader={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
                         emptyLabel={translate("No supplied product lines", "لا توجد بنود منتجات موردة")}
-                        showUnit={false}
+                        unitColumn="omit"
                       />
                     </div>
                   ) : null}
