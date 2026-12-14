@@ -1,5 +1,8 @@
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
-import { partitionReceptionItemsByKind } from "@/app/[locale]/(inner)/fulfillment/receptions/helpers";
+import {
+  aggregateReceptionProductItems,
+  partitionReceptionItemsByKind,
+} from "@/app/[locale]/(inner)/fulfillment/receptions/helpers";
 import {
   getSalesLineKindLabel,
   SALES_LINE_KINDS,
@@ -30,48 +33,21 @@ type CustomerReceptionPrintDocumentProps = {
 const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "23%"] as const;
 const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "8%", "15%"] as const;
 
-type AggregatedProductLine = {
-  key: string;
-  title: string | null;
-  product: CustomerReceptionProductItem["product"];
-  productDimension: CustomerReceptionProductItem["productDimension"];
-  quantity: number;
-  notes: string[];
-};
-
 function lineDescription(title: string | null | undefined) {
   return title?.trim() || "-";
 }
 
-function SpaciousTextCell({ children }: { children: React.ReactNode }) {
-  return <span className="block leading-relaxed break-words whitespace-pre-line">{children}</span>;
+function uniqueLineNotes(units: CustomerReceptionProductItem[]) {
+  const notes: string[] = [];
+  for (const unit of units) {
+    const note = unit.notes?.trim() || "";
+    if (note && !notes.includes(note)) notes.push(note);
+  }
+  return notes;
 }
 
-function aggregateProductItems(items: CustomerReceptionProductItem[]): AggregatedProductLine[] {
-  const groups = new Map<string, AggregatedProductLine>();
-
-  for (const item of items) {
-    const key = item.contractItemId;
-    const existing = groups.get(key);
-    const note = item.notes?.trim() || "";
-
-    if (existing) {
-      existing.quantity += 1;
-      if (note && !existing.notes.includes(note)) existing.notes.push(note);
-      continue;
-    }
-
-    groups.set(key, {
-      key,
-      title: item.title,
-      product: item.product,
-      productDimension: item.productDimension,
-      quantity: 1,
-      notes: note ? [note] : [],
-    });
-  }
-
-  return Array.from(groups.values());
+function SpaciousTextCell({ children }: { children: React.ReactNode }) {
+  return <span className="block leading-relaxed break-words whitespace-pre-line">{children}</span>;
 }
 
 function ProductEntityCell({
@@ -104,7 +80,7 @@ function ProductItemsSummaryPrintTable({
   dimensionUnit: string;
   translate: (en: string, ar: string) => string;
 }) {
-  const lines = aggregateProductItems(items);
+  const lines = aggregateReceptionProductItems(items);
 
   const headers = [
     "#",
@@ -123,8 +99,8 @@ function ProductItemsSummaryPrintTable({
       dimensionUnit={dimensionUnit}
     />,
     <SpaciousTextCell key="description">{lineDescription(line.title)}</SpaciousTextCell>,
-    String(line.quantity),
-    <SpaciousTextCell key="notes">{line.notes.join("\n") || "-"}</SpaciousTextCell>,
+    String(line.units.length),
+    <SpaciousTextCell key="notes">{uniqueLineNotes(line.units).join("\n") || "-"}</SpaciousTextCell>,
   ]);
 
   return (

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Tabs } from "@mantine/core";
+import { Button, Table, Tabs } from "@mantine/core";
 import { ArrowLeft, ReceiptText } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
@@ -13,6 +13,7 @@ import RefetchButton from "@/components/ui/refetch-button";
 import PrintDocument from "@/components/ui/print-document";
 import CopyButton from "@/components/ui/copy-button";
 import ProtectedLink from "@/components/ui/protected-link";
+import { EmptyValue } from "@/components/ui/entity-details";
 import CustomerReceptionPrintDocument from "@/components/documents/fulfillment/customer-reception-print-document";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -38,7 +39,11 @@ import type {
   CustomerReceptionMaterialItem,
   CustomerReceptionProductItem,
 } from "@/types/customer-reception";
-import { partitionReceptionItemsByKind } from "../helpers";
+import {
+  aggregateReceptionProductItems,
+  partitionReceptionItemsByKind,
+  type AggregatedReceptionProductLine,
+} from "../helpers";
 import ReceptionDetails from "./components/reception-details";
 
 const PAGE_TITLE = { en: "Reception voucher", ar: "سند استلام" };
@@ -201,10 +206,11 @@ function ReceptionItemSections({
 }) {
   const { translate } = useI18n();
   const { productItems, materialItems, suppliedProductItems } = partitionReceptionItemsByKind(reception);
-  const totalCount = productItems.length + materialItems.length + suppliedProductItems.length;
+  const productLines = aggregateReceptionProductItems(productItems);
+  const totalCount = productLines.length + materialItems.length + suppliedProductItems.length;
   const groups = (
     [
-      { kind: SALES_LINE_KINDS.PRODUCT, items: productItems },
+      { kind: SALES_LINE_KINDS.PRODUCT, items: productLines },
       { kind: SALES_LINE_KINDS.SUPPLIED_PRODUCT, items: suppliedProductItems },
       { kind: SALES_LINE_KINDS.MATERIAL, items: materialItems },
     ] as const
@@ -235,10 +241,10 @@ function ReceptionItemSections({
       {visibleGroups.map((group) => (
         <ItemKindSection key={group.kind} title={showHeadings ? getSalesLineKindLabel(group.kind, locale) : undefined}>
           {group.kind === SALES_LINE_KINDS.PRODUCT
-            ? (group.items as CustomerReceptionProductItem[]).map((item, index) => (
-                <ProductItemCard
-                  key={item.id}
-                  item={item}
+            ? (group.items as AggregatedReceptionProductLine[]).map((line, index) => (
+                <ProductLineCard
+                  key={line.key}
+                  line={line}
                   index={index}
                   locale={locale}
                   dimensionUnit={dimensionUnit}
@@ -304,18 +310,42 @@ function ItemKindSection({ title, children }: { title?: string; children: React.
   );
 }
 
-function ProductItemCard({
-  item,
+type ReceptionUnitColumnKey = "supplierSerialNumber" | "notes";
+
+const RECEPTION_UNIT_COLUMNS: {
+  key: ReceptionUnitColumnKey;
+  width: string;
+  label: { en: string; ar: string };
+}[] = [
+  { key: "supplierSerialNumber", width: "28%", label: { en: "Supplier serial", ar: "مسلسل المورد" } },
+  { key: "notes", width: "42%", label: { en: "Notes", ar: "الملاحظات" } },
+];
+
+function unitHasValue(unit: CustomerReceptionProductItem, key: ReceptionUnitColumnKey) {
+  const value = unit[key];
+  return typeof value === "string" ? value.trim().length > 0 : !!value;
+}
+
+function visibleReceptionUnitColumns(units: CustomerReceptionProductItem[]) {
+  return RECEPTION_UNIT_COLUMNS.filter((column) => units.some((unit) => unitHasValue(unit, column.key)));
+}
+
+function ProductLineCard({
+  line,
   index,
   locale,
   dimensionUnit,
 }: {
-  item: CustomerReceptionProductItem;
+  line: AggregatedReceptionProductLine;
   index: number;
   locale: Locale;
   dimensionUnit: string;
 }) {
   const { translate } = useI18n();
+  const lineTitle = line.title?.trim() || "";
+  const units = line.units;
+  const columns = visibleReceptionUnitColumns(units);
+  const serialWidth = columns.length === 0 ? "100%" : "30%";
 
   return (
     <article className="overflow-hidden rounded-xl bg-white">
@@ -329,36 +359,84 @@ function ProductItemCard({
           </span>
           <ProtectedLink
             permission={PERMISSIONS.READ_PRODUCTS}
-            href={`/products/${item.product.code}`}
+            href={`/products/${line.product.code}`}
             className="min-w-0 leading-relaxed hover:underline"
           >
-            {item.product.title}
+            {line.product.title}
           </ProtectedLink>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-gray-100 px-1.5 py-0.5">
             <ProtectedLink
               permission={PERMISSIONS.READ_PRODUCTS}
-              href={`/products/${item.product.code}`}
+              href={`/products/${line.product.code}`}
               className="font-mono text-xs font-medium text-gray-700 hover:underline"
             >
-              {item.product.code}
+              {line.product.code}
             </ProtectedLink>
-            <CopyButton text={item.product.code} />
+            <CopyButton text={line.product.code} />
           </span>
         </h3>
       </header>
 
       <div className="flex flex-col gap-3 p-4">
+        {lineTitle ? <p className="text-sm leading-relaxed text-gray-600">{lineTitle}</p> : null}
+
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600">
-          <span>{formatDimensionLabel(item.productDimension, dimensionUnit)}</span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="text-xs text-gray-400">{translate("Serial", "الرقم المسلسل")}</span>
-            <span className="font-mono font-semibold text-gray-800">{item.serialNumber}</span>
-            <CopyButton text={item.serialNumber} />
+          <span>{formatDimensionLabel(line.productDimension, dimensionUnit)}</span>
+          <span className="tabular-nums">{String(units.length)}</span>
+          <span className="text-xs font-medium text-gray-500">
+            {translate("units", "وحدات")}
           </span>
         </div>
-        {item.notes?.trim() ? <p className="text-sm whitespace-pre-wrap text-gray-700">{item.notes.trim()}</p> : null}
+
+        {units.length > 0 ? (
+          <div className="overflow-x-auto rounded-lg border border-gray-200">
+            <Table className="w-full table-fixed text-nowrap" verticalSpacing="xs" highlightOnHover>
+              <Table.Thead>
+                <Table.Tr className="bg-gray-50">
+                  <Table.Th w={serialWidth}>{translate("Serial", "الرقم المسلسل")}</Table.Th>
+                  {columns.map((column) => (
+                    <Table.Th key={column.key} w={column.width}>
+                      {translate(column.label.en, column.label.ar)}
+                    </Table.Th>
+                  ))}
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {units.map((unit) => (
+                  <ReceptionUnitRow key={unit.id} unit={unit} columns={columns} />
+                ))}
+              </Table.Tbody>
+            </Table>
+          </div>
+        ) : null}
       </div>
     </article>
+  );
+}
+
+function ReceptionUnitRow({
+  unit,
+  columns,
+}: {
+  unit: CustomerReceptionProductItem;
+  columns: typeof RECEPTION_UNIT_COLUMNS;
+}) {
+  return (
+    <Table.Tr className="text-gray-600">
+      <Table.Td className="font-mono font-semibold text-gray-800">{unit.serialNumber}</Table.Td>
+      {columns.map((column) => (
+        <Table.Td
+          key={column.key}
+          className={column.key === "supplierSerialNumber" ? "font-mono" : "whitespace-normal"}
+        >
+          {column.key === "supplierSerialNumber" ? (
+            unit.supplierSerialNumber?.trim() || <EmptyValue />
+          ) : (
+            unit.notes?.trim() || <EmptyValue />
+          )}
+        </Table.Td>
+      ))}
+    </Table.Tr>
   );
 }
 
@@ -373,6 +451,7 @@ function MaterialItemCard({
 }) {
   const lineKind = getSalesLineKind(LINE_ITEM_TYPES.MATERIAL, item.material.materialType);
   const showUnit = lineKind !== SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+  const lineTitle = item.title?.trim() || "";
 
   return (
     <article className="overflow-hidden rounded-xl bg-white">
@@ -405,12 +484,13 @@ function MaterialItemCard({
       </header>
 
       <div className="flex flex-col gap-3 p-4">
+        {lineTitle ? <p className="text-sm leading-relaxed text-gray-600">{lineTitle}</p> : null}
+
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600">
-          <span className="tabular-nums">
-            {formatQuantity(item.quantity)}
-            {showUnit ? ` ${getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}` : null}
-          </span>
+          {showUnit ? <span>{getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}</span> : null}
+          <span className="tabular-nums">{formatQuantity(item.quantity)}</span>
         </div>
+
         {item.notes?.trim() ? <p className="text-sm whitespace-pre-wrap text-gray-700">{item.notes.trim()}</p> : null}
       </div>
     </article>
