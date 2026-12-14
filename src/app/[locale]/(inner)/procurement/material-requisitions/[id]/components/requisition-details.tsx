@@ -4,7 +4,7 @@ import { Badge } from "@mantine/core";
 import { ClipboardList } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
-import { getProductionSubDepartmentLabel } from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import { type MaterialPurchaseRequisitionDetailed } from "@/types/material-purchase-requisition";
 import EntityDetails, { CreatorLink, EmptyValue, type DetailRow } from "@/components/ui/entity-details";
 import PreGoLiveBadge from "@/components/global/pre-go-live-badge";
@@ -37,12 +37,20 @@ export default function RequisitionDetails({ requisition }: { requisition: Mater
     },
     {
       key: translate("Requesting Party", "جهة الطلب"),
-      value: getProductionSubDepartmentLabel(requisition.productionSubDepartment, locale),
+      value: getMaterialPurchaseRequisitionRequestingPartyLabel(
+        requisition.forStock,
+        requisition.productionSubDepartment,
+        locale,
+      ),
     },
-    {
-      key: translate("Department Manager", "رئيس القسم"),
-      value: <CreatorLink creator={requisition.productionSubDepartmentManager} />,
-    },
+    ...(requisition.productionSubDepartmentManager
+      ? [
+          {
+            key: translate("Department Manager", "رئيس القسم"),
+            value: <CreatorLink creator={requisition.productionSubDepartmentManager} />,
+          } satisfies DetailRow,
+        ]
+      : []),
 
     {
       key: translate("Editor", "المحرر"),

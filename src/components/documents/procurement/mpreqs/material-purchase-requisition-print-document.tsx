@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { VAT_PERCENT } from "@/lib/constants/global";
-import { getProductionSubDepartmentLabel } from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import { APPROVAL_DECISIONS, type ApprovalDecision } from "@/lib/constants/enums/approval-decisions";
 import type { MaterialPurchaseRequisitionDetailed } from "@/types/material-purchase-requisition";
 import {
@@ -165,10 +165,14 @@ export default function MaterialPurchaseRequisitionPrintDocument({
       title: translate("Warehouse Keeper", "أمين المخزن"),
       name: requisition.createdBy.name,
     },
-    {
-      title: translate("Department Manager", "رئيس القسم"),
-      name: requisition.productionSubDepartmentManager?.name ?? null,
-    },
+    ...(requisition.productionSubDepartmentManager
+      ? [
+          {
+            title: translate("Department Manager", "رئيس القسم"),
+            name: requisition.productionSubDepartmentManager.name,
+          },
+        ]
+      : []),
   ];
 
   const approvalGates = [
@@ -228,7 +232,11 @@ export default function MaterialPurchaseRequisitionPrintDocument({
                 />
                 <PrintDetail
                   label={translate("Requesting Party", "جهة الطلب")}
-                  value={getProductionSubDepartmentLabel(requisition.productionSubDepartment, locale)}
+                  value={getMaterialPurchaseRequisitionRequestingPartyLabel(
+                    requisition.forStock,
+                    requisition.productionSubDepartment,
+                    locale,
+                  )}
                 />
                 {requisition.notes ? (
                   <PrintDetail label={translate("Notes", "الملاحظات")} value={requisition.notes} />

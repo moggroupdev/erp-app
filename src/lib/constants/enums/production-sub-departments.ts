@@ -261,6 +261,22 @@ export function getProductionSubDepartmentLabel(productionSubDepartment: Product
     );
 }
 
+/** Requesting-party label for a material purchase requisition (Stock or a production department). */
+export function getMaterialPurchaseRequisitionRequestingPartyLabel(
+  forStock: boolean,
+  productionSubDepartment: ProductionSubDepartment | string | null | undefined,
+  locale: Locale,
+) {
+  if (forStock) {
+    return translate(locale, "Stock", "المخزون");
+  }
+  if (productionSubDepartment && isValidProductionSubDepartment(productionSubDepartment)) {
+    return getProductionSubDepartmentLabel(productionSubDepartment, locale);
+  }
+  if (productionSubDepartment) return productionSubDepartment;
+  return translate(locale, "Stock", "المخزون");
+}
+
 export function isValidProductionSubDepartment(
   productionSubDepartment: string,
 ): productionSubDepartment is ProductionSubDepartment {

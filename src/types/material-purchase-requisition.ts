@@ -30,7 +30,9 @@ type ApprovalGateFields<P extends string> = {
 export type MaterialPurchaseRequisition = {
   id: string;
   code: string;
-  productionSubDepartment: ProductionSubDepartment;
+  /** When true, requisition is for stock (no production department). */
+  forStock: boolean;
+  productionSubDepartment: ProductionSubDepartment | null;
   productionSubDepartmentManagerId: string | null;
   notes: string | null;
   /** Historical requisition from before go-live; read-only and excluded from live demand. */
@@ -86,7 +88,8 @@ export type MaterialPurchaseRequisitionOpenItem = {
   requisitionItemId: string;
   requisitionId: string;
   requisitionCode: string;
-  productionSubDepartment: ProductionSubDepartment;
+  forStock: boolean;
+  productionSubDepartment: ProductionSubDepartment | null;
   materialCode: string;
   materialTitle: string;
   materialType: MaterialType;
@@ -108,7 +111,8 @@ export type CreateMaterialPurchaseRequisitionItemDto = {
 };
 
 export type CreateMaterialPurchaseRequisitionDto = {
-  productionSubDepartment: ProductionSubDepartment;
+  forStock?: boolean;
+  productionSubDepartment?: ProductionSubDepartment | null;
   notes: string | null;
   items: CreateMaterialPurchaseRequisitionItemDto[];
 };

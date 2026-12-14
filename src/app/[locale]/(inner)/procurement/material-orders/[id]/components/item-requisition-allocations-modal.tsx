@@ -8,10 +8,7 @@ import { ClipboardList } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
-import {
-  getProductionSubDepartmentLabel,
-  type ProductionSubDepartment,
-} from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import type { MaterialPurchaseOrderItemRequisitionAllocation } from "@/types/material-purchase-order";
 import Modal from "@/components/ui/modal";
 
@@ -76,8 +73,9 @@ export default function ItemRequisitionAllocationsModal({
                       </ProtectedLink>
                     </Table.Td>
                     <Table.Td>
-                      {getProductionSubDepartmentLabel(
-                        allocation.requisition.productionSubDepartment as ProductionSubDepartment,
+                      {getMaterialPurchaseRequisitionRequestingPartyLabel(
+                        allocation.requisition.forStock,
+                        allocation.requisition.productionSubDepartment,
                         locale,
                       )}
                     </Table.Td>

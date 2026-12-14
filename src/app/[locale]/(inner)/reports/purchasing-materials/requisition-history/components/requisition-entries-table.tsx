@@ -9,10 +9,7 @@ import CopyButton from "@/components/ui/copy-button";
 import PreGoLiveBadge from "@/components/global/pre-go-live-badge";
 import { useI18n } from "@/lib/i18n/hooks";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import {
-  getProductionSubDepartmentLabel,
-  isValidProductionSubDepartment,
-} from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getRequisitionStatusLabel } from "@/app/[locale]/(inner)/procurement/material-requisitions/helpers";
 import type { PurchasingMaterialsRequisitionHistoryEntry } from "@/types/reports";
@@ -61,9 +58,11 @@ export default function RequisitionEntriesTable({ data }: { data: TableEntry[] }
             <Table.Tbody>
               {rows.map((row) => {
                 const status = getRequisitionStatusLabel(row.status, translate);
-                const departmentLabel = isValidProductionSubDepartment(row.productionSubDepartment)
-                  ? getProductionSubDepartmentLabel(row.productionSubDepartment, locale)
-                  : row.productionSubDepartment;
+                const departmentLabel = getMaterialPurchaseRequisitionRequestingPartyLabel(
+                  row.forStock,
+                  row.productionSubDepartment,
+                  locale,
+                );
                 const quantity =
                   row.displayQuantity != null ? row.displayQuantity : row.quantityRequested;
                 const unitLabel = getMaterialUnitLabel(row.displayUnit, locale);

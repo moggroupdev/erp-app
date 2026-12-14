@@ -12,7 +12,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import {
-  getProductionSubDepartmentLabel,
+  getMaterialPurchaseRequisitionRequestingPartyLabel,
   isValidProductionSubDepartment,
 } from "@/lib/constants/enums/production-sub-departments";
 import { formatDate } from "@/lib/helpers/date-formaters";
@@ -34,8 +34,8 @@ const PAGE_TITLE = {
 };
 
 const PAGE_SUBTITLE = {
-  en: "Track approved purchase requisition lines by production department: requested, ordered on POs, and received quantities with values.",
-  ar: "متابعة بنود طلبات الشراء المعتمدة حسب قسم الإنتاج: الكميات المطلوبة والمطلوبة في أوامر التوريد والمستلمة مع القيم.",
+  en: "Track approved purchase requisition lines by requesting party: requested, ordered on POs, and received quantities with values.",
+  ar: "متابعة بنود طلبات الشراء المعتمدة حسب جهة الطلب: الكميات المطلوبة والمطلوبة في أوامر التوريد والمستلمة مع القيم.",
 };
 
 function getCurrentMonthDateRange() {
@@ -53,19 +53,26 @@ export default function Page() {
 
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
+  const forStock = searchParams.get("forStock") === "true" || searchParams.get("forStock") === "1";
   const rawDepartment = searchParams.get("productionSubDepartment");
   const productionSubDepartment =
-    rawDepartment && isValidProductionSubDepartment(rawDepartment) ? rawDepartment : null;
+    !forStock && rawDepartment && isValidProductionSubDepartment(rawDepartment) ? rawDepartment : null;
+  const hasRequestingParty = forStock || Boolean(productionSubDepartment);
   const from = searchParams.get("from");
   const to = searchParams.get("to");
 
   function updateQuery(patch: {
+    forStock?: boolean | null;
     productionSubDepartment?: string | null;
     from?: string | null;
     to?: string | null;
   }) {
     const params = new URLSearchParams(searchParams.toString());
 
+    if ("forStock" in patch) {
+      if (patch.forStock) params.set("forStock", "true");
+      else params.delete("forStock");
+    }
     if ("productionSubDepartment" in patch) {
       if (patch.productionSubDepartment) params.set("productionSubDepartment", patch.productionSubDepartment);
       else params.delete("productionSubDepartment");
@@ -83,9 +90,9 @@ export default function Page() {
     router.replace(query ? `?${query}` : "?", { scroll: false });
   }
 
-  // Default to the current calendar month when a department is selected and no dates are in the URL.
+  // Default to the current calendar month when a requesting party is selected and no dates are in the URL.
   useEffect(() => {
-    if (!productionSubDepartment) return;
+    if (!hasRequestingParty) return;
     if (searchParams.has("from") || searchParams.has("to")) return;
 
     const range = getCurrentMonthDateRange();
@@ -93,31 +100,34 @@ export default function Page() {
     params.set("from", range.from);
     params.set("to", range.to);
     router.replace(`?${params.toString()}`, { scroll: false });
-  }, [productionSubDepartment, searchParams, router]);
+  }, [hasRequestingParty, searchParams, router]);
 
   const filters = {
     from: from || undefined,
     to: to || undefined,
   };
 
+  const followUpKey = forStock ? "stock" : (productionSubDepartment ?? "");
+
   const { data, isFetching, error, refetch } = useQuery({
-    queryKey: queryKeys.reports.purchasingMaterials.requisitionFollowUp(productionSubDepartment ?? "", filters),
+    queryKey: queryKeys.reports.purchasingMaterials.requisitionFollowUp(followUpKey, filters),
     queryFn: ({ signal }) =>
       reportsApi.purchasingMaterials.getRequisitionFollowUp({
         privateRequest,
-        productionSubDepartment: productionSubDepartment!,
+        forStock: forStock || undefined,
+        productionSubDepartment: productionSubDepartment || undefined,
         ...filters,
         signal,
       }),
     staleTime: staleTimes.reports.purchasingMaterialsRequisitionFollowUp,
-    enabled: Boolean(productionSubDepartment),
+    enabled: hasRequestingParty,
   });
 
   const errorMessage = error ? getErrorMessage(locale, error) : "";
   const reportTitle = translate(PAGE_TITLE.en, PAGE_TITLE.ar);
   const printDate = new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "long" });
-  const departmentLabel = productionSubDepartment
-    ? getProductionSubDepartmentLabel(productionSubDepartment, locale)
+  const departmentLabel = hasRequestingParty
+    ? getMaterialPurchaseRequisitionRequestingPartyLabel(forStock, productionSubDepartment, locale)
     : null;
   const printDateSuffix =
     from && to
@@ -143,7 +153,7 @@ export default function Page() {
         title={reportTitle}
         subtitle={translate(PAGE_SUBTITLE.en, PAGE_SUBTITLE.ar)}
         sideElement={
-          productionSubDepartment ? (
+          hasRequestingParty ? (
             <div className="flex items-center gap-3 sm:gap-4">
               <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
               {data && !isFetching && !errorMessage && (
@@ -165,16 +175,17 @@ export default function Page() {
       />
 
       <DepartmentPicker
-        value={productionSubDepartment}
-        onChange={(value) => {
-          if (!value) {
-            updateQuery({ productionSubDepartment: null });
+        value={{ forStock, productionSubDepartment }}
+        onChange={(next) => {
+          if (!next.forStock && !next.productionSubDepartment) {
+            updateQuery({ forStock: null, productionSubDepartment: null });
             return;
           }
 
           const range = getCurrentMonthDateRange();
           updateQuery({
-            productionSubDepartment: value,
+            forStock: next.forStock || null,
+            productionSubDepartment: next.productionSubDepartment,
             ...(!searchParams.has("from") && !searchParams.has("to")
               ? { from: range.from, to: range.to }
               : {}),
@@ -182,7 +193,7 @@ export default function Page() {
         }}
       />
 
-      {productionSubDepartment ? (
+      {hasRequestingParty ? (
         <DateRangeFilter
           from={from}
           to={to}
@@ -191,7 +202,7 @@ export default function Page() {
         />
       ) : null}
 
-      {!productionSubDepartment ? (
+      {!hasRequestingParty ? (
         <RequisitionFollowUpEmpty />
       ) : isFetching && !data ? (
         <ReportSkeleton />

@@ -10,7 +10,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { type ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import type { MaterialPurchaseRequisitionDetailed } from "@/types/material-purchase-requisition";
-import { Button, Textarea } from "@mantine/core";
+import { Button, Checkbox, Textarea } from "@mantine/core";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
 import SelectProductionSubDepartment from "@/components/global/selections/enum-based/select-production-sub-department";
@@ -29,11 +29,13 @@ export default function RequisitionUpdateModal({
   const privateRequest = usePrivateRequest();
   const [validationError, setValidationError] = useState("");
 
+  const [forStock, setForStock] = useState(false);
   const [productionSubDepartment, setProductionSubDepartment] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
     if (!opened) return;
+    setForStock(requisition.forStock);
     setProductionSubDepartment(requisition.productionSubDepartment);
     setNotes(requisition.notes || "");
     setValidationError("");
@@ -45,7 +47,8 @@ export default function RequisitionUpdateModal({
         privateRequest,
         id: requisition.id,
         dto: {
-          productionSubDepartment: productionSubDepartment as ProductionSubDepartment,
+          forStock,
+          productionSubDepartment: forStock ? null : (productionSubDepartment as ProductionSubDepartment),
           notes: notes.trim() || null,
         },
       });
@@ -65,7 +68,7 @@ export default function RequisitionUpdateModal({
     e.preventDefault();
     setValidationError("");
 
-    if (!productionSubDepartment) {
+    if (!forStock && !productionSubDepartment) {
       return setValidationError(
         translate("Please select a requesting party.", "يرجى اختيار جهة الطلب."),
       );
@@ -83,10 +86,11 @@ export default function RequisitionUpdateModal({
   }
 
   const isDataChanged =
+    forStock !== requisition.forStock ||
     productionSubDepartment !== requisition.productionSubDepartment ||
     (notes.trim() || null) !== requisition.notes;
 
-  const isReadyToSubmit = !!productionSubDepartment && isDataChanged;
+  const isReadyToSubmit = (forStock || !!productionSubDepartment) && isDataChanged;
 
   return (
     <Modal
@@ -101,7 +105,19 @@ export default function RequisitionUpdateModal({
           setValue={setProductionSubDepartment}
           label={translate("Requesting Party", "جهة الطلب")}
           placeholder={translate("Select department...", "اختر القسم...")}
-          required
+          required={!forStock}
+          disabled={forStock}
+          radius="md"
+        />
+        <Checkbox
+          checked={forStock}
+          onChange={(e) => {
+            const checked = e.currentTarget.checked;
+            setForStock(checked);
+            if (checked) setProductionSubDepartment(null);
+            setValidationError("");
+          }}
+          label={translate("For stock", "للمخزون")}
           radius="md"
         />
         <Textarea

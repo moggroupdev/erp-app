@@ -86,7 +86,8 @@ export type MaterialPurchaseOrderItemRequisitionAllocation = {
   requisition: {
     id: string;
     code: string;
-    productionSubDepartment: string;
+    forStock: boolean;
+    productionSubDepartment: string | null;
   };
 };
 
