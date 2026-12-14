@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Table, TextInput } from "@mantine/core";
+import { Select, Table, TextInput } from "@mantine/core";
 import { Search, X } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import LoadingSection from "@/components/ui/sections/loading";
@@ -24,7 +24,7 @@ import customerReceptionsApi from "@/lib/api/customer-receptions";
 import { queryKeys } from "@/lib/api/query-keys";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { staleTimes } from "@/lib/constants/stale-times";
-import { formatDateAndTime } from "@/lib/helpers/date-formaters";
+import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import { useI18n } from "@/lib/i18n/hooks";
@@ -32,6 +32,25 @@ import type { CustomerReceptionListItem } from "@/types/customer-reception";
 
 const PAGE_TITLE = { en: "Reception vouchers", ar: "سندات الاستلام" };
 const PAGE_SIZE = 25;
+
+const DEFAULT_SORT = "-legacyNumber";
+
+const SORT_OPTIONS = [
+  { value: "-legacyNumber", en: "Voucher number (high to low)", ar: "رقم سند الاستلام (من الأكبر)" },
+  { value: "legacyNumber", en: "Voucher number (low to high)", ar: "رقم سند الاستلام (من الأصغر)" },
+  { value: "-receivedAt", en: "Date (newest first)", ar: "التاريخ (الأحدث أولاً)" },
+  { value: "receivedAt", en: "Date (oldest first)", ar: "التاريخ (الأقدم أولاً)" },
+  { value: "-createdAt", en: "Entry date (newest first)", ar: "تاريخ الادخال (الأحدث أولاً)" },
+  { value: "createdAt", en: "Entry date (oldest first)", ar: "تاريخ الادخال (الأقدم أولاً)" },
+  { value: "-code", en: "Code (Z-A)", ar: "الكود (ي-أ)" },
+  { value: "code", en: "Code (A-Z)", ar: "الكود (أ-ي)" },
+] as const;
+
+type ReceptionSort = (typeof SORT_OPTIONS)[number]["value"];
+
+function isReceptionSort(value: string | null): value is ReceptionSort {
+  return SORT_OPTIONS.some((option) => option.value === value);
+}
 
 export default function Page() {
   const { locale, translate } = useI18n();
@@ -49,13 +68,20 @@ export default function Page() {
     setPendingValue: setPendingKeyword,
     setImmediateValue: setImmediateKeyword,
   } = useDebouncedState(urlSearchParams.get("keyword") || "");
+  const initialSort = urlSearchParams.get("sortBy");
+  const [sortBy, setSortBy] = useState<ReceptionSort>(
+    isReceptionSort(initialSort) ? initialSort : DEFAULT_SORT,
+  );
 
   const urlParams = {
     page: activePage.toString(),
     keyword: debouncedKeyword,
     customerId: customerId || "",
+    sortBy,
   };
-  const params = { limit: PAGE_SIZE, sortBy: "-code", ...removeEmptyParams(urlParams) };
+  const params = { limit: PAGE_SIZE, ...removeEmptyParams(urlParams) };
+
+  const hasActiveFilters = !!debouncedKeyword || !!customerId;
 
   const resetAllFilters = () => {
     setActivePage(1);
@@ -63,7 +89,11 @@ export default function Page() {
     setCustomerId(null);
   };
 
-  const { filtersChanged, updatePreviousFilters } = useHandlePreviousFilters({ debouncedKeyword, customerId });
+  const { filtersChanged, updatePreviousFilters } = useHandlePreviousFilters({
+    debouncedKeyword,
+    customerId,
+    sortBy,
+  });
 
   const {
     data: paginatedReceptions,
@@ -82,7 +112,7 @@ export default function Page() {
   useEffect(() => {
     router.replace(`?` + new URLSearchParams(removeEmptyParams(urlParams)), { scroll: false });
 
-    const newFilters = { debouncedKeyword, customerId };
+    const newFilters = { debouncedKeyword, customerId, sortBy };
     if (filtersChanged(newFilters)) {
       updatePreviousFilters(newFilters);
       if (activePage !== 1) {
@@ -93,7 +123,7 @@ export default function Page() {
 
     window.scrollTo({ top: 0, behavior: "instant" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePage, debouncedKeyword, customerId]);
+  }, [activePage, debouncedKeyword, customerId, sortBy]);
 
   return (
     <LayoutBox
@@ -103,23 +133,22 @@ export default function Page() {
         sideElements: <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />,
       }}
     >
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-4">
-        <div className="col-span-1 md:col-span-3">
-          <TextInput
-            value={keyword}
-            onChange={(event) => setPendingKeyword(event.currentTarget.value)}
-            placeholder={translate("Search...", "ابحث...")}
-            leftSection={<Search size={15} />}
-            radius="md"
-            rightSection={
-              keyword ? (
-                <button type="button" onClick={() => setImmediateKeyword("")}>
-                  <X size={15} />
-                </button>
-              ) : undefined
-            }
-          />
-        </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <TextInput
+          value={keyword}
+          onChange={(event) => setPendingKeyword(event.currentTarget.value)}
+          placeholder={translate("Search...", "ابحث...")}
+          leftSection={<Search size={15} />}
+          radius="md"
+          className="min-w-64 flex-1"
+          rightSection={
+            keyword ? (
+              <button type="button" onClick={() => setImmediateKeyword("")}>
+                <X size={15} />
+              </button>
+            ) : undefined
+          }
+        />
 
         <SelectCustomer
           value={customerId}
@@ -127,6 +156,22 @@ export default function Page() {
           placeholder={translate("Filter by customer", "تصفية بالعميل")}
           searchable
           clearable
+          className="min-w-56 sm:w-64"
+        />
+
+        <Select
+          value={sortBy}
+          onChange={(value) => {
+            if (isReceptionSort(value)) setSortBy(value);
+          }}
+          label={translate("Sort by", "ترتيب حسب")}
+          data={SORT_OPTIONS.map((option) => ({
+            value: option.value,
+            label: translate(option.en, option.ar),
+          }))}
+          allowDeselect={false}
+          radius="md"
+          className="min-w-64 sm:w-72"
         />
       </div>
 
@@ -141,7 +186,7 @@ export default function Page() {
       ) : (
         paginatedReceptions &&
         (paginatedReceptions.data.length === 0 ? (
-          debouncedKeyword || customerId ? (
+          hasActiveFilters ? (
             <NoResultsSection
               keyword={debouncedKeyword || translate("selected filters", "الفلاتر المحددة")}
               button={{ text: translate("View All", "عرض الكل"), onClick: resetAllFilters }}
@@ -158,9 +203,8 @@ export default function Page() {
                     <Table.Th>{translate("Reception voucher number", "رقم سند الاستلام")}</Table.Th>
                     <Table.Th>{translate("Customer", "العميل")}</Table.Th>
                     <Table.Th>{translate("Contract review", "مراجعة العقد")}</Table.Th>
-                    <Table.Th>{translate("Received at", "تاريخ الاستلام")}</Table.Th>
-                    <Table.Th>{translate("Delivery", "النقل والتشوين")}</Table.Th>
-                    <Table.Th>{translate("Installation", "التركيب")}</Table.Th>
+                    <Table.Th>{translate("Date", "التاريخ")}</Table.Th>
+                    <Table.Th>{translate("Entered at", "تاريخ الادخال")}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -205,13 +249,8 @@ export default function Page() {
                             <EmptyValue />
                           )}
                         </Table.Td>
-                        <Table.Td>{formatDateAndTime(reception.receivedAt, locale)}</Table.Td>
-                        <Table.Td className="font-mono">
-                          {reception.delivery ? reception.delivery.code : <EmptyValue />}
-                        </Table.Td>
-                        <Table.Td className="font-mono">
-                          {reception.installation ? reception.installation.code : <EmptyValue />}
-                        </Table.Td>
+                        <Table.Td>{formatDate(reception.receivedAt, locale)}</Table.Td>
+                        <Table.Td>{formatDateAndTime(reception.createdAt, locale)}</Table.Td>
                       </Table.Tr>
                     );
                   })}

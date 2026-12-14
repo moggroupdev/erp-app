@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Tabs } from "@mantine/core";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ReceiptText } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -61,16 +61,16 @@ export default function Page() {
   });
 
   const voucherNumber = reception?.legacyNumber != null ? String(reception.legacyNumber) : null;
-  const pageHeading = voucherNumber
+  const documentTitle = voucherNumber
     ? translate(`${PAGE_TITLE.en} ${voucherNumber}`, `${PAGE_TITLE.ar} ${voucherNumber}`)
     : translate(PAGE_TITLE.en, PAGE_TITLE.ar);
 
-  useDocumentTitle(pageHeading, "dashboard");
+  useDocumentTitle(documentTitle, "dashboard");
 
   return (
     <div className="flex min-h-full flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-3 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <Button
             className="inline-flex! size-10! shrink-0 items-center justify-center p-0! max-sm:size-[34px]! max-sm:[&_svg]:size-4!"
             onClick={() => router.back()}
@@ -82,14 +82,44 @@ export default function Page() {
           >
             <ArrowLeft size={18} style={{ transform: `rotateY(${translate("0", "180deg")})` }} />
           </Button>
-          <h1 className="min-w-0 text-lg! sm:text-2xl!">{pageHeading}</h1>
+
+          <div className="bg-haze-50 text-haze-600 flex size-11 shrink-0 items-center justify-center rounded-xl">
+            <ReceiptText size={20} strokeWidth={1.75} />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <div className="flex min-w-0 flex-col">
+              <span className="text-[11px] font-semibold tracking-wide text-gray-500">
+                {translate(PAGE_TITLE.en, PAGE_TITLE.ar)}
+              </span>
+              <span className="hidden text-xs text-gray-400 sm:inline">
+                {translate("Reception voucher number", "رقم سند الاستلام")}
+              </span>
+            </div>
+
+            <span className="bg-haze-100 hidden h-8 w-px shrink-0 sm:block" aria-hidden />
+
+            {voucherNumber ? (
+              <div className="inline-flex min-w-0 items-center gap-2">
+                <h1 className="text-haze-700 m-0 font-mono text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+                  {voucherNumber}
+                </h1>
+                <CopyButton text={voucherNumber} />
+              </div>
+            ) : (
+              <h1 className="m-0 text-lg font-semibold text-gray-900 sm:text-2xl">
+                {translate(PAGE_TITLE.en, PAGE_TITLE.ar)}
+              </h1>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-3">
+
+        <div className="flex shrink-0 items-center gap-3">
           <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
           <ActionsMenu>
             {reception && (
               <PrintDocument
-                title={pageHeading}
+                title={documentTitle}
                 buttonLabel={translate("Print reception voucher", "طباعة سند الاستلام")}
                 buttonType="menu"
                 paperWidth={210}

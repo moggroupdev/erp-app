@@ -5,7 +5,7 @@ import {
   SALES_LINE_KINDS,
 } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
-import { formatDateAndTime } from "@/lib/helpers/date-formaters";
+import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { useI18n } from "@/lib/i18n/hooks";
@@ -156,24 +156,23 @@ export default function CustomerReceptionPrintDocument({ reception }: CustomerRe
                   value={contractNumber ?? "-"}
                   mono
                 />
-                <PrintDetail
-                  label={translate("Received at (warranty start)", "تاريخ الاستلام (بداية الضمان)")}
-                  value={formatDateAndTime(reception.receivedAt, locale)}
-                />
+                <PrintDetail label={translate("Date", "التاريخ")} value={formatDate(reception.receivedAt, locale)} />
                 {reception.delivery ? (
                   <PrintDetail label={translate("Delivery", "النقل والتشوين")} value={reception.delivery.code} mono />
                 ) : null}
                 {reception.installation ? (
                   <PrintDetail label={translate("Installation", "التركيب")} value={reception.installation.code} mono />
                 ) : null}
-                <PrintDetail
-                  label={translate("Created at", "تاريخ الإنشاء")}
-                  value={formatDateAndTime(reception.createdAt, locale)}
-                />
-                {reception.notes?.trim() ? (
-                  <PrintDetail label={translate("Notes", "الملاحظات")} value={reception.notes.trim()} />
-                ) : null}
               </section>
+
+              {reception.notes?.trim() ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] text-gray-500">{translate("Notes", "الملاحظات")}</span>
+                  <p className="text-[11px] leading-relaxed font-medium whitespace-pre-wrap text-gray-900">
+                    {reception.notes.trim()}
+                  </p>
+                </div>
+              ) : null}
 
               <hr className="border-gray-300" />
 
