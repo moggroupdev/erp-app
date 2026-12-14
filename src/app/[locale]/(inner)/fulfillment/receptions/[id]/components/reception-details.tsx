@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ActionIcon, Popover } from "@mantine/core";
 import {
   CalendarCheck,
+  FileText,
   Info,
   Package,
   StickyNote,
@@ -128,6 +129,11 @@ export default function ReceptionDetails({ reception }: { reception: CustomerRec
                   <CopyButton text={reception.code} />
                 </span>
               </MetaItem>
+              {reception.legacyNumber != null ? (
+                <MetaItem label={translate("Paper number", "الرقم الورقي")}>
+                  <span className="font-mono tabular-nums">{reception.legacyNumber}</span>
+                </MetaItem>
+              ) : null}
               <MetaItem label={translate("Created at", "تاريخ الإنشاء")}>
                 {formatDateAndTime(reception.createdAt, locale)}
               </MetaItem>
@@ -137,6 +143,20 @@ export default function ReceptionDetails({ reception }: { reception: CustomerRec
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <FactCard
+          icon={FileText}
+          tone="haze"
+          label={translate("Contract review", "مراجعة العقد")}
+          value={
+            <ProtectedLink
+              permission={PERMISSIONS.READ_CONTRACTS}
+              href={`/sales/contracts/${reception.contract.id}`}
+              className="font-mono hover:underline"
+            >
+              {reception.contract.code}
+            </ProtectedLink>
+          }
+        />
         <FactCard
           icon={CalendarCheck}
           tone="teal"

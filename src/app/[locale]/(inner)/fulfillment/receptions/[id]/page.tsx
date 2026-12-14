@@ -267,7 +267,7 @@ function ProductItemCard({
 
   return (
     <article className="overflow-hidden rounded-xl bg-white">
-      <header className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-4 py-2.5">
+      <header className="flex flex-wrap items-center gap-2 bg-gray-50 px-4 py-2.5">
         <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-gray-900">
           <span className="bg-haze-100 text-haze-700 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-semibold tabular-nums">
             {index + 1}
@@ -293,13 +293,6 @@ function ProductItemCard({
             <CopyButton text={item.product.code} />
           </span>
         </h3>
-        <ProtectedLink
-          permission={PERMISSIONS.READ_CONTRACTS}
-          href={`/sales/contracts/${item.contract.id}`}
-          className="font-mono text-sm font-semibold text-gray-700 hover:underline"
-        >
-          {item.contract.code}
-        </ProtectedLink>
       </header>
 
       <div className="flex flex-col gap-3 p-4">
@@ -331,7 +324,7 @@ function MaterialItemCard({
 
   return (
     <article className="overflow-hidden rounded-xl bg-white">
-      <header className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-4 py-2.5">
+      <header className="flex flex-wrap items-center gap-2 bg-gray-50 px-4 py-2.5">
         <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-gray-900">
           <span className="bg-haze-100 text-haze-700 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-semibold tabular-nums">
             {index + 1}
@@ -357,13 +350,6 @@ function MaterialItemCard({
             <CopyButton text={item.material.code} />
           </span>
         </h3>
-        <ProtectedLink
-          permission={PERMISSIONS.READ_CONTRACTS}
-          href={`/sales/contracts/${item.contract.id}`}
-          className="font-mono text-sm font-semibold text-gray-700 hover:underline"
-        >
-          {item.contract.code}
-        </ProtectedLink>
       </header>
 
       <div className="flex flex-col gap-3 p-4">

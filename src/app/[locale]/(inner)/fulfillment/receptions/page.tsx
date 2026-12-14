@@ -156,7 +156,9 @@ export default function Page() {
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>{translate("Code", "الكود")}</Table.Th>
+                    <Table.Th>{translate("Paper number", "الرقم الورقي")}</Table.Th>
                     <Table.Th>{translate("Customer", "العميل")}</Table.Th>
+                    <Table.Th>{translate("Contract review", "مراجعة العقد")}</Table.Th>
                     <Table.Th>{translate("Received at", "تاريخ الاستلام")}</Table.Th>
                     <Table.Th>{translate("Delivery", "النقل والتشوين")}</Table.Th>
                     <Table.Th>{translate("Installation", "التركيب")}</Table.Th>
@@ -177,6 +179,9 @@ export default function Page() {
                           <CopyButton text={reception.code} />
                         </div>
                       </Table.Td>
+                      <Table.Td className="font-mono tabular-nums">
+                        {reception.legacyNumber != null ? reception.legacyNumber : <EmptyValue />}
+                      </Table.Td>
                       <Table.Td>
                         <ProtectedLink
                           permission={PERMISSIONS.READ_CUSTOMERS}
@@ -184,6 +189,15 @@ export default function Page() {
                           className="hover:underline"
                         >
                           {reception.customer.name}
+                        </ProtectedLink>
+                      </Table.Td>
+                      <Table.Td className="font-mono">
+                        <ProtectedLink
+                          permission={PERMISSIONS.READ_CONTRACTS}
+                          href={`/sales/contracts/${reception.contract.id}`}
+                          className="hover:underline"
+                        >
+                          {reception.contract.code}
                         </ProtectedLink>
                       </Table.Td>
                       <Table.Td>{formatDateAndTime(reception.receivedAt, locale)}</Table.Td>

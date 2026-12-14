@@ -4,12 +4,14 @@ import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 export type CustomerReceptionListItem = {
   id: string;
   code: string;
-  customerId: string;
+  contractId: string;
   deliveryId: string | null;
   installationId: string | null;
   receivedAt: string;
+  legacyNumber: number | null;
   notes: string | null;
   createdAt: string;
+  contract: { id: string; code: string };
   customer: { id: string; code: string; name: string };
   delivery: { id: string; code: string } | null;
   installation: { id: string; code: string } | null;
@@ -22,7 +24,6 @@ export type CustomerReceptionProductItem = {
   productUnitId: string;
   serialNumber: string;
   supplierSerialNumber: string | null;
-  contract: { id: string; code: string };
   product: { code: string; title: string };
   productDimension: {
     id: string;
@@ -39,7 +40,6 @@ export type CustomerReceptionMaterialItem = {
   unitOfMeasurementSelected: MaterialUnit;
   notes: string | null;
   contractItemId: string;
-  contract: { id: string; code: string };
   material: {
     code: string;
     title: string;
@@ -51,12 +51,14 @@ export type CustomerReceptionMaterialItem = {
 export type CustomerReceptionDetailed = {
   id: string;
   code: string;
-  customerId: string;
+  contractId: string;
   deliveryId: string | null;
   installationId: string | null;
   receivedAt: string;
+  legacyNumber: number | null;
   notes: string | null;
   createdAt: string;
+  contract: { id: string; code: string };
   customer: { id: string; code: string; name: string };
   delivery: { id: string; code: string } | null;
   installation: { id: string; code: string } | null;
