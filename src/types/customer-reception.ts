@@ -22,6 +22,8 @@ export type CustomerReceptionProductItem = {
   id: string;
   notes: string | null;
   productUnitId: string;
+  contractItemId: string;
+  title: string | null;
   serialNumber: string;
   supplierSerialNumber: string | null;
   product: { code: string; title: string };
@@ -40,6 +42,7 @@ export type CustomerReceptionMaterialItem = {
   unitOfMeasurementSelected: MaterialUnit;
   notes: string | null;
   contractItemId: string;
+  title: string | null;
   material: {
     code: string;
     title: string;

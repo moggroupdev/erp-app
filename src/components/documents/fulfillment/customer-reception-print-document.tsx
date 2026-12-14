@@ -25,17 +25,22 @@ type CustomerReceptionPrintDocumentProps = {
 
 type AggregatedProductLine = {
   key: string;
+  title: string | null;
   product: CustomerReceptionProductItem["product"];
   productDimension: CustomerReceptionProductItem["productDimension"];
   quantity: number;
   notes: string[];
 };
 
+function lineDescription(title: string | null | undefined) {
+  return title?.trim() || "-";
+}
+
 function aggregateProductItems(items: CustomerReceptionProductItem[]): AggregatedProductLine[] {
   const groups = new Map<string, AggregatedProductLine>();
 
   for (const item of items) {
-    const key = `${item.product.code}::${item.productDimension.id}`;
+    const key = item.contractItemId;
     const existing = groups.get(key);
     const note = item.notes?.trim() || "";
 
@@ -47,6 +52,7 @@ function aggregateProductItems(items: CustomerReceptionProductItem[]): Aggregate
 
     groups.set(key, {
       key,
+      title: item.title,
       product: item.product,
       productDimension: item.productDimension,
       quantity: 1,
@@ -55,6 +61,24 @@ function aggregateProductItems(items: CustomerReceptionProductItem[]): Aggregate
   }
 
   return Array.from(groups.values());
+}
+
+function ProductEntityCell({
+  product,
+  productDimension,
+  dimensionUnit,
+}: {
+  product: CustomerReceptionProductItem["product"];
+  productDimension: CustomerReceptionProductItem["productDimension"];
+  dimensionUnit: string;
+}) {
+  return (
+    <span className="flex flex-col gap-1 leading-relaxed">
+      <span className="font-mono text-gray-600">{product.code}</span>
+      <span>{product.title}</span>
+      <span className="text-gray-600">{formatDimensionLabelText(productDimension, dimensionUnit)}</span>
+    </span>
+  );
 }
 
 function ProductItemsSummaryPrintTable({
@@ -72,17 +96,20 @@ function ProductItemsSummaryPrintTable({
   const headers = [
     "#",
     translate("Product", "المنتج"),
-    translate("Code", "الكود"),
-    translate("Dimension", "المقاس"),
+    translate("Description", "البيان"),
     translate("Quantity", "الكمية"),
     ...(showNotes ? [translate("Notes", "الملاحظات")] : []),
   ];
 
   const rows = lines.map((line, index) => [
     String(index + 1),
-    line.product.title,
-    line.product.code,
-    formatDimensionLabelText(line.productDimension, dimensionUnit),
+    <ProductEntityCell
+      key="entity"
+      product={line.product}
+      productDimension={line.productDimension}
+      dimensionUnit={dimensionUnit}
+    />,
+    lineDescription(line.title),
     String(line.quantity),
     ...(showNotes
       ? [
@@ -97,10 +124,9 @@ function ProductItemsSummaryPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={showNotes ? ["6%", "28%", "14%", "16%", "10%", "26%"] : ["6%", "34%", "18%", "22%", "20%"]}
-      monoColumnIndexes={[2]}
-      noWrapIndexes={showNotes ? [0, 2, 4] : [0, 2, 4]}
-      tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
+      columnWidths={showNotes ? ["6%", "32%", "28%", "10%", "24%"] : ["6%", "40%", "36%", "18%"]}
+      noWrapIndexes={[0, 3]}
+      tableClassName="text-[8px] [&_td]:align-top [&_td]:py-2.5 [&_td]:leading-relaxed [&_th]:py-2.5 [&_th]:text-[8px]"
       emptyLabel={translate(
         "No product lines on this reception voucher",
         "لا توجد بنود منتجات في سند الاستلام هذا",
@@ -122,17 +148,20 @@ function ProductItemsUnitsPrintTable({
     "#",
     translate("Serial", "الرقم المسلسل"),
     translate("Product", "المنتج"),
-    translate("Code", "الكود"),
-    translate("Dimension", "المقاس"),
+    translate("Description", "البيان"),
     translate("Notes", "الملاحظات"),
   ];
 
   const rows = items.map((item, index) => [
     String(index + 1),
     item.serialNumber,
-    item.product.title,
-    item.product.code,
-    formatDimensionLabelText(item.productDimension, dimensionUnit),
+    <ProductEntityCell
+      key="entity"
+      product={item.product}
+      productDimension={item.productDimension}
+      dimensionUnit={dimensionUnit}
+    />,
+    lineDescription(item.title),
     item.notes?.trim() || "-",
   ]);
 
@@ -140,10 +169,10 @@ function ProductItemsUnitsPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={["6%", "18%", "26%", "14%", "16%", "20%"]}
-      monoColumnIndexes={[1, 3]}
-      noWrapIndexes={[0, 1, 3]}
-      tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
+      columnWidths={["6%", "16%", "30%", "26%", "22%"]}
+      monoColumnIndexes={[1]}
+      noWrapIndexes={[0, 1]}
+      tableClassName="text-[8px] [&_td]:align-top [&_td]:py-2.5 [&_td]:leading-relaxed [&_th]:py-2.5 [&_th]:text-[8px]"
       emptyLabel={translate(
         "No product units on this reception voucher",
         "لا توجد وحدات منتجات في سند الاستلام هذا",
@@ -170,7 +199,7 @@ function MaterialItemsPrintTable({
   const headers = [
     "#",
     entityHeader,
-    translate("Code", "الكود"),
+    translate("Description", "البيان"),
     translate("Quantity", "الكمية"),
     ...(showUnit ? [translate("Unit", "الوحدة")] : []),
     translate("Notes", "الملاحظات"),
@@ -178,25 +207,27 @@ function MaterialItemsPrintTable({
 
   const rows = items.map((item, index) => [
     String(index + 1),
-    item.material.title,
-    item.material.code,
+    <span key="entity" className="flex flex-col gap-1 leading-relaxed">
+      <span className="font-mono text-gray-600">{item.material.code}</span>
+      <span>{item.material.title}</span>
+    </span>,
+    lineDescription(item.title),
     formatQuantity(item.quantity),
     ...(showUnit ? [getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)] : []),
     item.notes?.trim() || "-",
   ]);
 
   const columnWidths = showUnit
-    ? ["6%", "28%", "16%", "12%", "12%", "26%"]
-    : ["6%", "34%", "16%", "14%", "30%"];
+    ? ["6%", "28%", "26%", "10%", "10%", "20%"]
+    : ["6%", "32%", "32%", "12%", "18%"];
 
   return (
     <PrintTable
       headers={headers}
       rows={rows}
       columnWidths={columnWidths}
-      monoColumnIndexes={[2]}
-      noWrapIndexes={showUnit ? [0, 2, 3, 4] : [0, 2, 3]}
-      tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
+      noWrapIndexes={showUnit ? [0, 3, 4] : [0, 3]}
+      tableClassName="text-[8px] [&_td]:align-top [&_td]:py-2.5 [&_td]:leading-relaxed [&_th]:py-2.5 [&_th]:text-[8px]"
       emptyLabel={emptyLabel}
     />
   );
