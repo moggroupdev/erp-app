@@ -55,7 +55,10 @@ function ProductItemsPrintTable({
       monoColumnIndexes={[1, 3]}
       noWrapIndexes={[0, 1, 3]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
-      emptyLabel={translate("No product units on this reception", "لا توجد وحدات منتجات في هذا الاستلام")}
+      emptyLabel={translate(
+        "No product units on this reception voucher",
+        "لا توجد وحدات منتجات في سند الاستلام هذا",
+      )}
     />
   );
 }
@@ -121,6 +124,8 @@ export default function CustomerReceptionPrintDocument({ reception }: CustomerRe
   const { productItems, materialItems, suppliedProductItems } = partitionReceptionItemsByKind(reception);
   const hasAnyItems = productItems.length > 0 || materialItems.length > 0 || suppliedProductItems.length > 0;
   const showProductHeading = suppliedProductItems.length > 0 || materialItems.length > 0;
+  const voucherNumber = reception.legacyNumber != null ? String(reception.legacyNumber) : null;
+  const contractNumber = reception.contract.legacyNumber?.trim() || null;
 
   // thead repeats on each printed page.
   return (
@@ -132,9 +137,9 @@ export default function CustomerReceptionPrintDocument({ reception }: CustomerRe
               <img src={headerSrc} alt={companyName} className="h-auto w-full object-contain" />
               <div className="flex min-w-0 flex-col gap-1 text-center">
                 <p className="text-[10px] font-medium tracking-wide text-gray-500 uppercase">
-                  {translate("Customer Reception", "تسليم عميل")}
+                  {translate("Reception voucher", "سند استلام")}
                 </p>
-                <h1 className="font-mono text-2xl font-semibold">{reception.code}</h1>
+                <h1 className="font-mono text-2xl font-semibold">{voucherNumber ?? "-"}</h1>
               </div>
             </header>
           </td>
@@ -146,14 +151,11 @@ export default function CustomerReceptionPrintDocument({ reception }: CustomerRe
             <div className="flex flex-col gap-5">
               <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3 [&>div>span:last-child]:text-[11px]">
                 <PrintDetail label={translate("Customer", "العميل")} value={reception.customer.name} />
-                <PrintDetail label={translate("Contract review", "مراجعة العقد")} value={reception.contract.code} mono />
-                {reception.legacyNumber != null ? (
-                  <PrintDetail
-                    label={translate("Paper number", "الرقم الورقي")}
-                    value={String(reception.legacyNumber)}
-                    mono
-                  />
-                ) : null}
+                <PrintDetail
+                  label={translate("Contract review", "مراجعة العقد")}
+                  value={contractNumber ?? "-"}
+                  mono
+                />
                 <PrintDetail
                   label={translate("Received at (warranty start)", "تاريخ الاستلام (بداية الضمان)")}
                   value={formatDateAndTime(reception.receivedAt, locale)}
@@ -177,7 +179,7 @@ export default function CustomerReceptionPrintDocument({ reception }: CustomerRe
 
               {!hasAnyItems ? (
                 <p className="py-2 text-[10px] text-gray-500">
-                  {translate("No items on this reception", "لا توجد بنود في هذا الاستلام")}
+                  {translate("No items on this reception voucher", "لا توجد بنود في سند الاستلام هذا")}
                 </p>
               ) : (
                 <div className="flex flex-col gap-5">

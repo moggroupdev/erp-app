@@ -11,7 +11,7 @@ export type CustomerReceptionListItem = {
   legacyNumber: number | null;
   notes: string | null;
   createdAt: string;
-  contract: { id: string; code: string };
+  contract: { id: string; code: string; legacyNumber: string | null };
   customer: { id: string; code: string; name: string };
   delivery: { id: string; code: string } | null;
   installation: { id: string; code: string } | null;
@@ -58,7 +58,7 @@ export type CustomerReceptionDetailed = {
   legacyNumber: number | null;
   notes: string | null;
   createdAt: string;
-  contract: { id: string; code: string };
+  contract: { id: string; code: string; legacyNumber: string | null };
   customer: { id: string; code: string; name: string };
   delivery: { id: string; code: string } | null;
   installation: { id: string; code: string } | null;

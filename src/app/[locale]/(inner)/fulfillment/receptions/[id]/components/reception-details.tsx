@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import CopyButton from "@/components/ui/copy-button";
-import { CreatorLink } from "@/components/ui/entity-details";
+import { CreatorLink, EmptyValue } from "@/components/ui/entity-details";
 import ProtectedLink from "@/components/ui/protected-link";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
@@ -99,6 +99,7 @@ function FactCard({
 
 export default function ReceptionDetails({ reception }: { reception: CustomerReceptionDetailed }) {
   const { locale, translate } = useI18n();
+  const contractNumber = reception.contract.legacyNumber?.trim() || null;
 
   return (
     <section className="flex flex-col gap-3">
@@ -123,17 +124,12 @@ export default function ReceptionDetails({ reception }: { reception: CustomerRec
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <MetaItem label={translate("Reception code", "كود التسليم")}>
+              <MetaItem label={translate("Reception code", "كود سند الاستلام")}>
                 <span className="inline-flex items-center gap-1 font-mono">
                   {reception.code}
                   <CopyButton text={reception.code} />
                 </span>
               </MetaItem>
-              {reception.legacyNumber != null ? (
-                <MetaItem label={translate("Paper number", "الرقم الورقي")}>
-                  <span className="font-mono tabular-nums">{reception.legacyNumber}</span>
-                </MetaItem>
-              ) : null}
               <MetaItem label={translate("Created at", "تاريخ الإنشاء")}>
                 {formatDateAndTime(reception.createdAt, locale)}
               </MetaItem>
@@ -148,13 +144,17 @@ export default function ReceptionDetails({ reception }: { reception: CustomerRec
           tone="haze"
           label={translate("Contract review", "مراجعة العقد")}
           value={
-            <ProtectedLink
-              permission={PERMISSIONS.READ_CONTRACTS}
-              href={`/sales/contracts/${reception.contract.id}`}
-              className="font-mono hover:underline"
-            >
-              {reception.contract.code}
-            </ProtectedLink>
+            contractNumber ? (
+              <ProtectedLink
+                permission={PERMISSIONS.READ_CONTRACTS}
+                href={`/sales/contracts/${reception.contract.id}`}
+                className="font-mono hover:underline"
+              >
+                {contractNumber}
+              </ProtectedLink>
+            ) : (
+              <EmptyValue />
+            )
           }
         />
         <FactCard
@@ -163,30 +163,22 @@ export default function ReceptionDetails({ reception }: { reception: CustomerRec
           label={translate("Received at (warranty start)", "تاريخ الاستلام (بداية الضمان)")}
           value={formatDateAndTime(reception.receivedAt, locale)}
         />
-        <FactCard
-          icon={Truck}
-          tone="haze"
-          label={translate("Delivery", "النقل والتشوين")}
-          value={
-            reception.delivery ? (
-              <span className="font-mono">{reception.delivery.code}</span>
-            ) : (
-              <span className="text-base font-medium text-gray-500">{translate("None", "لا يوجد")}</span>
-            )
-          }
-        />
-        <FactCard
-          icon={Wrench}
-          tone="plum"
-          label={translate("Installation", "التركيب")}
-          value={
-            reception.installation ? (
-              <span className="font-mono">{reception.installation.code}</span>
-            ) : (
-              <span className="text-base font-medium text-gray-500">{translate("None", "لا يوجد")}</span>
-            )
-          }
-        />
+        {reception.delivery ? (
+          <FactCard
+            icon={Truck}
+            tone="haze"
+            label={translate("Delivery", "النقل والتشوين")}
+            value={<span className="font-mono">{reception.delivery.code}</span>}
+          />
+        ) : null}
+        {reception.installation ? (
+          <FactCard
+            icon={Wrench}
+            tone="plum"
+            label={translate("Installation", "التركيب")}
+            value={<span className="font-mono">{reception.installation.code}</span>}
+          />
+        ) : null}
       </div>
 
       {reception.notes?.trim() ? (

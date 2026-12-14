@@ -41,7 +41,7 @@ import type {
 import { partitionReceptionItemsByKind } from "../helpers";
 import ReceptionDetails from "./components/reception-details";
 
-const PAGE_TITLE = { en: "Reception Details", ar: "تفاصيل التسليم" };
+const PAGE_TITLE = { en: "Reception voucher", ar: "سند استلام" };
 
 export default function Page() {
   const { locale, translate, translation } = useI18n();
@@ -60,12 +60,12 @@ export default function Page() {
     staleTime: staleTimes.customerReceptions,
   });
 
-  useDocumentTitle(
-    reception
-      ? translate(`${PAGE_TITLE.en} ${reception.code}`, `${PAGE_TITLE.ar} ${reception.code}`)
-      : translate(PAGE_TITLE.en, PAGE_TITLE.ar),
-    "dashboard",
-  );
+  const voucherNumber = reception?.legacyNumber != null ? String(reception.legacyNumber) : null;
+  const pageHeading = voucherNumber
+    ? translate(`${PAGE_TITLE.en} ${voucherNumber}`, `${PAGE_TITLE.ar} ${voucherNumber}`)
+    : translate(PAGE_TITLE.en, PAGE_TITLE.ar);
+
+  useDocumentTitle(pageHeading, "dashboard");
 
   return (
     <div className="flex min-h-full flex-col gap-4">
@@ -82,15 +82,15 @@ export default function Page() {
           >
             <ArrowLeft size={18} style={{ transform: `rotateY(${translate("0", "180deg")})` }} />
           </Button>
-          <h1 className="min-w-0 text-lg! sm:text-2xl!">{translate(PAGE_TITLE.en, PAGE_TITLE.ar)}</h1>
+          <h1 className="min-w-0 text-lg! sm:text-2xl!">{pageHeading}</h1>
         </div>
         <div className="flex items-center gap-3">
           <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
           <ActionsMenu>
             {reception && (
               <PrintDocument
-                title={translate(`${PAGE_TITLE.en} - ${reception.code}`, `${PAGE_TITLE.ar} - ${reception.code}`)}
-                buttonLabel={translate("Print reception", "طباعة التسليم")}
+                title={pageHeading}
+                buttonLabel={translate("Print reception voucher", "طباعة سند الاستلام")}
                 buttonType="menu"
                 paperWidth={210}
                 paperHeight={297}
@@ -106,10 +106,10 @@ export default function Page() {
       </header>
 
       {isFetching ? (
-        <LoadingSection message={translate("Loading reception...", "جاري تحميل التسليم...")} />
+        <LoadingSection message={translate("Loading reception voucher...", "جاري تحميل سند الاستلام...")} />
       ) : error ? (
         <ErrorSection
-          errorTitle={translate("Error loading reception", "خطأ في تحميل التسليم")}
+          errorTitle={translate("Error loading reception voucher", "خطأ في تحميل سند الاستلام")}
           errorMessage={getErrorMessage(locale, error)}
           button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
         />
@@ -120,7 +120,9 @@ export default function Page() {
 
             <section className="flex flex-col gap-3">
               {reception.items.length === 0 && reception.materialItems.length === 0 ? (
-                <EmptySection message={translate("No items on this reception", "لا توجد بنود في هذا الاستلام")} />
+                <EmptySection
+                  message={translate("No items on this reception voucher", "لا توجد بنود في سند الاستلام هذا")}
+                />
               ) : (
                 <ReceptionItemSections
                   reception={reception}

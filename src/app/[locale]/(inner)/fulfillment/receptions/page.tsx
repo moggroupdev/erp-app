@@ -30,7 +30,7 @@ import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { CustomerReceptionListItem } from "@/types/customer-reception";
 
-const PAGE_TITLE = { en: "Receptions", ar: "التسلميات" };
+const PAGE_TITLE = { en: "Reception vouchers", ar: "سندات الاستلام" };
 const PAGE_SIZE = 25;
 
 export default function Page() {
@@ -131,10 +131,10 @@ export default function Page() {
       </div>
 
       {isFetching ? (
-        <LoadingSection message={translate("Loading receptions...", "جاري تحميل التسلميات...")} />
+        <LoadingSection message={translate("Loading reception vouchers...", "جاري تحميل سندات الاستلام...")} />
       ) : errorMessage ? (
         <ErrorSection
-          errorTitle={translate("Error loading receptions", "خطأ في تحميل التسلميات")}
+          errorTitle={translate("Error loading reception vouchers", "خطأ في تحميل سندات الاستلام")}
           errorMessage={errorMessage}
           button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
         />
@@ -147,7 +147,7 @@ export default function Page() {
               button={{ text: translate("View All", "عرض الكل"), onClick: resetAllFilters }}
             />
           ) : (
-            <EmptySection useDefaultImg message={translate("No receptions found", "لا توجد تسلميات")} />
+            <EmptySection useDefaultImg message={translate("No reception vouchers found", "لا توجد سندات استلام")} />
           )
         ) : (
           <>
@@ -155,8 +155,7 @@ export default function Page() {
               <Table className="text-nowrap" verticalSpacing="xs" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>{translate("Code", "الكود")}</Table.Th>
-                    <Table.Th>{translate("Paper number", "الرقم الورقي")}</Table.Th>
+                    <Table.Th>{translate("Reception voucher number", "رقم سند الاستلام")}</Table.Th>
                     <Table.Th>{translate("Customer", "العميل")}</Table.Th>
                     <Table.Th>{translate("Contract review", "مراجعة العقد")}</Table.Th>
                     <Table.Th>{translate("Received at", "تاريخ الاستلام")}</Table.Th>
@@ -165,50 +164,57 @@ export default function Page() {
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {paginatedReceptions.data.map((reception) => (
-                    <Table.Tr key={reception.id} className="text-gray-600">
-                      <Table.Td className="font-semibold text-gray-800">
-                        <div className="flex items-center gap-1.5">
+                  {paginatedReceptions.data.map((reception) => {
+                    const voucherNumber =
+                      reception.legacyNumber != null ? String(reception.legacyNumber) : null;
+                    const contractNumber = reception.contract.legacyNumber?.trim() || null;
+
+                    return (
+                      <Table.Tr key={reception.id} className="text-gray-600">
+                        <Table.Td className="font-semibold text-gray-800">
+                          <div className="flex items-center gap-1.5">
+                            <ProtectedLink
+                              permission={PERMISSIONS.READ_CUSTOMER_RECEPTIONS}
+                              href={`/fulfillment/receptions/${reception.id}`}
+                              className="font-mono tabular-nums hover:underline"
+                            >
+                              {voucherNumber ?? <EmptyValue />}
+                            </ProtectedLink>
+                            {voucherNumber ? <CopyButton text={voucherNumber} /> : null}
+                          </div>
+                        </Table.Td>
+                        <Table.Td>
                           <ProtectedLink
-                            permission={PERMISSIONS.READ_CUSTOMER_RECEPTIONS}
-                            href={`/fulfillment/receptions/${reception.id}`}
-                            className="font-mono hover:underline"
+                            permission={PERMISSIONS.READ_CUSTOMERS}
+                            href={`/sales/customers/${reception.customer.id}`}
+                            className="hover:underline"
                           >
-                            {reception.code}
+                            {reception.customer.name}
                           </ProtectedLink>
-                          <CopyButton text={reception.code} />
-                        </div>
-                      </Table.Td>
-                      <Table.Td className="font-mono tabular-nums">
-                        {reception.legacyNumber != null ? reception.legacyNumber : <EmptyValue />}
-                      </Table.Td>
-                      <Table.Td>
-                        <ProtectedLink
-                          permission={PERMISSIONS.READ_CUSTOMERS}
-                          href={`/sales/customers/${reception.customer.id}`}
-                          className="hover:underline"
-                        >
-                          {reception.customer.name}
-                        </ProtectedLink>
-                      </Table.Td>
-                      <Table.Td className="font-mono">
-                        <ProtectedLink
-                          permission={PERMISSIONS.READ_CONTRACTS}
-                          href={`/sales/contracts/${reception.contract.id}`}
-                          className="hover:underline"
-                        >
-                          {reception.contract.code}
-                        </ProtectedLink>
-                      </Table.Td>
-                      <Table.Td>{formatDateAndTime(reception.receivedAt, locale)}</Table.Td>
-                      <Table.Td className="font-mono">
-                        {reception.delivery ? reception.delivery.code : <EmptyValue />}
-                      </Table.Td>
-                      <Table.Td className="font-mono">
-                        {reception.installation ? reception.installation.code : <EmptyValue />}
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
+                        </Table.Td>
+                        <Table.Td className="font-mono">
+                          {contractNumber ? (
+                            <ProtectedLink
+                              permission={PERMISSIONS.READ_CONTRACTS}
+                              href={`/sales/contracts/${reception.contract.id}`}
+                              className="hover:underline"
+                            >
+                              {contractNumber}
+                            </ProtectedLink>
+                          ) : (
+                            <EmptyValue />
+                          )}
+                        </Table.Td>
+                        <Table.Td>{formatDateAndTime(reception.receivedAt, locale)}</Table.Td>
+                        <Table.Td className="font-mono">
+                          {reception.delivery ? reception.delivery.code : <EmptyValue />}
+                        </Table.Td>
+                        <Table.Td className="font-mono">
+                          {reception.installation ? reception.installation.code : <EmptyValue />}
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
                 </Table.Tbody>
               </Table>
             </div>
