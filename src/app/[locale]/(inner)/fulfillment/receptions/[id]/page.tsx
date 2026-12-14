@@ -119,7 +119,10 @@ export default function Page() {
           <ActionsMenu>
             {reception && (
               <PrintDocument
-                title={documentTitle}
+                title={translate(
+                  `${PAGE_TITLE.en} - ${voucherNumber ?? reception.code} - Items`,
+                  `${PAGE_TITLE.ar} - ${voucherNumber ?? reception.code} - البنود`,
+                )}
                 buttonLabel={translate("Print reception voucher", "طباعة سند الاستلام")}
                 buttonType="menu"
                 paperWidth={210}
@@ -128,7 +131,24 @@ export default function Page() {
                 paperMarginTop={12}
                 paperMarginBottom={14}
               >
-                <CustomerReceptionPrintDocument reception={reception} />
+                <CustomerReceptionPrintDocument reception={reception} variant="items" />
+              </PrintDocument>
+            )}
+            {reception && (
+              <PrintDocument
+                title={translate(
+                  `${PAGE_TITLE.en} - ${voucherNumber ?? reception.code} - Items with units`,
+                  `${PAGE_TITLE.ar} - ${voucherNumber ?? reception.code} - البنود مع الوحدات`,
+                )}
+                buttonLabel={translate("Print detailed with units", "طباعة تفصيلي بالوحدات")}
+                buttonType="menu"
+                paperWidth={210}
+                paperHeight={297}
+                paperMarginX={12}
+                paperMarginTop={12}
+                paperMarginBottom={14}
+              >
+                <CustomerReceptionPrintDocument reception={reception} variant="units" />
               </PrintDocument>
             )}
           </ActionsMenu>

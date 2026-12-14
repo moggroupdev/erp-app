@@ -16,11 +16,100 @@ import type {
   CustomerReceptionProductItem,
 } from "@/types/customer-reception";
 
+export type CustomerReceptionPrintVariant = "items" | "units";
+
 type CustomerReceptionPrintDocumentProps = {
   reception: CustomerReceptionDetailed;
+  variant?: CustomerReceptionPrintVariant;
 };
 
-function ProductItemsPrintTable({
+type AggregatedProductLine = {
+  key: string;
+  product: CustomerReceptionProductItem["product"];
+  productDimension: CustomerReceptionProductItem["productDimension"];
+  quantity: number;
+  notes: string[];
+};
+
+function aggregateProductItems(items: CustomerReceptionProductItem[]): AggregatedProductLine[] {
+  const groups = new Map<string, AggregatedProductLine>();
+
+  for (const item of items) {
+    const key = `${item.product.code}::${item.productDimension.id}`;
+    const existing = groups.get(key);
+    const note = item.notes?.trim() || "";
+
+    if (existing) {
+      existing.quantity += 1;
+      if (note && !existing.notes.includes(note)) existing.notes.push(note);
+      continue;
+    }
+
+    groups.set(key, {
+      key,
+      product: item.product,
+      productDimension: item.productDimension,
+      quantity: 1,
+      notes: note ? [note] : [],
+    });
+  }
+
+  return Array.from(groups.values());
+}
+
+function ProductItemsSummaryPrintTable({
+  items,
+  dimensionUnit,
+  translate,
+}: {
+  items: CustomerReceptionProductItem[];
+  dimensionUnit: string;
+  translate: (en: string, ar: string) => string;
+}) {
+  const lines = aggregateProductItems(items);
+  const showNotes = lines.some((line) => line.notes.length > 0);
+
+  const headers = [
+    "#",
+    translate("Product", "المنتج"),
+    translate("Code", "الكود"),
+    translate("Dimension", "المقاس"),
+    translate("Quantity", "الكمية"),
+    ...(showNotes ? [translate("Notes", "الملاحظات")] : []),
+  ];
+
+  const rows = lines.map((line, index) => [
+    String(index + 1),
+    line.product.title,
+    line.product.code,
+    formatDimensionLabelText(line.productDimension, dimensionUnit),
+    String(line.quantity),
+    ...(showNotes
+      ? [
+          <span key="notes" className="whitespace-pre-line">
+            {line.notes.join("\n") || "-"}
+          </span>,
+        ]
+      : []),
+  ]);
+
+  return (
+    <PrintTable
+      headers={headers}
+      rows={rows}
+      columnWidths={showNotes ? ["6%", "28%", "14%", "16%", "10%", "26%"] : ["6%", "34%", "18%", "22%", "20%"]}
+      monoColumnIndexes={[2]}
+      noWrapIndexes={showNotes ? [0, 2, 4] : [0, 2, 4]}
+      tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
+      emptyLabel={translate(
+        "No product lines on this reception voucher",
+        "لا توجد بنود منتجات في سند الاستلام هذا",
+      )}
+    />
+  );
+}
+
+function ProductItemsUnitsPrintTable({
   items,
   dimensionUnit,
   translate,
@@ -113,7 +202,10 @@ function MaterialItemsPrintTable({
   );
 }
 
-export default function CustomerReceptionPrintDocument({ reception }: CustomerReceptionPrintDocumentProps) {
+export default function CustomerReceptionPrintDocument({
+  reception,
+  variant = "units",
+}: CustomerReceptionPrintDocumentProps) {
   const { locale, translate, translation } = useI18n();
   const dimensionUnit = translation.productDimensionUnit;
   const headerSrc =
@@ -187,7 +279,19 @@ export default function CustomerReceptionPrintDocument({ reception }: CustomerRe
                       {showProductHeading ? (
                         <PrintSectionHeading title={getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)} />
                       ) : null}
-                      <ProductItemsPrintTable items={productItems} dimensionUnit={dimensionUnit} translate={translate} />
+                      {variant === "items" ? (
+                        <ProductItemsSummaryPrintTable
+                          items={productItems}
+                          dimensionUnit={dimensionUnit}
+                          translate={translate}
+                        />
+                      ) : (
+                        <ProductItemsUnitsPrintTable
+                          items={productItems}
+                          dimensionUnit={dimensionUnit}
+                          translate={translate}
+                        />
+                      )}
                     </div>
                   ) : null}
 
