@@ -4,12 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Checkbox, NumberInput, Table, Textarea, TextInput } from "@mantine/core";
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowLeft, Boxes, CheckCircle2, ClipboardList, Package, Sparkles } from "lucide-react";
 import SelectContract from "@/components/global/selections/remote-based/select-contract";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import DataSelect from "@/components/ui/data-select";
 import ErrorAlert from "@/components/ui/error-alert";
-import LayoutBox from "@/components/ui/layout-box";
 import EmptySection from "@/components/ui/sections/empty";
 import ErrorSection from "@/components/ui/sections/error";
 import LoadingSection from "@/components/ui/sections/loading";
@@ -48,7 +47,6 @@ const UNSTYLED_INPUT_STYLES = { input: { minHeight: 0, height: "auto", padding: 
 type ProductUnitDraft = {
   productUnitId: string;
   serialNumber: string;
-  supplierSerialNumber: string | null;
   selected: boolean;
   notes: string;
   takenByOther: boolean;
@@ -124,7 +122,6 @@ function buildProductLines(
           return {
             productUnitId: unit.id,
             serialNumber: unit.serialNumber,
-            supplierSerialNumber: unit.supplierSerialNumber,
             selected: onThisReception,
             notes: receptionNotesByUnitId.get(unit.id) ?? "",
             takenByOther,
@@ -202,7 +199,7 @@ export default function ReceptionForm({
   receptionId?: string;
   initialContractId?: string | null;
 }) {
-  const { locale, translate } = useI18n();
+  const { locale, translate, translation } = useI18n();
   const router = useRouter();
   const getLocalizedHref = useLocaleHref();
   const privateRequest = usePrivateRequest();
@@ -210,10 +207,11 @@ export default function ReceptionForm({
 
   const isEdit = mode === "edit";
   const pageTitle = isEdit
-    ? translate("Edit reception voucher", "تعديل سند الاستلام")
-    : translate("Create reception voucher", "إنشاء سند استلام");
+    ? { en: "Edit reception voucher", ar: "تعديل سند الاستلام" }
+    : { en: "Create reception voucher", ar: "إنشاء سند استلام" };
+  const pageTitleLabel = translate(pageTitle.en, pageTitle.ar);
 
-  useDocumentTitle(pageTitle, "dashboard");
+  useDocumentTitle(pageTitleLabel, "dashboard");
 
   const [contractId, setContractId] = useState<string | null>(initialContractId ?? null);
   const [legacyNumber, setLegacyNumber] = useState<number | "">("");
@@ -506,14 +504,14 @@ export default function ReceptionForm({
     ? `${contractQuery.data.legacyNumber?.trim() || contractQuery.data.code} - ${contractQuery.data.customer.name}`
     : null;
 
+  function handleBack() {
+    confirmNavigation(() => router.back());
+  }
+
   return (
-    <LayoutBox
-      header={{
-        title: pageTitle,
-        backLink: true,
-        confirmNavigate: confirmNavigation,
-      }}
-    >
+    <div className="flex min-h-full flex-col gap-5">
+      <ReceptionFormHeading title={pageTitle} onBack={handleBack} />
+
       {isBootstrapping ? (
         <LoadingSection
           message={
@@ -541,91 +539,128 @@ export default function ReceptionForm({
           }}
         />
       ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           {errorMessage ? <ErrorAlert error={errorMessage} /> : null}
 
-          <section className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-2">
-            <div className="md:col-span-2">
-              {contractLocked ? (
-                <TextInput
-                  label={translate("Contract review", "مراجعة العقد")}
-                  value={contractLabel ?? ""}
-                  readOnly
-                  radius="md"
-                />
-              ) : (
-                <SelectContract
-                  label={translate("Contract review", "مراجعة العقد")}
-                  value={contractId}
-                  setValue={(value) =>
-                    handleContractChange(typeof value === "function" ? value(contractId) : value)
-                  }
-                  required
-                />
-              )}
+          <section className="overflow-hidden rounded-2xl bg-white">
+            <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
+              <span className="flex size-10 items-center justify-center rounded-2xl bg-teal-800 text-white">
+                <ClipboardList size={18} />
+              </span>
+              <div>
+                <h4 className="text-base font-semibold text-gray-950">
+                  {translate("Voucher details", "بيانات السند")}
+                </h4>
+                <p className="text-sm text-gray-500">
+                  {translate(
+                    "Contract review, paper number, and reception date.",
+                    "مراجعة العقد ورقم السند الورقي وتاريخ الاستلام.",
+                  )}
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-end gap-2">
-              <NumberInput
-                className="flex-1"
-                label={translate("Reception voucher number", "رقم سند الاستلام")}
-                value={legacyNumber}
-                onChange={(value) => setLegacyNumber(typeof value === "number" ? value : "")}
-                min={1}
-                allowDecimal={false}
-                allowNegative={false}
-                required={!isEdit}
-                readOnly={isEdit}
+            <div className="grid grid-cols-1 gap-4 px-5 py-5 md:grid-cols-2">
+              <div className="md:col-span-2 md:max-w-xl">
+                {contractLocked ? (
+                  <TextInput
+                    label={translate("Contract review", "مراجعة العقد")}
+                    value={contractLabel ?? ""}
+                    placeholder={translate("Contract review", "مراجعة العقد")}
+                    readOnly
+                    radius="md"
+                  />
+                ) : (
+                  <SelectContract
+                    label={translate("Contract review", "مراجعة العقد")}
+                    placeholder={translate(
+                      "Search by number or customer...",
+                      "ابحث بالرقم أو العميل...",
+                    )}
+                    value={contractId}
+                    setValue={(value) =>
+                      handleContractChange(typeof value === "function" ? value(contractId) : value)
+                    }
+                    required
+                  />
+                )}
+              </div>
+
+              <div className="flex items-end gap-2">
+                <NumberInput
+                  className="flex-1"
+                  label={translate("Reception voucher number", "رقم سند الاستلام")}
+                  value={legacyNumber}
+                  onChange={(value) => setLegacyNumber(typeof value === "number" ? value : "")}
+                  placeholder={translate(
+                    "Enter reception voucher number",
+                    "أدخل رقم سند الاستلام",
+                  )}
+                  min={1}
+                  allowDecimal={false}
+                  allowNegative={false}
+                  required={!isEdit}
+                  readOnly={isEdit}
+                  radius="md"
+                />
+                {!isEdit ? (
+                  <Button
+                    type="button"
+                    variant="light"
+                    color="haze"
+                    radius="md"
+                    leftSection={<Sparkles size={14} />}
+                    onClick={() => void fillNextLegacyNumber()}
+                  >
+                    {translate("Next number", "الرقم التالي")}
+                  </Button>
+                ) : null}
+              </div>
+
+              <DatePickerInput
+                label={translate("Date", "التاريخ")}
+                value={receivedAt}
+                onChange={setReceivedAt}
+                placeholder={translate("Select a date", "اختر تاريخًا")}
+                required
+              />
+
+              <Textarea
+                className="md:col-span-2"
+                label={translate("Notes", "الملاحظات")}
+                value={notes}
+                onChange={(event) => setNotes(event.currentTarget.value)}
+                placeholder={translate(
+                  "Optional note for this reception voucher",
+                  "ملاحظة اختيارية لسند الاستلام",
+                )}
+                minRows={2}
+                autosize
                 radius="md"
               />
-              {!isEdit ? (
-                <Button
-                  type="button"
-                  variant="light"
-                  color="haze"
-                  radius="md"
-                  leftSection={<Sparkles size={14} />}
-                  onClick={() => void fillNextLegacyNumber()}
-                >
-                  {translate("Next number", "الرقم التالي")}
-                </Button>
-              ) : null}
             </div>
-
-            <DatePickerInput
-              label={translate("Date", "التاريخ")}
-              value={receivedAt}
-              onChange={setReceivedAt}
-              placeholder={translate("Select a date", "اختر تاريخًا")}
-              required
-            />
-
-            <Textarea
-              className="md:col-span-2"
-              label={translate("Notes", "الملاحظات")}
-              value={notes}
-              onChange={(event) => setNotes(event.currentTarget.value)}
-              minRows={2}
-              radius="md"
-            />
           </section>
 
           {!effectiveContractId ? (
-            <EmptySection
-              message={translate(
-                "Select a contract review to load receivable items.",
-                "اختر مراجعة عقد لتحميل البنود القابلة للاستلام.",
-              )}
-            />
+            <section className="overflow-hidden rounded-2xl bg-white px-5 py-8">
+              <EmptySection
+                message={translate(
+                  "Select a contract review to load receivable items.",
+                  "اختر مراجعة عقد لتحميل البنود القابلة للاستلام.",
+                )}
+              />
+            </section>
           ) : !hasAnyReceivable && linesSeededForContractId === effectiveContractId ? (
-            <EmptySection
-              message={translate(
-                "This contract review has nothing left to receive.",
-                "مراجعة العقد هذه لا تحتوي على بنود متبقية للاستلام.",
-              )}
-            />
+            <section className="overflow-hidden rounded-2xl bg-white px-5 py-8">
+              <EmptySection
+                message={translate(
+                  "This contract review has nothing left to receive.",
+                  "مراجعة العقد هذه لا تحتوي على بنود متبقية للاستلام.",
+                )}
+              />
+            </section>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-5">
               {productLines.length > 0 ? (
                 <ReceptionProductSection
                   locale={locale}
@@ -637,6 +672,10 @@ export default function ReceptionForm({
                 <ReceptionMaterialSection
                   locale={locale}
                   title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
+                  description={translate(
+                    "Select quantities still receivable on this contract review.",
+                    "اختر الكميات المتبقية القابلة للاستلام في مراجعة العقد.",
+                  )}
                   lines={suppliedLines}
                   onChange={(next) =>
                     setMaterialLines((prev) => [
@@ -650,6 +689,10 @@ export default function ReceptionForm({
                 <ReceptionMaterialSection
                   locale={locale}
                   title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)}
+                  description={translate(
+                    "Enter received quantities within the remaining balance.",
+                    "أدخل الكميات المستلمة ضمن الرصيد المتبقي.",
+                  )}
                   lines={warehouseMaterialLines}
                   onChange={(next) =>
                     setMaterialLines((prev) => [
@@ -662,7 +705,16 @@ export default function ReceptionForm({
             </div>
           )}
 
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="light"
+              color="dark"
+              radius="md"
+              onClick={handleBack}
+            >
+              {translation.cancel}
+            </Button>
             <Button type="submit" color="haze" radius="md" loading={mutation.isPending}>
               {isEdit
                 ? translate("Save reception voucher", "حفظ سند الاستلام")
@@ -673,7 +725,37 @@ export default function ReceptionForm({
       )}
 
       {unsavedChangesModal}
-    </LayoutBox>
+    </div>
+  );
+}
+
+function ReceptionFormHeading({
+  onBack,
+  title,
+}: {
+  onBack: () => void;
+  title: { en: string; ar: string };
+}) {
+  const { translate, translation } = useI18n();
+
+  return (
+    <header className="flex items-center gap-3">
+      <Button
+        type="button"
+        onClick={onBack}
+        title={translation.back}
+        aria-label={translation.back}
+        variant="light"
+        color="dark"
+        radius={20}
+        p={0}
+        h={40}
+        w={40}
+      >
+        <ArrowLeft size={18} style={{ transform: `rotateY(${translate("0deg", "180deg")})` }} />
+      </Button>
+      <h1>{translate(title.en, title.ar)}</h1>
+    </header>
   );
 }
 
@@ -687,6 +769,14 @@ function ReceptionProductSection({
   onChange: (lines: ProductLineDraft[]) => void;
 }) {
   const { translate } = useI18n();
+  const selectableCount = lines.reduce(
+    (sum, line) => sum + line.units.filter((unit) => !unit.takenByOther).length,
+    0,
+  );
+  const selectedCount = lines.reduce(
+    (sum, line) => sum + line.units.filter((unit) => unit.selected && !unit.takenByOther).length,
+    0,
+  );
 
   function updateUnit(contractItemId: string, productUnitId: string, patch: Partial<ProductUnitDraft>) {
     onChange(
@@ -704,88 +794,145 @@ function ReceptionProductSection({
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold text-gray-800">
-        {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
-      </h2>
-      <div className="flex flex-col gap-4">
-        {lines.map((line) => (
-          <div key={line.contractItemId} className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-            <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-gray-50 px-3 py-2">
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-gray-800">
-                  {line.title?.trim() || line.product.title}
-                </div>
-                <div className="text-xs text-gray-500">
-                  <span className="font-mono">{line.product.code}</span>
-                  {" · "}
-                  {formatDimensionLabel(line.productDimension)}
-                </div>
-              </div>
-              {line.fullyReceived ? (
-                <Badge size="xs" variant="light" color="teal" leftSection={<CheckCircle2 size={11} />} className="normal-case">
-                  {translate("Fully received", "مستلم بالكامل")}
-                </Badge>
-              ) : null}
-            </div>
-            <Table className="text-nowrap" verticalSpacing="xs">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th className="w-12" />
-                  <Table.Th>{translate("Serial number", "الرقم المسلسل")}</Table.Th>
-                  <Table.Th>{translate("Supplier serial", "مسلسل المورد")}</Table.Th>
-                  <Table.Th>{translate("Notes", "الملاحظات")}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {line.units.map((unit) => {
-                  const disabled = line.fullyReceived || unit.takenByOther;
-                  return (
-                    <Table.Tr
-                      key={unit.productUnitId}
-                      className={disabled && !unit.selected ? "bg-teal-50/40 text-gray-500" : "text-gray-700"}
-                    >
-                      <Table.Td>
-                        <Checkbox
-                          checked={unit.selected || unit.takenByOther}
-                          disabled={disabled}
-                          onChange={(event) =>
-                            updateUnit(line.contractItemId, unit.productUnitId, {
-                              selected: event.currentTarget.checked,
-                            })
-                          }
-                          color="haze"
-                        />
-                      </Table.Td>
-                      <Table.Td className="font-mono tabular-nums">{unit.serialNumber}</Table.Td>
-                      <Table.Td className="font-mono tabular-nums">
-                        {unit.supplierSerialNumber?.trim() || "-"}
-                      </Table.Td>
-                      <Table.Td>
-                        {disabled ? (
-                          <span className="text-sm text-gray-400">{unit.notes || "-"}</span>
-                        ) : (
-                          <TextInput
-                            value={unit.notes}
-                            onChange={(event) =>
-                              updateUnit(line.contractItemId, unit.productUnitId, {
-                                notes: event.currentTarget.value,
-                              })
-                            }
-                            variant="unstyled"
-                            radius={0}
-                            styles={UNSTYLED_INPUT_STYLES}
-                            placeholder={translate("Optional", "اختياري")}
-                          />
-                        )}
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
+    <section className="overflow-hidden rounded-2xl bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-teal-800 text-white">
+            <Boxes size={18} />
+          </span>
+          <div>
+            <h4 className="text-base font-semibold text-gray-950">
+              {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
+            </h4>
+            <p className="text-sm text-gray-500">
+              {translate(
+                "Select the product units included in this reception.",
+                "اختر وحدات المنتجات المدرجة في هذا الاستلام.",
+              )}
+            </p>
           </div>
-        ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <span>
+            {translate(
+              `${selectedCount} of ${selectableCount} selected`,
+              `${selectedCount} من ${selectableCount} محددة`,
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 px-5 py-5">
+        {lines.map((line) => {
+          const lineSelected = line.units.filter((unit) => unit.selected && !unit.takenByOther).length;
+          const lineSelectable = line.units.filter((unit) => !unit.takenByOther).length;
+
+          return (
+            <div
+              key={line.contractItemId}
+              className="overflow-hidden rounded-xl border border-gray-100 bg-gray-50/40"
+            >
+              <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-white px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-gray-900">
+                    {line.title?.trim() || line.product.title}
+                  </div>
+                  <div className="mt-0.5 text-xs text-gray-500">
+                    <span className="font-mono">{line.product.code}</span>
+                    {" · "}
+                    {formatDimensionLabel(line.productDimension)}
+                    {!line.fullyReceived ? (
+                      <>
+                        {" · "}
+                        {translate(
+                          `${lineSelected}/${lineSelectable} units`,
+                          `${lineSelected}/${lineSelectable} وحدة`,
+                        )}
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+                {line.fullyReceived ? (
+                  <Badge
+                    size="xs"
+                    variant="light"
+                    color="teal"
+                    leftSection={<CheckCircle2 size={11} />}
+                    className="normal-case"
+                  >
+                    {translate("Fully received", "مستلم بالكامل")}
+                  </Badge>
+                ) : null}
+              </div>
+
+              <div className="overflow-x-auto bg-white">
+                <Table
+                  withColumnBorders
+                  className="w-full min-w-max text-nowrap"
+                  horizontalSpacing="xs"
+                  verticalSpacing="xs"
+                >
+                  <Table.Thead className="bg-gray-50">
+                    <Table.Tr className="h-9">
+                      <Table.Th className="w-12 text-center! text-gray-500" />
+                      <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                        {translate("Serial number", "الرقم المسلسل")}
+                      </Table.Th>
+                      <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                        {translate("Notes", "الملاحظات")}
+                      </Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {line.units.map((unit) => {
+                      const disabled = line.fullyReceived || unit.takenByOther;
+                      return (
+                        <Table.Tr
+                          key={unit.productUnitId}
+                          className={
+                            disabled && !unit.selected ? "bg-teal-50/40 text-gray-500" : "text-gray-700"
+                          }
+                        >
+                          <Table.Td className="text-center">
+                            <Checkbox
+                              checked={unit.selected || unit.takenByOther}
+                              disabled={disabled}
+                              onChange={(event) =>
+                                updateUnit(line.contractItemId, unit.productUnitId, {
+                                  selected: event.currentTarget.checked,
+                                })
+                              }
+                              color="haze"
+                            />
+                          </Table.Td>
+                          <Table.Td className="font-mono tabular-nums">{unit.serialNumber}</Table.Td>
+                          <Table.Td>
+                            {disabled ? (
+                              <span className="text-sm text-gray-400">{unit.notes || "-"}</span>
+                            ) : (
+                              <TextInput
+                                value={unit.notes}
+                                onChange={(event) =>
+                                  updateUnit(line.contractItemId, unit.productUnitId, {
+                                    notes: event.currentTarget.value,
+                                  })
+                                }
+                                variant="unstyled"
+                                radius={0}
+                                styles={UNSTYLED_INPUT_STYLES}
+                                placeholder={translate("Optional", "اختياري")}
+                              />
+                            )}
+                          </Table.Td>
+                        </Table.Tr>
+                      );
+                    })}
+                  </Table.Tbody>
+                </Table>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -794,32 +941,73 @@ function ReceptionProductSection({
 function ReceptionMaterialSection({
   locale,
   title,
+  description,
   lines,
   onChange,
 }: {
   locale: Locale;
   title: string;
+  description: string;
   lines: MaterialLineDraft[];
   onChange: (lines: MaterialLineDraft[]) => void;
 }) {
   const { translate } = useI18n();
+  const openCount = lines.filter((line) => !line.fullyReceived).length;
+  const completedCount = lines.length - openCount;
 
   function updateLine(contractItemId: string, patch: Partial<MaterialLineDraft>) {
     onChange(lines.map((line) => (line.contractItemId === contractItemId ? { ...line, ...patch } : line)));
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold text-gray-800">{title}</h2>
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-        <Table className="text-nowrap" verticalSpacing="xs">
+    <section className="overflow-hidden rounded-2xl bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-teal-800 text-white">
+            <Package size={18} />
+          </span>
+          <div>
+            <h4 className="text-base font-semibold text-gray-950">{title}</h4>
+            <p className="text-sm text-gray-500">{description}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <span>{translate(`${openCount} open`, `${openCount} مفتوح`)}</span>
+          {completedCount > 0 ? (
+            <>
+              <span className="text-gray-300">·</span>
+              <span className="text-teal-700">
+                {translate(`${completedCount} fully received`, `${completedCount} مستلم بالكامل`)}
+              </span>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="overflow-x-auto px-5 py-5">
+        <Table
+          withColumnBorders
+          className="w-full min-w-max text-nowrap"
+          horizontalSpacing="xs"
+          verticalSpacing="xs"
+        >
           <Table.Thead className="bg-gray-50">
-            <Table.Tr>
-              <Table.Th>{translate("Item", "البند")}</Table.Th>
-              <Table.Th>{translate("Unit", "الوحدة")}</Table.Th>
-              <Table.Th>{translate("Remaining", "المتبقي")}</Table.Th>
-              <Table.Th>{translate("Quantity", "الكمية")}</Table.Th>
-              <Table.Th>{translate("Notes", "الملاحظات")}</Table.Th>
+            <Table.Tr className="h-9">
+              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                {translate("Item", "البند")}
+              </Table.Th>
+              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                {translate("Unit", "الوحدة")}
+              </Table.Th>
+              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                {translate("Remaining", "المتبقي")}
+              </Table.Th>
+              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                {translate("Quantity", "الكمية")}
+              </Table.Th>
+              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                {translate("Notes", "الملاحظات")}
+              </Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -898,11 +1086,13 @@ function ReceptionMaterialSection({
                     )}
                   </Table.Td>
                   <Table.Td>
-                    <span className={`text-sm ${line.fullyReceived ? "text-gray-400" : "font-medium text-gray-700"}`}>
+                    <span
+                      className={`text-sm ${line.fullyReceived ? "text-gray-400" : "font-medium text-gray-700"}`}
+                    >
                       {formatQuantity(remaining)}
                     </span>
                   </Table.Td>
-                  <Table.Td>
+                  <Table.Td className={line.fullyReceived ? undefined : "transition-colors focus-within:bg-teal-50/60"}>
                     {line.fullyReceived ? null : (
                       <NumberInput
                         value={line.quantity}
@@ -918,6 +1108,7 @@ function ReceptionMaterialSection({
                         variant="unstyled"
                         radius={0}
                         styles={UNSTYLED_INPUT_STYLES}
+                        placeholder={translate("Enter quantity", "أدخل الكمية")}
                       />
                     )}
                   </Table.Td>
