@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Checkbox, NumberInput, Table, Textarea, TextInput } from "@mantine/core";
+import { Badge, Button, Checkbox, NumberInput, Table, Textarea, TextInput, Tooltip } from "@mantine/core";
 import { ArrowLeft, Boxes, CheckCircle2, ClipboardList, Package, Sparkles } from "lucide-react";
 import SelectContract from "@/components/global/selections/remote-based/select-contract";
 import DatePickerInput from "@/components/ui/date-picker-input";
@@ -18,11 +18,7 @@ import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
 import contractsApi from "@/lib/api/contracts";
 import customerReceptionsApi from "@/lib/api/customer-receptions";
 import { queryKeys } from "@/lib/api/query-keys";
-import {
-  getSalesLineKind,
-  getSalesLineKindLabel,
-  SALES_LINE_KINDS,
-} from "@/lib/constants/enums/derived/sales-line-kinds";
+import { getSalesLineKind, getSalesLineKindLabel, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
 import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { staleTimes } from "@/lib/constants/stale-times";
@@ -157,15 +153,10 @@ function buildMaterialLines(
       const conversions = item.material.unitConversions ?? [];
       const existing = receptionByContractItemId.get(item.id);
       const existingInLineUnit = existing
-        ? quantityInLineUnit(
-            existing.quantity,
-            existing.unitOfMeasurementSelected,
-            item.unitOfMeasurementSelected,
-            {
-              baseUnit: item.material.unitOfMeasurement,
-              unitConversions: conversions,
-            },
-          )
+        ? quantityInLineUnit(existing.quantity, existing.unitOfMeasurementSelected, item.unitOfMeasurementSelected, {
+            baseUnit: item.material.unitOfMeasurement,
+            unitConversions: conversions,
+          })
         : 0;
       const remainingInLineUnit = Math.max(0, Number(item.quantityRemaining ?? item.quantity) + existingInLineUnit);
       const fullyReceived = remainingInLineUnit <= REMAINING_EPSILON && !existing;
@@ -289,20 +280,14 @@ export default function ReceptionForm({
     setInitialSnapshot(
       JSON.stringify({
         contractId: effectiveContractId,
-        legacyNumber: isEdit ? reception?.legacyNumber ?? null : null,
+        legacyNumber: isEdit ? (reception?.legacyNumber ?? null) : null,
         receivedAt: isEdit ? toDatePickerValue(reception!.receivedAt) : toDatePickerValue(new Date()),
         notes: isEdit ? (reception?.notes ?? "") : "",
         productLines: nextProductLines,
         materialLines: nextMaterialLines,
       }),
     );
-  }, [
-    contractQuery.data,
-    effectiveContractId,
-    isEdit,
-    linesSeededForContractId,
-    receptionQuery.data,
-  ]);
+  }, [contractQuery.data, effectiveContractId, isEdit, linesSeededForContractId, receptionQuery.data]);
 
   useEffect(() => {
     if (isEdit || !contractId) return;
@@ -433,9 +418,7 @@ export default function ReceptionForm({
 
     if (!isEdit) {
       if (legacyNumber === "" || !Number.isInteger(Number(legacyNumber)) || Number(legacyNumber) <= 0) {
-        return setValidationError(
-          translate("Enter a valid paper reception number.", "أدخل رقم سند استلام ورقي صالحًا."),
-        );
+        return setValidationError(translate("Enter a valid paper reception number.", "أدخل رقم سند استلام ورقي صالحًا."));
       }
     }
 
@@ -471,12 +454,7 @@ export default function ReceptionForm({
           ),
         );
       }
-      const remaining = remainingInUnit(
-        line.remainingInLineUnit,
-        line.lineUnit,
-        line.unitOfMeasurementSelected,
-        line,
-      );
+      const remaining = remainingInUnit(line.remainingInLineUnit, line.lineUnit, line.unitOfMeasurementSelected, line);
       if (qty > remaining + REMAINING_EPSILON) {
         return setValidationError(
           translate(
@@ -548,9 +526,7 @@ export default function ReceptionForm({
                 <ClipboardList size={18} />
               </span>
               <div>
-                <h4 className="text-base font-semibold text-gray-950">
-                  {translate("Voucher details", "بيانات السند")}
-                </h4>
+                <h4 className="text-base font-semibold text-gray-950">{translate("Voucher details", "بيانات السند")}</h4>
                 <p className="text-sm text-gray-500">
                   {translate(
                     "Contract review, paper number, and reception date.",
@@ -573,14 +549,9 @@ export default function ReceptionForm({
                 ) : (
                   <SelectContract
                     label={translate("Contract review", "مراجعة العقد")}
-                    placeholder={translate(
-                      "Search by number or customer...",
-                      "ابحث بالرقم أو العميل...",
-                    )}
+                    placeholder={translate("Search by number or customer...", "ابحث بالرقم أو العميل...")}
                     value={contractId}
-                    setValue={(value) =>
-                      handleContractChange(typeof value === "function" ? value(contractId) : value)
-                    }
+                    setValue={(value) => handleContractChange(typeof value === "function" ? value(contractId) : value)}
                     required
                   />
                 )}
@@ -592,10 +563,7 @@ export default function ReceptionForm({
                   label={translate("Reception voucher number", "رقم سند الاستلام")}
                   value={legacyNumber}
                   onChange={(value) => setLegacyNumber(typeof value === "number" ? value : "")}
-                  placeholder={translate(
-                    "Enter reception voucher number",
-                    "أدخل رقم سند الاستلام",
-                  )}
+                  placeholder={translate("Enter reception voucher number", "أدخل رقم سند الاستلام")}
                   min={1}
                   allowDecimal={false}
                   allowNegative={false}
@@ -630,10 +598,7 @@ export default function ReceptionForm({
                 label={translate("Notes", "الملاحظات")}
                 value={notes}
                 onChange={(event) => setNotes(event.currentTarget.value)}
-                placeholder={translate(
-                  "Optional note for this reception voucher",
-                  "ملاحظة اختيارية لسند الاستلام",
-                )}
+                placeholder={translate("Optional note for this reception voucher", "ملاحظة اختيارية لسند الاستلام")}
                 minRows={2}
                 autosize
                 radius="md"
@@ -662,11 +627,7 @@ export default function ReceptionForm({
           ) : (
             <div className="flex flex-col gap-5">
               {productLines.length > 0 ? (
-                <ReceptionProductSection
-                  locale={locale}
-                  lines={productLines}
-                  onChange={setProductLines}
-                />
+                <ReceptionProductSection locale={locale} lines={productLines} onChange={setProductLines} />
               ) : null}
               {suppliedLines.length > 0 ? (
                 <ReceptionMaterialSection
@@ -697,10 +658,7 @@ export default function ReceptionForm({
                   lines={warehouseMaterialLines}
                   showUnitColumn
                   onChange={(next) =>
-                    setMaterialLines((prev) => [
-                      ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.MATERIAL),
-                      ...next,
-                    ])
+                    setMaterialLines((prev) => [...prev.filter((line) => line.kind !== SALES_LINE_KINDS.MATERIAL), ...next])
                   }
                 />
               ) : null}
@@ -708,13 +666,7 @@ export default function ReceptionForm({
           )}
 
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="light"
-              color="dark"
-              radius="md"
-              onClick={handleBack}
-            >
+            <Button type="button" variant="light" color="dark" radius="md" onClick={handleBack}>
               {translation.cancel}
             </Button>
             <Button type="submit" color="haze" radius="md" loading={mutation.isPending}>
@@ -731,13 +683,7 @@ export default function ReceptionForm({
   );
 }
 
-function ReceptionFormHeading({
-  onBack,
-  title,
-}: {
-  onBack: () => void;
-  title: { en: string; ar: string };
-}) {
+function ReceptionFormHeading({ onBack, title }: { onBack: () => void; title: { en: string; ar: string } }) {
   const { translate, translation } = useI18n();
 
   return (
@@ -771,10 +717,7 @@ function ReceptionProductSection({
   onChange: (lines: ProductLineDraft[]) => void;
 }) {
   const { translate } = useI18n();
-  const selectableCount = lines.reduce(
-    (sum, line) => sum + line.units.filter((unit) => !unit.takenByOther).length,
-    0,
-  );
+  const selectableCount = lines.reduce((sum, line) => sum + line.units.filter((unit) => !unit.takenByOther).length, 0);
   const selectedCount = lines.reduce(
     (sum, line) => sum + line.units.filter((unit) => unit.selected && !unit.takenByOther).length,
     0,
@@ -787,9 +730,7 @@ function ReceptionProductSection({
           ? line
           : {
               ...line,
-              units: line.units.map((unit) =>
-                unit.productUnitId === productUnitId ? { ...unit, ...patch } : unit,
-              ),
+              units: line.units.map((unit) => (unit.productUnitId === productUnitId ? { ...unit, ...patch } : unit)),
             },
       ),
     );
@@ -816,10 +757,7 @@ function ReceptionProductSection({
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
           <span>
-            {translate(
-              `${selectedCount} of ${selectableCount} selected`,
-              `${selectedCount} من ${selectableCount} محددة`,
-            )}
+            {translate(`${selectedCount} of ${selectableCount} selected`, `${selectedCount} من ${selectableCount} محددة`)}
           </span>
         </div>
       </div>
@@ -847,12 +785,7 @@ function ReceptionProductSection({
                 ].join(" ")}
               >
                 <div className="min-w-0 flex-1">
-                  <div
-                    className={[
-                      "font-semibold",
-                      line.fullyReceived ? "text-gray-500" : "text-gray-900",
-                    ].join(" ")}
-                  >
+                  <div className={["font-semibold", line.fullyReceived ? "text-gray-500" : "text-gray-900"].join(" ")}>
                     {baseTitle}
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-gray-500">
@@ -863,10 +796,7 @@ function ReceptionProductSection({
                       <>
                         <span className="text-gray-300">·</span>
                         <span>
-                          {translate(
-                            `${lineSelected}/${lineSelectable} units`,
-                            `${lineSelected}/${lineSelectable} وحدة`,
-                          )}
+                          {translate(`${lineSelected}/${lineSelectable} units`, `${lineSelected}/${lineSelectable} وحدة`)}
                         </span>
                       </>
                     ) : null}
@@ -919,11 +849,7 @@ function ReceptionProductSection({
                       return (
                         <Table.Tr
                           key={unit.productUnitId}
-                          className={
-                            disabled && !unit.selected
-                              ? "bg-gray-50/60 text-gray-400"
-                              : "text-gray-700"
-                          }
+                          className={disabled && !unit.selected ? "bg-gray-50/60 text-gray-400" : "text-gray-700"}
                         >
                           <Table.Td className="text-center">
                             <Checkbox
@@ -1019,23 +945,18 @@ function ReceptionMaterialSection({
       </div>
 
       <div className="overflow-x-auto px-5 py-5">
-        <Table
-          withColumnBorders
-          className="w-full min-w-max text-nowrap"
-          horizontalSpacing="xs"
-          verticalSpacing="xs"
-        >
+        <Table withColumnBorders className="w-full min-w-max text-nowrap" horizontalSpacing="xs" verticalSpacing="xs">
           <Table.Thead className="bg-gray-50">
             <Table.Tr className="h-9">
-              <Table.Th className="min-w-[44rem] w-[52rem] text-xs font-medium tracking-wide text-gray-500 uppercase">
+              <Table.Th className="w-[52rem] min-w-[44rem] text-xs font-medium tracking-wide text-gray-500 uppercase">
                 {translate("Item", "البند")}
               </Table.Th>
               {showUnitColumn ? (
-                <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                <Table.Th className="w-20 max-w-24 text-xs font-medium tracking-wide text-gray-500 uppercase">
                   {translate("Unit", "الوحدة")}
                 </Table.Th>
               ) : null}
-              <Table.Th className="w-28 max-w-32 text-xs font-medium tracking-wide text-gray-500 uppercase">
+              <Table.Th className="w-20 max-w-24 text-xs font-medium tracking-wide text-gray-500 uppercase">
                 {translate("Remaining", "المتبقي")}
               </Table.Th>
               <Table.Th className="w-28 max-w-32 text-xs font-medium tracking-wide text-gray-500 uppercase">
@@ -1062,25 +983,19 @@ function ReceptionMaterialSection({
               return (
                 <Table.Tr
                   key={line.contractItemId}
-                  className={
-                    line.fullyReceived
-                      ? "bg-gray-50/60 text-gray-400 opacity-60"
-                      : "text-gray-700"
-                  }
+                  className={line.fullyReceived ? "bg-gray-50/60 text-gray-400" : "text-gray-700"}
                 >
-                  <Table.Td className="min-w-[44rem] w-[52rem] whitespace-normal">
+                  <Table.Td className="w-[52rem] min-w-[44rem] whitespace-normal">
                     <div className="flex flex-col gap-0.5">
                       <span
                         className={[
-                          "text-sm font-semibold leading-snug",
+                          "text-sm leading-snug font-semibold",
                           line.fullyReceived ? "text-gray-400" : "text-gray-800",
                         ].join(" ")}
                       >
                         {line.materialTitle}
                       </span>
-                      <span className="font-mono text-xs font-normal text-gray-500">
-                        {line.materialCode}
-                      </span>
+                      <span className="font-mono text-xs font-normal text-gray-500">{line.materialCode}</span>
                       {showContractTitle ? (
                         <span
                           className={[
@@ -1094,7 +1009,7 @@ function ReceptionMaterialSection({
                     </div>
                   </Table.Td>
                   {showUnitColumn ? (
-                    <Table.Td>
+                    <Table.Td className="w-20 max-w-24">
                       {showUnitSelect ? (
                         <DataSelect
                           value={line.unitOfMeasurementSelected}
@@ -1105,12 +1020,7 @@ function ReceptionMaterialSection({
                             if (!nextUnit || nextUnit === line.unitOfMeasurementSelected) return;
 
                             const prevRemaining = remaining;
-                            const nextRemaining = remainingInUnit(
-                              line.remainingInLineUnit,
-                              line.lineUnit,
-                              nextUnit,
-                              line,
-                            );
+                            const nextRemaining = remainingInUnit(line.remainingInLineUnit, line.lineUnit, nextUnit, line);
                             const scale = prevRemaining === 0 ? 1 : nextRemaining / prevRemaining;
                             const qty = draftQuantity(line.quantity);
 
@@ -1133,21 +1043,15 @@ function ReceptionMaterialSection({
                       )}
                     </Table.Td>
                   ) : null}
-                  <Table.Td className="w-28 max-w-32">
+                  <Table.Td className="w-20 max-w-24">
                     {line.fullyReceived ? (
-                      <Badge
-                        size="xs"
-                        variant="light"
-                        color="teal"
-                        leftSection={<CheckCircle2 size={11} />}
-                        className="normal-case"
-                      >
-                        {translate("Fully received", "مستلم بالكامل")}
-                      </Badge>
+                      <Tooltip withArrow label={translate("Fully received", "مستلم بالكامل")}>
+                        <Badge size="lg" variant="light" color="teal" circle p={0} className="opacity-100">
+                          <CheckCircle2 size={14} />
+                        </Badge>
+                      </Tooltip>
                     ) : (
-                      <span className="text-sm font-medium text-gray-700">
-                        {formatQuantity(remaining)}
-                      </span>
+                      <span className="text-sm font-medium text-gray-700">{formatQuantity(remaining)}</span>
                     )}
                   </Table.Td>
                   <Table.Td
@@ -1183,9 +1087,7 @@ function ReceptionMaterialSection({
                     ) : (
                       <TextInput
                         value={line.notes}
-                        onChange={(event) =>
-                          updateLine(line.contractItemId, { notes: event.currentTarget.value })
-                        }
+                        onChange={(event) => updateLine(line.contractItemId, { notes: event.currentTarget.value })}
                         variant="unstyled"
                         radius={0}
                         styles={UNSTYLED_INPUT_STYLES}
