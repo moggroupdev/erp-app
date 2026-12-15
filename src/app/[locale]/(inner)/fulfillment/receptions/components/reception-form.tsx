@@ -677,6 +677,7 @@ export default function ReceptionForm({
                     "اختر الكميات المتبقية القابلة للاستلام في مراجعة العقد.",
                   )}
                   lines={suppliedLines}
+                  showUnitColumn={false}
                   onChange={(next) =>
                     setMaterialLines((prev) => [
                       ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.SUPPLIED_PRODUCT),
@@ -694,6 +695,7 @@ export default function ReceptionForm({
                     "أدخل الكميات المستلمة ضمن الرصيد المتبقي.",
                   )}
                   lines={warehouseMaterialLines}
+                  showUnitColumn
                   onChange={(next) =>
                     setMaterialLines((prev) => [
                       ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.MATERIAL),
@@ -826,31 +828,59 @@ function ReceptionProductSection({
         {lines.map((line) => {
           const lineSelected = line.units.filter((unit) => unit.selected && !unit.takenByOther).length;
           const lineSelectable = line.units.filter((unit) => !unit.takenByOther).length;
+          const contractTitle = line.title?.trim() || "";
+          const baseTitle = line.product.title;
+          const showContractTitle = contractTitle.length > 0 && contractTitle !== baseTitle;
 
           return (
             <div
               key={line.contractItemId}
-              className="overflow-hidden rounded-xl border border-gray-100 bg-gray-50/40"
+              className={[
+                "overflow-hidden rounded-xl border border-gray-100",
+                line.fullyReceived ? "bg-gray-50/50 opacity-60" : "bg-gray-50/40",
+              ].join(" ")}
             >
-              <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-white px-4 py-3">
+              <div
+                className={[
+                  "flex flex-wrap items-start gap-2 border-b border-gray-100 px-4 py-3",
+                  line.fullyReceived ? "bg-gray-50/80" : "bg-white",
+                ].join(" ")}
+              >
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-gray-900">
-                    {line.title?.trim() || line.product.title}
+                  <div
+                    className={[
+                      "font-semibold",
+                      line.fullyReceived ? "text-gray-500" : "text-gray-900",
+                    ].join(" ")}
+                  >
+                    {baseTitle}
                   </div>
-                  <div className="mt-0.5 text-xs text-gray-500">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-gray-500">
                     <span className="font-mono">{line.product.code}</span>
-                    {" · "}
-                    {formatDimensionLabel(line.productDimension)}
+                    <span className="text-gray-300">·</span>
+                    <span>{formatDimensionLabel(line.productDimension)}</span>
                     {!line.fullyReceived ? (
                       <>
-                        {" · "}
-                        {translate(
-                          `${lineSelected}/${lineSelectable} units`,
-                          `${lineSelected}/${lineSelectable} وحدة`,
-                        )}
+                        <span className="text-gray-300">·</span>
+                        <span>
+                          {translate(
+                            `${lineSelected}/${lineSelectable} units`,
+                            `${lineSelected}/${lineSelectable} وحدة`,
+                          )}
+                        </span>
                       </>
                     ) : null}
                   </div>
+                  {showContractTitle ? (
+                    <p
+                      className={[
+                        "mt-1.5 text-sm leading-relaxed",
+                        line.fullyReceived ? "text-gray-400" : "text-gray-600",
+                      ].join(" ")}
+                    >
+                      {contractTitle}
+                    </p>
+                  ) : null}
                 </div>
                 {line.fullyReceived ? (
                   <Badge
@@ -865,7 +895,7 @@ function ReceptionProductSection({
                 ) : null}
               </div>
 
-              <div className="overflow-x-auto bg-white">
+              <div className={["overflow-x-auto", line.fullyReceived ? "bg-gray-50/40" : "bg-white"].join(" ")}>
                 <Table
                   withColumnBorders
                   className="w-full min-w-max text-nowrap"
@@ -890,7 +920,9 @@ function ReceptionProductSection({
                         <Table.Tr
                           key={unit.productUnitId}
                           className={
-                            disabled && !unit.selected ? "bg-teal-50/40 text-gray-500" : "text-gray-700"
+                            disabled && !unit.selected
+                              ? "bg-gray-50/60 text-gray-400"
+                              : "text-gray-700"
                           }
                         >
                           <Table.Td className="text-center">
@@ -943,12 +975,14 @@ function ReceptionMaterialSection({
   title,
   description,
   lines,
+  showUnitColumn,
   onChange,
 }: {
   locale: Locale;
   title: string;
   description: string;
   lines: MaterialLineDraft[];
+  showUnitColumn: boolean;
   onChange: (lines: MaterialLineDraft[]) => void;
 }) {
   const { translate } = useI18n();
@@ -993,16 +1027,18 @@ function ReceptionMaterialSection({
         >
           <Table.Thead className="bg-gray-50">
             <Table.Tr className="h-9">
-              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+              <Table.Th className="min-w-[44rem] w-[52rem] text-xs font-medium tracking-wide text-gray-500 uppercase">
                 {translate("Item", "البند")}
               </Table.Th>
-              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
-                {translate("Unit", "الوحدة")}
-              </Table.Th>
-              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+              {showUnitColumn ? (
+                <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                  {translate("Unit", "الوحدة")}
+                </Table.Th>
+              ) : null}
+              <Table.Th className="w-28 max-w-32 text-xs font-medium tracking-wide text-gray-500 uppercase">
                 {translate("Remaining", "المتبقي")}
               </Table.Th>
-              <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+              <Table.Th className="w-28 max-w-32 text-xs font-medium tracking-wide text-gray-500 uppercase">
                 {translate("Quantity", "الكمية")}
               </Table.Th>
               <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
@@ -1020,79 +1056,108 @@ function ReceptionMaterialSection({
               );
               const unitOptions = getMaterialUnitSelectOptions(line.baseUnit, line.unitConversions, locale);
               const showUnitSelect = !line.fullyReceived && unitOptions.length > 1;
+              const contractTitle = line.title?.trim() || "";
+              const showContractTitle = contractTitle.length > 0 && contractTitle !== line.materialTitle;
 
               return (
                 <Table.Tr
                   key={line.contractItemId}
-                  className={line.fullyReceived ? "bg-teal-50/40 text-gray-500" : "text-gray-700"}
+                  className={
+                    line.fullyReceived
+                      ? "bg-gray-50/60 text-gray-400 opacity-60"
+                      : "text-gray-700"
+                  }
                 >
-                  <Table.Td className="min-w-56 font-semibold text-gray-800">
-                    <div className="flex flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span>{line.title?.trim() || line.materialTitle}</span>
-                        {line.fullyReceived ? (
-                          <Badge
-                            size="xs"
-                            variant="light"
-                            color="teal"
-                            leftSection={<CheckCircle2 size={11} />}
-                            className="normal-case"
-                          >
-                            {translate("Fully received", "مستلم بالكامل")}
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <span className="font-mono text-xs font-normal text-gray-500">
-                        {line.materialCode} · {line.materialTitle}
+                  <Table.Td className="min-w-[44rem] w-[52rem] whitespace-normal">
+                    <div className="flex flex-col gap-0.5">
+                      <span
+                        className={[
+                          "text-sm font-semibold leading-snug",
+                          line.fullyReceived ? "text-gray-400" : "text-gray-800",
+                        ].join(" ")}
+                      >
+                        {line.materialTitle}
                       </span>
+                      <span className="font-mono text-xs font-normal text-gray-500">
+                        {line.materialCode}
+                      </span>
+                      {showContractTitle ? (
+                        <span
+                          className={[
+                            "text-sm leading-relaxed",
+                            line.fullyReceived ? "text-gray-400" : "text-gray-600",
+                          ].join(" ")}
+                        >
+                          {contractTitle}
+                        </span>
+                      ) : null}
                     </div>
                   </Table.Td>
-                  <Table.Td>
-                    {showUnitSelect ? (
-                      <DataSelect
-                        value={line.unitOfMeasurementSelected}
-                        setValue={(value) => {
-                          const nextUnit = (
-                            typeof value === "function" ? value(line.unitOfMeasurementSelected) : value
-                          ) as MaterialUnit | null;
-                          if (!nextUnit || nextUnit === line.unitOfMeasurementSelected) return;
+                  {showUnitColumn ? (
+                    <Table.Td>
+                      {showUnitSelect ? (
+                        <DataSelect
+                          value={line.unitOfMeasurementSelected}
+                          setValue={(value) => {
+                            const nextUnit = (
+                              typeof value === "function" ? value(line.unitOfMeasurementSelected) : value
+                            ) as MaterialUnit | null;
+                            if (!nextUnit || nextUnit === line.unitOfMeasurementSelected) return;
 
-                          const prevRemaining = remaining;
-                          const nextRemaining = remainingInUnit(
-                            line.remainingInLineUnit,
-                            line.lineUnit,
-                            nextUnit,
-                            line,
-                          );
-                          const scale = prevRemaining === 0 ? 1 : nextRemaining / prevRemaining;
-                          const qty = draftQuantity(line.quantity);
+                            const prevRemaining = remaining;
+                            const nextRemaining = remainingInUnit(
+                              line.remainingInLineUnit,
+                              line.lineUnit,
+                              nextUnit,
+                              line,
+                            );
+                            const scale = prevRemaining === 0 ? 1 : nextRemaining / prevRemaining;
+                            const qty = draftQuantity(line.quantity);
 
-                          updateLine(line.contractItemId, {
-                            unitOfMeasurementSelected: nextUnit,
-                            quantity: line.quantity === "" ? "" : qty * scale,
-                          });
-                        }}
-                        data={unitOptions}
-                        variant="unstyled"
-                        radius={0}
-                        searchable
-                        allowDeselect={false}
-                        styles={{ input: { minHeight: 0, height: "auto", padding: 0, cursor: "pointer" } }}
-                      />
+                            updateLine(line.contractItemId, {
+                              unitOfMeasurementSelected: nextUnit,
+                              quantity: line.quantity === "" ? "" : qty * scale,
+                            });
+                          }}
+                          data={unitOptions}
+                          variant="unstyled"
+                          radius={0}
+                          searchable
+                          allowDeselect={false}
+                          styles={{ input: { minHeight: 0, height: "auto", padding: 0, cursor: "pointer" } }}
+                        />
+                      ) : (
+                        <span className="text-sm text-gray-600">
+                          {getMaterialUnitLabel(line.unitOfMeasurementSelected, locale)}
+                        </span>
+                      )}
+                    </Table.Td>
+                  ) : null}
+                  <Table.Td className="w-28 max-w-32">
+                    {line.fullyReceived ? (
+                      <Badge
+                        size="xs"
+                        variant="light"
+                        color="teal"
+                        leftSection={<CheckCircle2 size={11} />}
+                        className="normal-case"
+                      >
+                        {translate("Fully received", "مستلم بالكامل")}
+                      </Badge>
                     ) : (
-                      <span className="text-sm text-gray-600">
-                        {getMaterialUnitLabel(line.unitOfMeasurementSelected, locale)}
+                      <span className="text-sm font-medium text-gray-700">
+                        {formatQuantity(remaining)}
                       </span>
                     )}
                   </Table.Td>
-                  <Table.Td>
-                    <span
-                      className={`text-sm ${line.fullyReceived ? "text-gray-400" : "font-medium text-gray-700"}`}
-                    >
-                      {formatQuantity(remaining)}
-                    </span>
-                  </Table.Td>
-                  <Table.Td className={line.fullyReceived ? undefined : "transition-colors focus-within:bg-teal-50/60"}>
+                  <Table.Td
+                    className={[
+                      "w-28 max-w-32",
+                      line.fullyReceived ? undefined : "transition-colors focus-within:bg-teal-50/60",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
                     {line.fullyReceived ? null : (
                       <NumberInput
                         value={line.quantity}
