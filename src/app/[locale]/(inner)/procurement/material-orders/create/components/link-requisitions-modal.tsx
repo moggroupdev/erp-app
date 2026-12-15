@@ -9,7 +9,10 @@ import materialPurchaseRequisitionsApi from "@/lib/api/material-purchase-requisi
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
+import {
+  getMaterialPurchaseRequisitionRequestingPartyLabel,
+  type ProductionSubDepartment,
+} from "@/lib/constants/enums/production-sub-departments";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import type { MaterialUnitConversionSummary } from "@/types/material";
@@ -25,7 +28,7 @@ export type AllocationDraft = {
   requisitionId: string;
   requisitionCode: string;
   forStock: boolean;
-  productionSubDepartment: string | null;
+  productionSubDepartment: ProductionSubDepartment | null;
   unitOfMeasurementSelected: MaterialUnit;
   quantityRemaining: number;
   /** Allocation qty in the MPO line's selected unit (UI). */

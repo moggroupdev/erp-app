@@ -1,5 +1,6 @@
 import type { MaterialType } from "@/lib/constants/enums/material-types";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
+import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import type { MpoDeliveryLocation } from "@/lib/constants/enums/mpo-delivery-locations";
 import type { MpoDeliveryTiming } from "@/lib/constants/enums/mpo-delivery-timings";
 import type { MpoPaymentEvent } from "@/lib/constants/enums/mpo-payment-events";
@@ -87,7 +88,7 @@ export type MaterialPurchaseOrderItemRequisitionAllocation = {
     id: string;
     code: string;
     forStock: boolean;
-    productionSubDepartment: string | null;
+    productionSubDepartment: ProductionSubDepartment | null;
   };
 };
 
