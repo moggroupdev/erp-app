@@ -37,8 +37,15 @@ import ConfirmSubmitModal from "./components/confirm-submit-modal";
 
 const PAGE_TITLE = { en: "Legacy Receipt Permits", ar: "أذونات الإضافة المرحلية" };
 
+type PdfMatchedSupplier = {
+  id: string;
+  name: string;
+  taxNumber: string;
+};
+
 type SupplierMatchStatus =
   | { kind: "matched"; taxNumber: string; name: string }
+  | { kind: "mismatch"; taxNumber: string; matchedName: string }
   | { kind: "not_found"; taxNumber: string }
   | { kind: "blacklisted"; taxNumber: string };
 
@@ -107,6 +114,7 @@ export default function Page() {
   const [result, setResult] = useState<LegacyReceiptPermitCreateResult | null>(null);
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
   const supplierFromPdfRef = useRef(false);
+  const pdfMatchedSupplierRef = useRef<PdfMatchedSupplier | null>(null);
   const supplierLookupSeqRef = useRef(0);
   const supplierLookupAbortRef = useRef<AbortController | null>(null);
 
@@ -281,6 +289,7 @@ export default function Page() {
     supplierLookupAbortRef.current = null;
     supplierLookupSeqRef.current += 1;
     supplierFromPdfRef.current = false;
+    pdfMatchedSupplierRef.current = null;
     setPdfFile(null);
     setSupplierId(null);
     setSupplierName("");
@@ -305,19 +314,44 @@ export default function Page() {
     setSupplierName("");
   }
 
+  function syncSupplierMatchStatus(selectedId: string | null) {
+    const matched = pdfMatchedSupplierRef.current;
+    if (!matched) {
+      setSupplierMatchStatus(null);
+      return;
+    }
+
+    if (selectedId === matched.id) {
+      supplierFromPdfRef.current = true;
+      setSupplierMatchStatus({ kind: "matched", taxNumber: matched.taxNumber, name: matched.name });
+      return;
+    }
+
+    supplierFromPdfRef.current = false;
+    setSupplierMatchStatus({
+      kind: "mismatch",
+      taxNumber: matched.taxNumber,
+      matchedName: matched.name,
+    });
+  }
+
   function handleSupplierValueChange(next: React.SetStateAction<string | null>) {
     setSupplierId((prev) => {
       const resolved = typeof next === "function" ? next(prev) : next;
-      supplierFromPdfRef.current = false;
       if (!resolved) setSupplierName("");
       return resolved;
     });
-    setSupplierMatchStatus(null);
+  }
+
+  function handleSupplierSelect(supplier: { id: string; name: string; code: string } | null) {
+    setSupplierName(supplier?.name ?? "");
+    syncSupplierMatchStatus(supplier?.id ?? null);
   }
 
   async function handleInvoiceParsed(parsed: ParsedSupplierInvoice | null) {
     supplierLookupAbortRef.current?.abort();
     const seq = ++supplierLookupSeqRef.current;
+    pdfMatchedSupplierRef.current = null;
     setSupplierMatchStatus(null);
 
     if (!parsed) {
@@ -344,6 +378,8 @@ export default function Page() {
 
       const activeMatch = active.data.find((supplier) => digitsOnly(supplier.taxNumber) === taxNumber);
       if (activeMatch) {
+        const matched = { id: activeMatch.id, name: activeMatch.name, taxNumber };
+        pdfMatchedSupplierRef.current = matched;
         supplierFromPdfRef.current = true;
         setSupplierId(activeMatch.id);
         setSupplierName(activeMatch.name);
@@ -566,11 +602,7 @@ export default function Page() {
               <SelectSupplier
                 value={supplierId}
                 setValue={handleSupplierValueChange}
-                onSupplierSelect={(supplier) => {
-                  supplierFromPdfRef.current = false;
-                  setSupplierName(supplier?.name ?? "");
-                  setSupplierMatchStatus(null);
-                }}
+                onSupplierSelect={handleSupplierSelect}
                 label={translate("Supplier", "المورد")}
                 placeholder={translate("Search by name or code...", "ابحث بالاسم أو الكود...")}
                 withBrowseModal
@@ -585,6 +617,14 @@ export default function Page() {
                   `تم اختيار المورد من الرقم الضريبي في الفاتورة ${supplierMatchStatus.taxNumber}.`,
                 )}
               </p>
+            )}
+            {supplierMatchStatus?.kind === "mismatch" && (
+              <Alert color="ochre" radius="md" icon={<AlertCircle size={15} />}>
+                {translate(
+                  `Selected supplier differs from the invoice match (${supplierMatchStatus.matchedName}, tax ${supplierMatchStatus.taxNumber}).`,
+                  `المورد المختار يختلف عن المورد المطابق للفاتورة (${supplierMatchStatus.matchedName}، الرقم الضريبي ${supplierMatchStatus.taxNumber}).`,
+                )}
+              </Alert>
             )}
             {supplierMatchStatus?.kind === "not_found" && (
               <Alert color="ochre" radius="md" icon={<AlertCircle size={15} />}>
