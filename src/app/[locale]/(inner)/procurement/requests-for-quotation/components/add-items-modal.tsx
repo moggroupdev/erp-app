@@ -10,7 +10,7 @@ import materialPurchaseRequisitionsApi from "@/lib/api/material-purchase-requisi
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import { getProductionSubDepartmentLabel } from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import type { MaterialType } from "@/lib/constants/enums/material-types";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
@@ -63,7 +63,11 @@ function buildMaterialGroups(items: MaterialPurchaseRequisitionOpenItem[], local
     const lineUnit = first.unitOfMeasurementSelected;
     const requisitionCodes = [...new Set(materialItems.map((item) => item.requisitionCode))];
     const departments = [
-      ...new Set(materialItems.map((item) => getProductionSubDepartmentLabel(item.productionSubDepartment, locale))),
+      ...new Set(
+        materialItems.map((item) =>
+          getMaterialPurchaseRequisitionRequestingPartyLabel(item.forStock, item.productionSubDepartment, locale),
+        ),
+      ),
     ];
 
     let totalRemaining = 0;

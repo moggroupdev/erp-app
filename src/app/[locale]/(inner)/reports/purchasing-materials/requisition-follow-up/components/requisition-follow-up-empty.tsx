@@ -11,8 +11,8 @@ export default function RequisitionFollowUpEmpty() {
       icon: ClipboardList,
       label: translate("Approved requisition lines", "بنود طلبات الشراء المعتمدة"),
       detail: translate(
-        "All fully approved lines for the selected production department",
-        "جميع البنود المعتمدة بالكامل لقسم الإنتاج المحدد",
+        "All fully approved lines for the selected requesting party",
+        "جميع البنود المعتمدة بالكامل لجهة الطلب المحددة",
       ),
     },
     {
@@ -48,12 +48,12 @@ export default function RequisitionFollowUpEmpty() {
           </div>
 
           <h2 className="text-lg font-semibold tracking-tight text-gray-800 sm:text-xl">
-            {translate("No production department selected yet", "لم يتم اختيار قسم إنتاج بعد")}
+            {translate("No requesting party selected yet", "لم يتم اختيار جهة الطلب بعد")}
           </h2>
           <p className="mt-2 text-xs leading-[1.75] text-gray-500">
             {translate(
-              "Pick a production department in the field above. The report will load approved purchase requisition lines for that department.",
-              "اختر قسم إنتاج من الحقل أعلاه. سيُحمَّل التقرير ببنود طلبات الشراء المعتمدة لهذا القسم.",
+              "Pick stock or a production department above. The report will load approved purchase requisition lines for that requesting party.",
+              "اختر المخزون أو قسم إنتاج من الحقل أعلاه. سيُحمَّل التقرير ببنود طلبات الشراء المعتمدة لهذه الجهة.",
             )}
           </p>
 

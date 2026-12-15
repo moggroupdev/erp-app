@@ -1,24 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
-import { ActionIcon, Button, Tooltip } from "@mantine/core";
-import { ArrowLeft, Building2, CheckCircle2, Info, Plus } from "lucide-react";
+import { ActionIcon, Alert, Button, Tooltip } from "@mantine/core";
+import { AlertCircle, ArrowLeft, Building2, CheckCircle2, Info, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
 import usePrivateRequest from "@/hooks/use-private-request";
 import legacyReceiptPermitsApi from "@/lib/api/legacy-receipt-permits";
+import suppliersApi from "@/lib/api/suppliers";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import { queryKeys } from "@/lib/api/query-keys";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import type { MaterialWithUnitConversionsSelection } from "@/types/material";
 import type { LegacyReceiptPermitCreatePayload, LegacyReceiptPermitCreateResult } from "@/types/legacy-receipt-permit";
+import type { ParsedSupplierInvoice } from "@/lib/helpers/parse-supplier-invoice-pdf";
 import { getInitialMaterialUnit } from "@/lib/helpers/unit-conversion";
 import ErrorAlert from "@/components/ui/error-alert";
 import ProtectedLink from "@/components/ui/protected-link";
@@ -34,6 +36,22 @@ import TotalsSummary from "./components/totals-summary";
 import ConfirmSubmitModal from "./components/confirm-submit-modal";
 
 const PAGE_TITLE = { en: "Legacy Receipt Permits", ar: "أذونات الإضافة المرحلية" };
+
+type PdfMatchedSupplier = {
+  id: string;
+  name: string;
+  taxNumber: string;
+};
+
+type SupplierMatchStatus =
+  | { kind: "matched"; taxNumber: string; name: string }
+  | { kind: "mismatch"; taxNumber: string; matchedName: string }
+  | { kind: "not_found"; taxNumber: string }
+  | { kind: "blacklisted"; taxNumber: string };
+
+function digitsOnly(value: string | null | undefined) {
+  return String(value || "").replace(/[^\d]/g, "");
+}
 
 function PageHeading({ onBack, title }: { onBack: () => void; title: { en: string; ar: string } }) {
   const { translate, translation } = useI18n();
@@ -88,12 +106,17 @@ export default function Page() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [supplierId, setSupplierId] = useState<string | null>(null);
   const [supplierName, setSupplierName] = useState("");
+  const [supplierMatchStatus, setSupplierMatchStatus] = useState<SupplierMatchStatus | null>(null);
   const [invoice, setInvoice] = useState<InvoiceFormState>(emptyInvoice);
   const [permits, setPermits] = useState<PermitDraft[]>([createEmptyPermit()]);
   const [validationError, setValidationError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [result, setResult] = useState<LegacyReceiptPermitCreateResult | null>(null);
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
+  const supplierFromPdfRef = useRef(false);
+  const pdfMatchedSupplierRef = useRef<PdfMatchedSupplier | null>(null);
+  const supplierLookupSeqRef = useRef(0);
+  const supplierLookupAbortRef = useRef<AbortController | null>(null);
 
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
@@ -262,9 +285,15 @@ export default function Page() {
   });
 
   function resetForm() {
+    supplierLookupAbortRef.current?.abort();
+    supplierLookupAbortRef.current = null;
+    supplierLookupSeqRef.current += 1;
+    supplierFromPdfRef.current = false;
+    pdfMatchedSupplierRef.current = null;
     setPdfFile(null);
     setSupplierId(null);
     setSupplierName("");
+    setSupplierMatchStatus(null);
     setInvoice(emptyInvoice());
     setPermits([createEmptyPermit()]);
     setValidationError("");
@@ -276,6 +305,109 @@ export default function Page() {
 
   function handleInvoiceChange(patch: Partial<InvoiceFormState>) {
     setInvoice((prev) => ({ ...prev, ...patch }));
+  }
+
+  function clearAutoSelectedSupplier() {
+    if (!supplierFromPdfRef.current) return;
+    supplierFromPdfRef.current = false;
+    setSupplierId(null);
+    setSupplierName("");
+  }
+
+  function syncSupplierMatchStatus(selectedId: string | null) {
+    const matched = pdfMatchedSupplierRef.current;
+    if (!matched) {
+      setSupplierMatchStatus(null);
+      return;
+    }
+
+    if (selectedId === matched.id) {
+      supplierFromPdfRef.current = true;
+      setSupplierMatchStatus({ kind: "matched", taxNumber: matched.taxNumber, name: matched.name });
+      return;
+    }
+
+    supplierFromPdfRef.current = false;
+    setSupplierMatchStatus({
+      kind: "mismatch",
+      taxNumber: matched.taxNumber,
+      matchedName: matched.name,
+    });
+  }
+
+  function handleSupplierValueChange(next: React.SetStateAction<string | null>) {
+    setSupplierId((prev) => {
+      const resolved = typeof next === "function" ? next(prev) : next;
+      if (!resolved) setSupplierName("");
+      return resolved;
+    });
+  }
+
+  function handleSupplierSelect(supplier: { id: string; name: string; code: string } | null) {
+    setSupplierName(supplier?.name ?? "");
+    syncSupplierMatchStatus(supplier?.id ?? null);
+  }
+
+  async function handleInvoiceParsed(parsed: ParsedSupplierInvoice | null) {
+    supplierLookupAbortRef.current?.abort();
+    const seq = ++supplierLookupSeqRef.current;
+    pdfMatchedSupplierRef.current = null;
+    setSupplierMatchStatus(null);
+
+    if (!parsed) {
+      clearAutoSelectedSupplier();
+      return;
+    }
+
+    const taxNumber = parsed.sellerTaxNumber?.trim() || "";
+    if (!taxNumber) {
+      clearAutoSelectedSupplier();
+      return;
+    }
+
+    const controller = new AbortController();
+    supplierLookupAbortRef.current = controller;
+
+    try {
+      const active = await suppliersApi.list({
+        privateRequest,
+        params: { page: "1", limit: "2", taxNumber },
+        signal: controller.signal,
+      });
+      if (seq !== supplierLookupSeqRef.current) return;
+
+      const activeMatch = active.data.find((supplier) => digitsOnly(supplier.taxNumber) === taxNumber);
+      if (activeMatch) {
+        const matched = { id: activeMatch.id, name: activeMatch.name, taxNumber };
+        pdfMatchedSupplierRef.current = matched;
+        supplierFromPdfRef.current = true;
+        setSupplierId(activeMatch.id);
+        setSupplierName(activeMatch.name);
+        setSupplierMatchStatus({ kind: "matched", taxNumber, name: activeMatch.name });
+        return;
+      }
+
+      const blacklisted = await suppliersApi.list({
+        privateRequest,
+        params: { page: "1", limit: "2", taxNumber, blacklisted: "true" },
+        signal: controller.signal,
+      });
+      if (seq !== supplierLookupSeqRef.current) return;
+
+      const blacklistedMatch = blacklisted.data.find((supplier) => digitsOnly(supplier.taxNumber) === taxNumber);
+      if (blacklistedMatch) {
+        clearAutoSelectedSupplier();
+        setSupplierMatchStatus({ kind: "blacklisted", taxNumber });
+        return;
+      }
+
+      clearAutoSelectedSupplier();
+      setSupplierMatchStatus({ kind: "not_found", taxNumber });
+    } catch {
+      if (controller.signal.aborted || seq !== supplierLookupSeqRef.current) return;
+      clearAutoSelectedSupplier();
+      setSupplierMatchStatus({ kind: "not_found", taxNumber });
+    }
   }
 
   function updatePermit(key: string, patch: Partial<Omit<PermitDraft, "key" | "items">>) {
@@ -450,6 +582,7 @@ export default function Page() {
           onFileChange={setPdfFile}
           invoice={invoice}
           onInvoiceChange={handleInvoiceChange}
+          onParsed={handleInvoiceParsed}
         />
 
         <section className="overflow-hidden rounded-2xl bg-white">
@@ -464,12 +597,12 @@ export default function Page() {
               </p>
             </div>
           </div>
-          <div className="px-5 py-5">
+          <div className="flex flex-col gap-3 px-5 py-5">
             <div className="w-[500px] max-w-full">
               <SelectSupplier
                 value={supplierId}
-                setValue={setSupplierId}
-                onSupplierSelect={(supplier) => setSupplierName(supplier?.name ?? "")}
+                setValue={handleSupplierValueChange}
+                onSupplierSelect={handleSupplierSelect}
                 label={translate("Supplier", "المورد")}
                 placeholder={translate("Search by name or code...", "ابحث بالاسم أو الكود...")}
                 withBrowseModal
@@ -477,6 +610,38 @@ export default function Page() {
                 radius="md"
               />
             </div>
+            {supplierMatchStatus?.kind === "matched" && (
+              <p className="text-sm text-teal-700">
+                {translate(
+                  `Supplier selected from invoice tax number ${supplierMatchStatus.taxNumber}.`,
+                  `تم اختيار المورد من الرقم الضريبي في الفاتورة ${supplierMatchStatus.taxNumber}.`,
+                )}
+              </p>
+            )}
+            {supplierMatchStatus?.kind === "mismatch" && (
+              <Alert color="ochre" radius="md" icon={<AlertCircle size={15} />}>
+                {translate(
+                  `Selected supplier differs from the invoice match (${supplierMatchStatus.matchedName}, tax ${supplierMatchStatus.taxNumber}).`,
+                  `المورد المختار يختلف عن المورد المطابق للفاتورة (${supplierMatchStatus.matchedName}، الرقم الضريبي ${supplierMatchStatus.taxNumber}).`,
+                )}
+              </Alert>
+            )}
+            {supplierMatchStatus?.kind === "not_found" && (
+              <Alert color="ochre" radius="md" icon={<AlertCircle size={15} />}>
+                {translate(
+                  `No supplier found for tax number ${supplierMatchStatus.taxNumber}. Select a supplier manually.`,
+                  `لا يوجد مورد بالرقم الضريبي ${supplierMatchStatus.taxNumber}. اختر المورد يدويًا.`,
+                )}
+              </Alert>
+            )}
+            {supplierMatchStatus?.kind === "blacklisted" && (
+              <Alert color="ochre" radius="md" icon={<AlertCircle size={15} />}>
+                {translate(
+                  `A supplier with tax number ${supplierMatchStatus.taxNumber} is blacklisted and was not selected.`,
+                  `يوجد مورد بالرقم الضريبي ${supplierMatchStatus.taxNumber} في القائمة السوداء ولم يتم اختياره.`,
+                )}
+              </Alert>
+            )}
           </div>
         </section>
 

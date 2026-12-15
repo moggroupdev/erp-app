@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Menu, Table, Tabs } from "@mantine/core";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -41,8 +41,15 @@ import type { Locale } from "@/lib/i18n/types";
 import type { ContractItem, ContractProductUnit } from "@/types/contract";
 import { isOpenLegacyContract, partitionContractItemsByKind } from "../helpers";
 import ContractDetails from "./components/contract-details";
+import ContractReceptionsSection from "./components/contract-receptions-section";
 
 const PAGE_TITLE = { en: "Contract Review Details", ar: "تفاصيل مراجعة العقد" };
+const CONTRACT_TABS = ["items", "receptions"] as const;
+type ContractTab = (typeof CONTRACT_TABS)[number];
+
+function isContractTab(value: string | null): value is ContractTab {
+  return CONTRACT_TABS.includes(value as ContractTab);
+}
 
 type UnitColumnKey =
   | "supplierSerialNumber"
@@ -85,7 +92,11 @@ export default function Page() {
   const { locale, translate, translation } = useI18n();
   const href = useLocaleHref();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
+  const canReadReceptions = useHasPermission(PERMISSIONS.READ_CUSTOMER_RECEPTIONS);
+  const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
 
@@ -99,6 +110,41 @@ export default function Page() {
     queryFn: ({ signal }) => contractsApi.get({ privateRequest, id, signal }),
     staleTime: staleTimes.contracts,
   });
+
+  const requestedTab = searchParams.get("tab");
+  const activeTab: ContractTab = useMemo(() => {
+    if (requestedTab === "receptions" && canReadReceptions) return "receptions";
+    return "items";
+  }, [canReadReceptions, requestedTab]);
+
+  useEffect(() => {
+    if (!requestedTab) return;
+    if (isContractTab(requestedTab) && !(requestedTab === "receptions" && !canReadReceptions)) {
+      if (requestedTab === "items") {
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("tab");
+        router.replace(`?${params.toString()}`, { scroll: false });
+      }
+      return;
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("tab");
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }, [canReadReceptions, requestedTab, router, searchParams]);
+
+  function setTab(tab: ContractTab) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "items") params.delete("tab");
+    else params.set("tab", tab);
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }
+
+  function handleRetry() {
+    refetch();
+    if (canReadReceptions) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerReceptions.lists() });
+    }
+  }
 
   useDocumentTitle(
     contract
@@ -125,7 +171,7 @@ export default function Page() {
           <h1 className="min-w-0 text-lg! sm:text-2xl!">{translate(PAGE_TITLE.en, PAGE_TITLE.ar)}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
+          <RefetchButton isFetching={isFetching} onRefetch={handleRetry} />
           <ActionsMenu>
             {contract && canUpdateLegacyContract && isOpenLegacyContract(contract) && (
               <Menu.Item
@@ -134,6 +180,15 @@ export default function Page() {
                 leftSection={<Pencil size={14} />}
               >
                 {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
+              </Menu.Item>
+            )}
+            {contract && canAddReception && !contract.cancelledAt && (
+              <Menu.Item
+                component={Link}
+                href={href(`/fulfillment/receptions/create?contractId=${contract.id}`)}
+                leftSection={<Plus size={14} />}
+              >
+                {translate("Create reception voucher", "إنشاء سند استلام")}
               </Menu.Item>
             )}
             {contract && (
@@ -180,25 +235,49 @@ export default function Page() {
         <ErrorSection
           errorTitle={translate("Error loading contract review", "خطأ في تحميل مراجعة العقد")}
           errorMessage={getErrorMessage(locale, error)}
-          button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
+          button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: handleRetry }}
         />
       ) : (
         contract && (
           <div className="flex flex-col gap-4">
             <ContractDetails contract={contract} />
 
-            <section className="flex flex-col gap-3">
-              {contract.items.length === 0 ? (
-                <EmptySection message={translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")} />
-              ) : (
-                <ContractItemSections
-                  items={contract.items}
-                  locale={locale}
-                  currency={translation.currency}
-                  dimensionUnit={translation.productDimensionUnit}
-                />
-              )}
-            </section>
+            <Tabs
+              value={activeTab}
+              onChange={(value) => value && setTab(value as ContractTab)}
+              color="haze"
+              keepMounted={false}
+            >
+              <Tabs.List className="flex-nowrap overflow-x-auto">
+                <Tabs.Tab value="items">{translate("Items", "البنود")}</Tabs.Tab>
+                {canReadReceptions ? (
+                  <Tabs.Tab value="receptions">{translate("Reception vouchers", "سندات الاستلام")}</Tabs.Tab>
+                ) : null}
+              </Tabs.List>
+
+              <Tabs.Panel value="items" pt="md">
+                <section className="flex flex-col gap-3">
+                  {contract.items.length === 0 ? (
+                    <EmptySection
+                      message={translate("No items on this contract review", "لا توجد بنود في مراجعة العقد هذه")}
+                    />
+                  ) : (
+                    <ContractItemSections
+                      items={contract.items}
+                      locale={locale}
+                      currency={translation.currency}
+                      dimensionUnit={translation.productDimensionUnit}
+                    />
+                  )}
+                </section>
+              </Tabs.Panel>
+
+              {canReadReceptions ? (
+                <Tabs.Panel value="receptions" pt="md">
+                  <ContractReceptionsSection contractId={contract.id} />
+                </Tabs.Panel>
+              ) : null}
+            </Tabs>
           </div>
         )
       )}

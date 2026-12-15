@@ -3,10 +3,7 @@ import { PrintDetail, PrintSectionHeading, PrintTable } from "../../components";
 import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import {
-  getProductionSubDepartmentLabel,
-  isValidProductionSubDepartment,
-} from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import { getRequisitionStatusLabel } from "@/app/[locale]/(inner)/procurement/material-requisitions/helpers";
 import type {
   PurchasingMaterialsRequisitionHistoryEntry,
@@ -117,9 +114,11 @@ export default function PurchasingMaterialsRequisitionHistoryPrintDocument({
           ]}
           rows={sortedEntries.map((row, index) => {
             const status = getRequisitionStatusLabel(row.status, translate);
-            const departmentLabel = isValidProductionSubDepartment(row.productionSubDepartment)
-              ? getProductionSubDepartmentLabel(row.productionSubDepartment, locale)
-              : row.productionSubDepartment;
+            const departmentLabel = getMaterialPurchaseRequisitionRequestingPartyLabel(
+              row.forStock,
+              row.productionSubDepartment,
+              locale,
+            );
             const quantity = row.displayQuantity != null ? row.displayQuantity : row.quantityRequested;
             const rowUnitLabel = getMaterialUnitLabel(row.displayUnit, locale);
             const statusLabel = row.isPreGoLive

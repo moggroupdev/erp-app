@@ -272,19 +272,26 @@ const reportsApi = {
     async getRequisitionFollowUp({
       privateRequest,
       productionSubDepartment,
+      forStock,
       from,
       to,
       signal,
     }: {
       privateRequest: PrivateRequest;
-      productionSubDepartment: string;
+      productionSubDepartment?: string;
+      forStock?: boolean;
       from?: string;
       to?: string;
       signal?: AbortSignal;
     }) {
       return await privateRequest<PurchasingMaterialsRequisitionFollowUp>({
         url: "reports/purchasing-materials/requisition-follow-up",
-        params: { productionSubDepartment, from, to },
+        params: {
+          productionSubDepartment: forStock ? undefined : productionSubDepartment,
+          forStock: forStock ? true : undefined,
+          from,
+          to,
+        },
         signal,
       });
     },

@@ -24,5 +24,14 @@ export const SALES_DOMAIN = {
         update_legacy_contract: { en: "Update legacy contract review", ar: "تحديث مراجعة عقد مرحلية" },
       },
     },
+    {
+      key: "customer_receptions",
+      label: { en: "Customer receptions", ar: "استلامات العملاء" },
+      permissions: {
+        read_customer_receptions: { en: "View customer receptions", ar: "عرض استلامات العملاء" },
+        add_customer_reception: { en: "Add customer reception", ar: "إضافة استلام عميل" },
+        update_customer_reception: { en: "Update customer reception", ar: "تحديث استلام عميل" },
+      },
+    },
   ],
 } as const satisfies PermissionDomainDefinition;

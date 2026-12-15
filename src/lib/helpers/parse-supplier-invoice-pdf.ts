@@ -6,6 +6,8 @@
 export type ParsedSupplierInvoice = {
   invoiceNumber: string;
   issuedAt: string | null;
+  /** Seller tax registration number from the invoice header (first رقم التسجيل). */
+  sellerTaxNumber: string | null;
   totalPurchases: number | null;
   totalDiscount: number | null;
   vatAmount: number | null;
@@ -162,6 +164,23 @@ function extractInvoiceNoFromLine(line: LineBucket): string {
   return value || "";
 }
 
+/** First registration / tax line is the seller; buyer comes later on the same page. */
+function extractSellerTaxNumber(lines: LineBucket[]): string | null {
+  for (const line of lines) {
+    const compact = line.compact || "";
+    if (!compact.includes("رقمالتسجيل") && !compact.includes("الرقمالضريبي")) continue;
+
+    const text = easternToWestern(line.text);
+    // Prefer the value after "#", which is how ETA prints registration numbers.
+    const afterHash = text.match(/#\s*(\d{9})\b/);
+    if (afterHash) return afterHash[1];
+
+    const nineDigits = text.match(/\b(\d{9})\b/);
+    if (nineDigits) return nineDigits[1];
+  }
+  return null;
+}
+
 async function readPdfFromArrayBuffer(data: ArrayBuffer) {
   // Use package main entry — Turbopack cannot resolve deep paths like legacy/build/pdf.mjs
   const pdfjs = await import("pdfjs-dist");
@@ -224,6 +243,7 @@ function parseInvoiceFromPages(pages: { lines: LineBucket[] }[]): ParsedSupplier
 
   // Some ETA PDFs prefix the invoice number with a backslash in extracted text
   invoiceNumber = invoiceNumber.replace(/^\\+/, "").trim();
+  const sellerTaxNumber = extractSellerTaxNumber(allLines);
 
   const missingFields: string[] = [];
   if (!invoiceNumber) missingFields.push("invoiceNumber");
@@ -237,6 +257,7 @@ function parseInvoiceFromPages(pages: { lines: LineBucket[] }[]): ParsedSupplier
   return {
     invoiceNumber,
     issuedAt: issuedAt || null,
+    sellerTaxNumber,
     totalPurchases: totals.sales,
     totalDiscount: totals.discount,
     vatAmount: totals.vat,

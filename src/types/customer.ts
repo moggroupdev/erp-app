@@ -65,7 +65,6 @@ export type CustomerMergeReferenceGroupKey =
   | "customer_contact_persons"
   | "inquiries"
   | "contracts"
-  | "customer_receptions"
   | "maintenance_orders"
   | "legacy_issue_permits"
   | "service_agreements_via_addresses"

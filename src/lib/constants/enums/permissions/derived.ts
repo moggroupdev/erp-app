@@ -7,7 +7,6 @@ const NAV_PLACEHOLDER_LABELS: Record<NavPlaceholderPermission, LocalizedLabel> =
   read_inquiries: { en: "View inquiries", ar: "عرض الاستفسارات" },
   read_previews: { en: "View previews", ar: "عرض المعاينات" },
   read_offers: { en: "View offers", ar: "عرض العروض" },
-  read_receptions: { en: "View receptions", ar: "عرض الاستلامات" },
   read_complaints: { en: "View complaints", ar: "عرض الشكاوي" },
   read_production_plans: { en: "View production plans", ar: "عرض خطط الإنتاج" },
   read_trips: { en: "View trips", ar: "عرض الرحلات" },

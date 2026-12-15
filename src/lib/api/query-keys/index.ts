@@ -76,6 +76,14 @@ export const queryKeys = {
     details: () => [...queryKeys.contracts.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.contracts.details(), id] as const,
   },
+  customerReceptions: {
+    all: ["customer-receptions"] as const,
+    lists: () => [...queryKeys.customerReceptions.all, "list"] as const,
+    list: (filters: ListFilters) => [...queryKeys.customerReceptions.lists(), filters] as const,
+    details: () => [...queryKeys.customerReceptions.all, "detail"] as const,
+    detail: (id: string) => [...queryKeys.customerReceptions.details(), id] as const,
+    nextLegacyNumber: () => [...queryKeys.customerReceptions.all, "next-legacy-number"] as const,
+  },
   products: {
     all: ["products"] as const,
     lists: () => [...queryKeys.products.all, "list"] as const,

@@ -9,7 +9,7 @@ import materialPurchaseRequisitionsApi from "@/lib/api/material-purchase-requisi
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import { getProductionSubDepartmentLabel } from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import type { MaterialUnitConversionSummary } from "@/types/material";
@@ -24,7 +24,8 @@ export type AllocationDraft = {
   materialPurchaseRequisitionItemId: string;
   requisitionId: string;
   requisitionCode: string;
-  productionSubDepartment: string;
+  forStock: boolean;
+  productionSubDepartment: string | null;
   unitOfMeasurementSelected: MaterialUnit;
   quantityRemaining: number;
   /** Allocation qty in the MPO line's selected unit (UI). */
@@ -96,7 +97,8 @@ export default function LinkRequisitionsModal({
           requisitionItemId: allocation.materialPurchaseRequisitionItemId,
           requisitionId: allocation.requisitionId,
           requisitionCode: allocation.requisitionCode,
-          productionSubDepartment: allocation.productionSubDepartment as MaterialPurchaseRequisitionOpenItem["productionSubDepartment"],
+          forStock: allocation.forStock,
+          productionSubDepartment: allocation.productionSubDepartment,
           materialCode,
           materialTitle,
           materialType: "raw_materials",
@@ -192,6 +194,7 @@ export default function LinkRequisitionsModal({
       materialPurchaseRequisitionItemId: row.openItem.requisitionItemId,
       requisitionId: row.openItem.requisitionId,
       requisitionCode: row.openItem.requisitionCode,
+      forStock: row.openItem.forStock,
       productionSubDepartment: row.openItem.productionSubDepartment,
       unitOfMeasurementSelected: row.openItem.unitOfMeasurementSelected,
       quantityRemaining: row.openItem.quantityRemaining,
@@ -253,7 +256,13 @@ export default function LinkRequisitionsModal({
                         />
                       </Table.Td>
                       <Table.Td className="font-medium text-gray-800">{item.requisitionCode}</Table.Td>
-                      <Table.Td>{getProductionSubDepartmentLabel(item.productionSubDepartment, locale)}</Table.Td>
+                      <Table.Td>
+                        {getMaterialPurchaseRequisitionRequestingPartyLabel(
+                          item.forStock,
+                          item.productionSubDepartment,
+                          locale,
+                        )}
+                      </Table.Td>
                       <Table.Td>
                         {formatQuantity(item.quantityRemaining)} {getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}
                         {item.unitOfMeasurementSelected !== orderUnit && (

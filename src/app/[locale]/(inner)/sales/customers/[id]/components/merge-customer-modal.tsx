@@ -43,8 +43,6 @@ function getCustomerMergeReferenceGroupLabel(
       return translate("Inquiries", "الاستفسارات");
     case "contracts":
       return translate("Contracts", "العقود");
-    case "customer_receptions":
-      return translate("Customer receptions", "استلامات العملاء");
     case "maintenance_orders":
       return translate("Maintenance orders", "أوامر الصيانة");
     case "legacy_issue_permits":

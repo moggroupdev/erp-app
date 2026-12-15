@@ -40,8 +40,8 @@ export default function RequisitionFollowUpTable({
     <ReportCard
       title={translate("Requisition lines", "بنود طلبات الشراء")}
       description={translate(
-        "Approved purchase requisition lines for the selected production department.",
-        "بنود طلبات الشراء المعتمدة لقسم الإنتاج المحدد.",
+        "Approved purchase requisition lines for the selected requesting party.",
+        "بنود طلبات الشراء المعتمدة لجهة الطلب المحددة.",
       )}
       icon={ClipboardList}
       accent="teal"

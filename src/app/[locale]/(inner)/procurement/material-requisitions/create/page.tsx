@@ -18,7 +18,7 @@ import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit }
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import { getInitialMaterialUnit, shouldShowMaterialUnitSelect } from "@/lib/helpers/unit-conversion";
 import type { MaterialUnitConversionSummary, MaterialWithUnitConversionsSelection } from "@/types/material";
-import { Button, NumberInput, Table, TextInput, Textarea } from "@mantine/core";
+import { Button, Checkbox, NumberInput, Table, TextInput, Textarea } from "@mantine/core";
 import { Plus, Trash2 } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import ErrorAlert from "@/components/ui/error-alert";
@@ -191,6 +191,7 @@ export default function Page() {
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
 
+  const [forStock, setForStock] = useState(false);
   const [productionSubDepartment, setProductionSubDepartment] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<ItemDraftRow[]>([createEmptyRow()]);
@@ -216,7 +217,8 @@ export default function Page() {
       return await materialPurchaseRequisitionsApi.create({
         privateRequest,
         dto: {
-          productionSubDepartment: productionSubDepartment as ProductionSubDepartment,
+          forStock,
+          productionSubDepartment: forStock ? null : (productionSubDepartment as ProductionSubDepartment),
           notes: notes.trim() || null,
           items,
         },
@@ -232,8 +234,13 @@ export default function Page() {
   const error = validationError || (mutation.error ? getErrorMessage(locale, mutation.error) : "");
 
   const isDirty = useMemo(
-    () => productionSubDepartment !== null || notes.trim() !== "" || rows.length > 1 || rows.some((row) => !isEmptyRow(row)),
-    [productionSubDepartment, notes, rows],
+    () =>
+      forStock ||
+      productionSubDepartment !== null ||
+      notes.trim() !== "" ||
+      rows.length > 1 ||
+      rows.some((row) => !isEmptyRow(row)),
+    [forStock, productionSubDepartment, notes, rows],
   );
 
   const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
@@ -294,7 +301,7 @@ export default function Page() {
     e.preventDefault();
     setValidationError("");
 
-    if (!productionSubDepartment) {
+    if (!forStock && !productionSubDepartment) {
       return setValidationError(translate("Please select a requesting party.", "يرجى اختيار جهة الطلب."));
     }
 
@@ -365,14 +372,28 @@ export default function Page() {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <SelectProductionSubDepartment
-            value={productionSubDepartment}
-            setValue={setProductionSubDepartment}
-            label={translate("Requesting Party", "جهة الطلب")}
-            placeholder={translate("Select department...", "اختر القسم...")}
-            required
-            radius="md"
-          />
+          <div className="flex flex-col gap-3">
+            <SelectProductionSubDepartment
+              value={productionSubDepartment}
+              setValue={setProductionSubDepartment}
+              label={translate("Requesting Party", "جهة الطلب")}
+              placeholder={translate("Select department...", "اختر القسم...")}
+              required={!forStock}
+              disabled={forStock}
+              radius="md"
+            />
+            <Checkbox
+              checked={forStock}
+              onChange={(e) => {
+                const checked = e.currentTarget.checked;
+                setForStock(checked);
+                if (checked) setProductionSubDepartment(null);
+                setValidationError("");
+              }}
+              label={translate("For stock", "للمخزون")}
+              radius="md"
+            />
+          </div>
           <div>
             <Textarea
               value={notes}

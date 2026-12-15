@@ -39,10 +39,7 @@ import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import { convertEnteredQuantityBetweenUnits } from "../helpers";
 import { resolveDisplayUnit, shouldShowMaterialUnitSelect, toDisplayUnitPrice } from "@/lib/helpers/unit-conversion";
-import {
-  getProductionSubDepartmentLabel,
-  type ProductionSubDepartment,
-} from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import LinkRequisitionsModal, { type AllocationDraft } from "../create/components/link-requisitions-modal";
 import AddFromRequisitionsModal, { type AddedMaterialLine } from "../create/components/add-from-requisitions-modal";
 import QuotationItemSelect from "./quotation-item-select";
@@ -296,14 +293,13 @@ function ItemRow({
                       {formatQuantity(allocation.quantityAllocated)} {unitLabel}
                     </span>
                   </div>
-                  {allocation.productionSubDepartment && (
-                    <p className="mt-0.5 truncate text-[10px] text-teal-800/50">
-                      {getProductionSubDepartmentLabel(
-                        allocation.productionSubDepartment as ProductionSubDepartment,
-                        locale,
-                      )}
-                    </p>
-                  )}
+                  <p className="mt-0.5 truncate text-[10px] text-teal-800/50">
+                    {getMaterialPurchaseRequisitionRequestingPartyLabel(
+                      allocation.forStock,
+                      allocation.productionSubDepartment,
+                      locale,
+                    )}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -396,6 +392,7 @@ function draftFromOrder(order: MaterialPurchaseOrderDetailed) {
       materialPurchaseRequisitionItemId: allocation.materialPurchaseRequisitionItemId,
       requisitionId: allocation.requisition.id,
       requisitionCode: allocation.requisition.code,
+      forStock: allocation.requisition.forStock,
       productionSubDepartment: allocation.requisition.productionSubDepartment,
       unitOfMeasurementSelected: allocation.unitOfMeasurementSelected,
       quantityRemaining: 0,
@@ -515,6 +512,7 @@ export default function OrderForm({
                   materialPurchaseRequisitionItemId: item.id,
                   requisitionId: seedRequisition.id,
                   requisitionCode: seedRequisition.code,
+                  forStock: seedRequisition.forStock,
                   productionSubDepartment: seedRequisition.productionSubDepartment,
                   unitOfMeasurementSelected: item.unitOfMeasurementSelected,
                   quantityRemaining: Number(item.quantityRemaining),

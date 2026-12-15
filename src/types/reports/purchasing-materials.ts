@@ -291,7 +291,8 @@ export type PurchasingMaterialsRequisitionHistoryEntry = {
   requisitionId: string;
   requisitionCode: string;
   createdAt: string;
-  productionSubDepartment: string;
+  forStock: boolean;
+  productionSubDepartment: string | null;
   managerId: string | null;
   managerName: string | null;
   createdById: string;
@@ -351,7 +352,8 @@ export type PurchasingMaterialsRequisitionFollowUpTotals = {
 };
 
 export type PurchasingMaterialsRequisitionFollowUp = {
-  productionSubDepartment: string;
+  forStock: boolean;
+  productionSubDepartment: string | null;
   items: PurchasingMaterialsRequisitionFollowUpItem[];
   totals: PurchasingMaterialsRequisitionFollowUpTotals;
   missingPriceCount: number;

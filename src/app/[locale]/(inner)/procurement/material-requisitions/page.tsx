@@ -16,7 +16,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
-import { getProductionSubDepartmentLabel } from "@/lib/constants/enums/production-sub-departments";
+import { getMaterialPurchaseRequisitionRequestingPartyLabel } from "@/lib/constants/enums/production-sub-departments";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { type MaterialPurchaseRequisitionListItem } from "@/types/material-purchase-requisition";
 import { useDisclosure } from "@mantine/hooks";
@@ -207,7 +207,13 @@ export default function Page() {
                             <CopyButton text={requisition.code} />
                           </div>
                         </Table.Td>
-                        <Table.Td>{getProductionSubDepartmentLabel(requisition.productionSubDepartment, locale)}</Table.Td>
+                        <Table.Td>
+                          {getMaterialPurchaseRequisitionRequestingPartyLabel(
+                            requisition.forStock,
+                            requisition.productionSubDepartment,
+                            locale,
+                          )}
+                        </Table.Td>
                         <Table.Td>
                           {requisition.isPreGoLive ? (
                             <PreGoLiveBadge size="xs" />

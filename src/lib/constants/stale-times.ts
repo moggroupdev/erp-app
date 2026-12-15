@@ -5,6 +5,7 @@ export const staleTimes = {
   suppliers: 10 * MINUTE,
   customers: 5 * MINUTE,
   contracts: 5 * MINUTE,
+  customerReceptions: 5 * MINUTE,
   users: 30 * MINUTE,
   profile: 5 * MINUTE,
   materials: 10 * MINUTE,
