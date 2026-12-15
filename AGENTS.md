@@ -346,6 +346,7 @@ const url = getLocalizedHref(locale, "/privacy-policy");
 - Inline bilingual UI copy via `translate("English", "العربية")`.
 - Dictionary strings (dir, shared messages) via `translation` when appropriate.
 - Do **not** use the em dash character (`—`) in UI copy or string literals.
+- Input **placeholders** are instructional (`Enter reception voucher number` / `أدخل رقم سند الاستلام`), not examples (`e.g. 120` / `مثال: ١٢٠`).
 
 ---
 
