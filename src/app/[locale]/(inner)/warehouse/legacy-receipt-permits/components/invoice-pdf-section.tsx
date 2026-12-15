@@ -26,6 +26,8 @@ type InvoicePdfSectionProps = {
   onFileChange: (file: File | null) => void;
   invoice: InvoiceFormState;
   onInvoiceChange: (patch: Partial<InvoiceFormState>) => void;
+  /** Called after a successful parse, or with null when the file is cleared / parse fails. */
+  onParsed?: (parsed: ParsedSupplierInvoice | null) => void;
 };
 
 function emptyInvoice(): InvoiceFormState {
@@ -67,12 +69,19 @@ function moneyOrEmpty(value: number | "") {
   return typeof value === "number" ? formatMoney(value) : <EmptyValue />;
 }
 
-export default function InvoicePdfSection({ file, onFileChange, invoice, onInvoiceChange }: InvoicePdfSectionProps) {
+export default function InvoicePdfSection({
+  file,
+  onFileChange,
+  invoice,
+  onInvoiceChange,
+  onParsed,
+}: InvoicePdfSectionProps) {
   const { locale, translate, translation } = useI18n();
   const resetFileRef = useRef<() => void>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [parseError, setParseError] = useState("");
   const [missingFields, setMissingFields] = useState<string[]>([]);
+  const [sellerTaxNumber, setSellerTaxNumber] = useState<string | null>(null);
   const [pdfObjectUrl, setPdfObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,17 +98,23 @@ export default function InvoicePdfSection({ file, onFileChange, invoice, onInvoi
     if (!selected) return;
     setParseError("");
     setMissingFields([]);
+    setSellerTaxNumber(null);
     setIsParsing(true);
     onFileChange(selected);
+    onParsed?.(null);
 
     try {
       const parsed = await parseSupplierInvoicePdf(selected);
       onInvoiceChange(invoiceFormFromParsed(parsed));
       setMissingFields(parsed.missingFields);
+      setSellerTaxNumber(parsed.sellerTaxNumber);
+      onParsed?.(parsed);
     } catch (err) {
       setParseError(getErrorMessage(locale, err) || translate("Failed to read the PDF file.", "فشل قراءة ملف PDF."));
       onFileChange(null);
       onInvoiceChange(emptyInvoice());
+      setSellerTaxNumber(null);
+      onParsed?.(null);
       resetFileRef.current?.();
     } finally {
       setIsParsing(false);
@@ -110,7 +125,9 @@ export default function InvoicePdfSection({ file, onFileChange, invoice, onInvoi
     onFileChange(null);
     onInvoiceChange(emptyInvoice());
     setMissingFields([]);
+    setSellerTaxNumber(null);
     setParseError("");
+    onParsed?.(null);
     resetFileRef.current?.();
   }
 
@@ -201,6 +218,10 @@ export default function InvoicePdfSection({ file, onFileChange, invoice, onInvoi
                 <FieldRow
                   label={translate("Issue Date", "تاريخ الإصدار")}
                   value={invoice.issuedAt ? formatDate(invoice.issuedAt, locale) : <EmptyValue />}
+                />
+                <FieldRow
+                  label={translate("Seller Tax Number", "الرقم الضريبي للبائع")}
+                  value={sellerTaxNumber ? <span className="font-mono">{sellerTaxNumber}</span> : <EmptyValue />}
                 />
                 <FieldRow
                   label={translate(
