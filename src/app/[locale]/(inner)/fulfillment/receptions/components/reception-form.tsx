@@ -1,0 +1,948 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Badge, Button, Checkbox, NumberInput, Table, Textarea, TextInput } from "@mantine/core";
+import { CheckCircle2, Sparkles } from "lucide-react";
+import SelectContract from "@/components/global/selections/remote-based/select-contract";
+import DatePickerInput from "@/components/ui/date-picker-input";
+import DataSelect from "@/components/ui/data-select";
+import ErrorAlert from "@/components/ui/error-alert";
+import LayoutBox from "@/components/ui/layout-box";
+import EmptySection from "@/components/ui/sections/empty";
+import ErrorSection from "@/components/ui/sections/error";
+import LoadingSection from "@/components/ui/sections/loading";
+import useDocumentTitle from "@/hooks/use-document-title";
+import usePrivateRequest from "@/hooks/use-private-request";
+import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
+import contractsApi from "@/lib/api/contracts";
+import customerReceptionsApi from "@/lib/api/customer-receptions";
+import { queryKeys } from "@/lib/api/query-keys";
+import {
+  getSalesLineKind,
+  getSalesLineKindLabel,
+  SALES_LINE_KINDS,
+} from "@/lib/constants/enums/derived/sales-line-kinds";
+import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
+import { getMaterialUnitLabel, getMaterialUnitSelectOptions, type MaterialUnit } from "@/lib/constants/enums/material-units";
+import { staleTimes } from "@/lib/constants/stale-times";
+import { dateOnlyToTwoPmIso, toDatePickerValue } from "@/lib/helpers/datetime-picker";
+import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
+import getErrorMessage from "@/lib/helpers/get-error-message";
+import { resolveDisplayUnit, toBaseQuantity, toDisplayQuantity } from "@/lib/helpers/unit-conversion";
+import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
+import type { Locale } from "@/lib/i18n/types";
+import type { ContractMaterialItem, ContractProductItem, ContractProductUnit } from "@/types/contract";
+import type {
+  CreateCustomerReceptionDto,
+  CustomerReceptionDetailed,
+  UpdateCustomerReceptionDto,
+} from "@/types/customer-reception";
+import type { MaterialUnitConversionSummary } from "@/types/material";
+
+const REMAINING_EPSILON = 1e-9;
+const UNSTYLED_INPUT_STYLES = { input: { minHeight: 0, height: "auto", padding: 0 } } as const;
+
+type ProductUnitDraft = {
+  productUnitId: string;
+  serialNumber: string;
+  supplierSerialNumber: string | null;
+  selected: boolean;
+  notes: string;
+  takenByOther: boolean;
+};
+
+type ProductLineDraft = {
+  contractItemId: string;
+  title: string | null;
+  product: ContractProductItem["product"];
+  productDimension: ContractProductItem["productDimension"];
+  units: ProductUnitDraft[];
+  fullyReceived: boolean;
+};
+
+type MaterialLineDraft = {
+  contractItemId: string;
+  title: string | null;
+  materialCode: string;
+  materialTitle: string;
+  materialType: ContractMaterialItem["material"]["materialType"];
+  kind: typeof SALES_LINE_KINDS.MATERIAL | typeof SALES_LINE_KINDS.SUPPLIED_PRODUCT;
+  baseUnit: MaterialUnit;
+  unitConversions: MaterialUnitConversionSummary[];
+  lineUnit: MaterialUnit;
+  remainingInLineUnit: number;
+  unitOfMeasurementSelected: MaterialUnit;
+  quantity: number | "";
+  notes: string;
+  fullyReceived: boolean;
+};
+
+function draftQuantity(value: number | ""): number {
+  return typeof value === "number" ? value : 0;
+}
+
+function remainingInUnit(
+  remainingInLineUnit: number,
+  lineUnit: MaterialUnit,
+  selectedUnit: MaterialUnit,
+  item: Pick<MaterialLineDraft, "baseUnit" | "unitConversions">,
+) {
+  const fromBase = resolveDisplayUnit(lineUnit, item.baseUnit, item.unitConversions).factor;
+  const toBase = resolveDisplayUnit(selectedUnit, item.baseUnit, item.unitConversions).factor;
+  const remainingBase = toBaseQuantity(remainingInLineUnit, fromBase);
+  return toDisplayQuantity(remainingBase, toBase);
+}
+
+function quantityInLineUnit(
+  quantity: number,
+  selectedUnit: MaterialUnit,
+  lineUnit: MaterialUnit,
+  item: Pick<MaterialLineDraft, "baseUnit" | "unitConversions">,
+) {
+  const selectedFactor = resolveDisplayUnit(selectedUnit, item.baseUnit, item.unitConversions).factor;
+  const lineFactor = resolveDisplayUnit(lineUnit, item.baseUnit, item.unitConversions).factor;
+  const base = toBaseQuantity(quantity, selectedFactor);
+  return toDisplayQuantity(base, lineFactor);
+}
+
+function buildProductLines(
+  items: ContractProductItem[],
+  receptionUnitIds: Set<string>,
+  receptionNotesByUnitId: Map<string, string | null>,
+): ProductLineDraft[] {
+  return items
+    .filter((item) => !item.cancelledAt)
+    .map((item) => {
+      const units = (item.productUnits ?? [])
+        .filter((unit) => !unit.cancelledAt)
+        .map((unit: ContractProductUnit) => {
+          const onThisReception = receptionUnitIds.has(unit.id);
+          const takenByOther = !!unit.warrantyStartedAt && !onThisReception;
+          return {
+            productUnitId: unit.id,
+            serialNumber: unit.serialNumber,
+            supplierSerialNumber: unit.supplierSerialNumber,
+            selected: onThisReception,
+            notes: receptionNotesByUnitId.get(unit.id) ?? "",
+            takenByOther,
+          };
+        });
+
+      const hasSelectable = units.some((unit) => !unit.takenByOther);
+      return {
+        contractItemId: item.id,
+        title: item.title,
+        product: item.product,
+        productDimension: item.productDimension,
+        units,
+        fullyReceived: units.length > 0 && !hasSelectable,
+      };
+    })
+    .filter((line) => line.units.length > 0);
+}
+
+function buildMaterialLines(
+  items: ContractMaterialItem[],
+  receptionByContractItemId: Map<
+    string,
+    { quantity: number; unitOfMeasurementSelected: MaterialUnit; notes: string | null }
+  >,
+): MaterialLineDraft[] {
+  return items
+    .filter((item) => !item.cancelledAt)
+    .map((item) => {
+      const kind = getSalesLineKind(LINE_ITEM_TYPES.MATERIAL, item.material.materialType);
+      if (kind === SALES_LINE_KINDS.PRODUCT) return null;
+
+      const conversions = item.material.unitConversions ?? [];
+      const existing = receptionByContractItemId.get(item.id);
+      const existingInLineUnit = existing
+        ? quantityInLineUnit(
+            existing.quantity,
+            existing.unitOfMeasurementSelected,
+            item.unitOfMeasurementSelected,
+            {
+              baseUnit: item.material.unitOfMeasurement,
+              unitConversions: conversions,
+            },
+          )
+        : 0;
+      const remainingInLineUnit = Math.max(0, Number(item.quantityRemaining ?? item.quantity) + existingInLineUnit);
+      const fullyReceived = remainingInLineUnit <= REMAINING_EPSILON && !existing;
+
+      return {
+        contractItemId: item.id,
+        title: item.title,
+        materialCode: item.material.code,
+        materialTitle: item.material.title,
+        materialType: item.material.materialType,
+        kind,
+        baseUnit: item.material.unitOfMeasurement,
+        unitConversions: conversions,
+        lineUnit: item.unitOfMeasurementSelected,
+        remainingInLineUnit,
+        unitOfMeasurementSelected: existing?.unitOfMeasurementSelected ?? item.unitOfMeasurementSelected,
+        quantity: existing ? existing.quantity : ("" as const),
+        notes: existing?.notes ?? "",
+        fullyReceived,
+      } satisfies MaterialLineDraft;
+    })
+    .filter((line): line is MaterialLineDraft => line != null);
+}
+
+export default function ReceptionForm({
+  mode,
+  receptionId,
+  initialContractId,
+}: {
+  mode: "create" | "edit";
+  receptionId?: string;
+  initialContractId?: string | null;
+}) {
+  const { locale, translate } = useI18n();
+  const router = useRouter();
+  const getLocalizedHref = useLocaleHref();
+  const privateRequest = usePrivateRequest();
+  const queryClient = useQueryClient();
+
+  const isEdit = mode === "edit";
+  const pageTitle = isEdit
+    ? translate("Edit reception voucher", "تعديل سند الاستلام")
+    : translate("Create reception voucher", "إنشاء سند استلام");
+
+  useDocumentTitle(pageTitle, "dashboard");
+
+  const [contractId, setContractId] = useState<string | null>(initialContractId ?? null);
+  const [legacyNumber, setLegacyNumber] = useState<number | "">("");
+  const [receivedAt, setReceivedAt] = useState<string | null>(toDatePickerValue(new Date()));
+  const [notes, setNotes] = useState("");
+  const [productLines, setProductLines] = useState<ProductLineDraft[]>([]);
+  const [materialLines, setMaterialLines] = useState<MaterialLineDraft[]>([]);
+  const [linesSeededForContractId, setLinesSeededForContractId] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState<string | null>(null);
+
+  const contractLocked = isEdit || !!initialContractId;
+
+  const receptionQuery = useQuery({
+    queryKey: queryKeys.customerReceptions.detail(receptionId ?? ""),
+    queryFn: ({ signal }) => customerReceptionsApi.get({ privateRequest, id: receptionId!, signal }),
+    staleTime: staleTimes.customerReceptions,
+    enabled: isEdit && !!receptionId,
+  });
+
+  const effectiveContractId = isEdit ? (receptionQuery.data?.contractId ?? null) : contractId;
+
+  const contractQuery = useQuery({
+    queryKey: queryKeys.contracts.detail(effectiveContractId ?? ""),
+    queryFn: ({ signal }) => contractsApi.get({ privateRequest, id: effectiveContractId!, signal }),
+    staleTime: staleTimes.contracts,
+    enabled: !!effectiveContractId,
+  });
+
+  useEffect(() => {
+    if (!isEdit || !receptionQuery.data || linesSeededForContractId) return;
+    const reception = receptionQuery.data;
+    setContractId(reception.contractId);
+    setLegacyNumber(reception.legacyNumber ?? "");
+    setReceivedAt(toDatePickerValue(reception.receivedAt));
+    setNotes(reception.notes ?? "");
+  }, [isEdit, receptionQuery.data, linesSeededForContractId]);
+
+  useEffect(() => {
+    const contract = contractQuery.data;
+    if (!contract || !effectiveContractId) return;
+    if (linesSeededForContractId === effectiveContractId) return;
+    if (isEdit && (!receptionQuery.data || receptionQuery.data.contractId !== effectiveContractId)) return;
+
+    const reception = isEdit ? receptionQuery.data : null;
+    const receptionUnitIds = new Set(reception?.items.map((item) => item.productUnitId) ?? []);
+    const receptionNotesByUnitId = new Map(
+      (reception?.items ?? []).map((item) => [item.productUnitId, item.notes] as const),
+    );
+    const receptionByContractItemId = new Map(
+      (reception?.materialItems ?? []).map((item) => [
+        item.contractItemId,
+        {
+          quantity: item.quantity,
+          unitOfMeasurementSelected: item.unitOfMeasurementSelected,
+          notes: item.notes,
+        },
+      ]),
+    );
+
+    const productItems = contract.items.filter(
+      (item): item is ContractProductItem => item.itemType === LINE_ITEM_TYPES.PRODUCT,
+    );
+    const materialItems = contract.items.filter(
+      (item): item is ContractMaterialItem => item.itemType === LINE_ITEM_TYPES.MATERIAL,
+    );
+
+    const nextProductLines = buildProductLines(productItems, receptionUnitIds, receptionNotesByUnitId);
+    const nextMaterialLines = buildMaterialLines(materialItems, receptionByContractItemId);
+
+    setProductLines(nextProductLines);
+    setMaterialLines(nextMaterialLines);
+    setLinesSeededForContractId(effectiveContractId);
+    setInitialSnapshot(
+      JSON.stringify({
+        contractId: effectiveContractId,
+        legacyNumber: isEdit ? reception?.legacyNumber ?? null : null,
+        receivedAt: isEdit ? toDatePickerValue(reception!.receivedAt) : toDatePickerValue(new Date()),
+        notes: isEdit ? (reception?.notes ?? "") : "",
+        productLines: nextProductLines,
+        materialLines: nextMaterialLines,
+      }),
+    );
+  }, [
+    contractQuery.data,
+    effectiveContractId,
+    isEdit,
+    linesSeededForContractId,
+    receptionQuery.data,
+  ]);
+
+  useEffect(() => {
+    if (isEdit || !contractId) return;
+    if (linesSeededForContractId && linesSeededForContractId !== contractId) {
+      setProductLines([]);
+      setMaterialLines([]);
+      setLinesSeededForContractId(null);
+      setInitialSnapshot(null);
+    }
+  }, [contractId, isEdit, linesSeededForContractId]);
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const items = productLines.flatMap((line) =>
+        line.units
+          .filter((unit) => unit.selected && !unit.takenByOther)
+          .map((unit) => ({
+            productUnitId: unit.productUnitId,
+            notes: unit.notes.trim() || null,
+          })),
+      );
+
+      const materialItems = materialLines
+        .filter((line) => !line.fullyReceived && draftQuantity(line.quantity) > 0)
+        .map((line) => ({
+          contractItemId: line.contractItemId,
+          quantity: draftQuantity(line.quantity),
+          unitOfMeasurementSelected: line.unitOfMeasurementSelected,
+          notes: line.notes.trim() || null,
+        }));
+
+      if (isEdit) {
+        const dto: UpdateCustomerReceptionDto = {
+          receivedAt: dateOnlyToTwoPmIso(receivedAt)!,
+          notes: notes.trim() || null,
+          items,
+          materialItems,
+        };
+        return await customerReceptionsApi.update({ privateRequest, id: receptionId!, dto });
+      }
+
+      const dto: CreateCustomerReceptionDto = {
+        contractId: contractId!,
+        legacyNumber: Number(legacyNumber),
+        receivedAt: dateOnlyToTwoPmIso(receivedAt)!,
+        notes: notes.trim() || null,
+        items,
+        materialItems,
+      };
+      return await customerReceptionsApi.create({ privateRequest, dto });
+    },
+    onSuccess: async (saved: CustomerReceptionDetailed) => {
+      setSubmitted(true);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.customerReceptions.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.contracts.detail(saved.contractId) }),
+      ]);
+      router.push(getLocalizedHref(`/fulfillment/receptions/${saved.id}`));
+    },
+  });
+
+  const currentSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        contractId: effectiveContractId,
+        legacyNumber: isEdit ? null : legacyNumber,
+        receivedAt,
+        notes,
+        productLines,
+        materialLines,
+      }),
+    [effectiveContractId, isEdit, legacyNumber, materialLines, notes, productLines, receivedAt],
+  );
+
+  const isDirty = !!initialSnapshot && currentSnapshot !== initialSnapshot;
+  const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
+
+  const suppliedLines = materialLines.filter((line) => line.kind === SALES_LINE_KINDS.SUPPLIED_PRODUCT);
+  const warehouseMaterialLines = materialLines.filter((line) => line.kind === SALES_LINE_KINDS.MATERIAL);
+
+  const hasAnyReceivable =
+    productLines.some((line) => line.units.some((unit) => !unit.takenByOther)) ||
+    materialLines.some((line) => !line.fullyReceived);
+
+  const errorMessage = validationError || (mutation.error ? getErrorMessage(locale, mutation.error) : "");
+
+  const isBootstrapping =
+    (isEdit && receptionQuery.isFetching && !receptionQuery.data) ||
+    (!!effectiveContractId && contractQuery.isFetching && !contractQuery.data);
+
+  async function fillNextLegacyNumber() {
+    setValidationError("");
+    try {
+      const result = await customerReceptionsApi.getNextLegacyNumber({ privateRequest });
+      setLegacyNumber(result.nextLegacyNumber);
+    } catch (error) {
+      setValidationError(getErrorMessage(locale, error));
+    }
+  }
+
+  function handleContractChange(next: string | null) {
+    setContractId(next);
+    setValidationError("");
+    if (next !== linesSeededForContractId) {
+      setProductLines([]);
+      setMaterialLines([]);
+      setLinesSeededForContractId(null);
+      setInitialSnapshot(null);
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setValidationError("");
+
+    if (!effectiveContractId) {
+      return setValidationError(translate("Select a contract review.", "اختر مراجعة عقد."));
+    }
+
+    if (contractQuery.data?.cancelledAt) {
+      return setValidationError(
+        translate(
+          "Cannot create or update a reception for a cancelled contract review.",
+          "لا يمكن إنشاء أو تحديث سند استلام لمراجعة عقد ملغاة.",
+        ),
+      );
+    }
+
+    if (!isEdit) {
+      if (legacyNumber === "" || !Number.isInteger(Number(legacyNumber)) || Number(legacyNumber) <= 0) {
+        return setValidationError(
+          translate("Enter a valid paper reception number.", "أدخل رقم سند استلام ورقي صالحًا."),
+        );
+      }
+    }
+
+    if (!receivedAt || !dateOnlyToTwoPmIso(receivedAt)) {
+      return setValidationError(translate("Select a reception date.", "اختر تاريخ الاستلام."));
+    }
+
+    if (!hasAnyReceivable) {
+      return setValidationError(
+        translate(
+          "This contract review has nothing left to receive.",
+          "مراجعة العقد هذه لا تحتوي على بنود متبقية للاستلام.",
+        ),
+      );
+    }
+
+    let selectedUnitCount = 0;
+    for (const line of productLines) {
+      for (const unit of line.units) {
+        if (unit.selected && !unit.takenByOther) selectedUnitCount += 1;
+      }
+    }
+
+    let materialLineCount = 0;
+    for (const line of materialLines) {
+      if (line.fullyReceived) continue;
+      const qty = draftQuantity(line.quantity);
+      if (qty < 0) {
+        return setValidationError(
+          translate(
+            `Quantity for ${line.materialTitle} cannot be negative.`,
+            `كمية ${line.materialTitle} لا يمكن أن تكون سالبة.`,
+          ),
+        );
+      }
+      const remaining = remainingInUnit(
+        line.remainingInLineUnit,
+        line.lineUnit,
+        line.unitOfMeasurementSelected,
+        line,
+      );
+      if (qty > remaining + REMAINING_EPSILON) {
+        return setValidationError(
+          translate(
+            `Quantity for ${line.materialTitle} exceeds the remaining quantity.`,
+            `كمية ${line.materialTitle} تتجاوز الكمية المتبقية.`,
+          ),
+        );
+      }
+      if (qty > 0) materialLineCount += 1;
+    }
+
+    if (selectedUnitCount === 0 && materialLineCount === 0) {
+      return setValidationError(
+        translate(
+          "Select at least one product unit or enter a material quantity.",
+          "اختر وحدة منتج واحدة أدخل كمية مادة على الأقل.",
+        ),
+      );
+    }
+
+    mutation.mutate();
+  }
+
+  const contractLabel = contractQuery.data
+    ? `${contractQuery.data.legacyNumber?.trim() || contractQuery.data.code} - ${contractQuery.data.customer.name}`
+    : null;
+
+  return (
+    <LayoutBox
+      header={{
+        title: pageTitle,
+        backLink: true,
+        confirmNavigate: confirmNavigation,
+      }}
+    >
+      {isBootstrapping ? (
+        <LoadingSection
+          message={
+            isEdit
+              ? translate("Loading reception voucher...", "جاري تحميل سند الاستلام...")
+              : translate("Loading contract review...", "جاري تحميل مراجعة العقد...")
+          }
+        />
+      ) : isEdit && receptionQuery.error ? (
+        <ErrorSection
+          errorTitle={translate("Error loading reception voucher", "خطأ في تحميل سند الاستلام")}
+          errorMessage={getErrorMessage(locale, receptionQuery.error)}
+          button={{
+            text: translate("Try again", "حاول مرة أخرى"),
+            onClick: () => receptionQuery.refetch(),
+          }}
+        />
+      ) : effectiveContractId && contractQuery.error ? (
+        <ErrorSection
+          errorTitle={translate("Error loading contract review", "خطأ في تحميل مراجعة العقد")}
+          errorMessage={getErrorMessage(locale, contractQuery.error)}
+          button={{
+            text: translate("Try again", "حاول مرة أخرى"),
+            onClick: () => contractQuery.refetch(),
+          }}
+        />
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {errorMessage ? <ErrorAlert error={errorMessage} /> : null}
+
+          <section className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-2">
+            <div className="md:col-span-2">
+              {contractLocked ? (
+                <TextInput
+                  label={translate("Contract review", "مراجعة العقد")}
+                  value={contractLabel ?? ""}
+                  readOnly
+                  radius="md"
+                />
+              ) : (
+                <SelectContract
+                  label={translate("Contract review", "مراجعة العقد")}
+                  value={contractId}
+                  setValue={(value) =>
+                    handleContractChange(typeof value === "function" ? value(contractId) : value)
+                  }
+                  required
+                />
+              )}
+            </div>
+
+            <div className="flex items-end gap-2">
+              <NumberInput
+                className="flex-1"
+                label={translate("Reception voucher number", "رقم سند الاستلام")}
+                value={legacyNumber}
+                onChange={(value) => setLegacyNumber(typeof value === "number" ? value : "")}
+                min={1}
+                allowDecimal={false}
+                allowNegative={false}
+                required={!isEdit}
+                readOnly={isEdit}
+                radius="md"
+              />
+              {!isEdit ? (
+                <Button
+                  type="button"
+                  variant="light"
+                  color="haze"
+                  radius="md"
+                  leftSection={<Sparkles size={14} />}
+                  onClick={() => void fillNextLegacyNumber()}
+                >
+                  {translate("Next number", "الرقم التالي")}
+                </Button>
+              ) : null}
+            </div>
+
+            <DatePickerInput
+              label={translate("Date", "التاريخ")}
+              value={receivedAt}
+              onChange={setReceivedAt}
+              placeholder={translate("Select a date", "اختر تاريخًا")}
+              required
+            />
+
+            <Textarea
+              className="md:col-span-2"
+              label={translate("Notes", "الملاحظات")}
+              value={notes}
+              onChange={(event) => setNotes(event.currentTarget.value)}
+              minRows={2}
+              radius="md"
+            />
+          </section>
+
+          {!effectiveContractId ? (
+            <EmptySection
+              message={translate(
+                "Select a contract review to load receivable items.",
+                "اختر مراجعة عقد لتحميل البنود القابلة للاستلام.",
+              )}
+            />
+          ) : !hasAnyReceivable && linesSeededForContractId === effectiveContractId ? (
+            <EmptySection
+              message={translate(
+                "This contract review has nothing left to receive.",
+                "مراجعة العقد هذه لا تحتوي على بنود متبقية للاستلام.",
+              )}
+            />
+          ) : (
+            <div className="flex flex-col gap-4">
+              {productLines.length > 0 ? (
+                <ReceptionProductSection
+                  locale={locale}
+                  lines={productLines}
+                  onChange={setProductLines}
+                />
+              ) : null}
+              {suppliedLines.length > 0 ? (
+                <ReceptionMaterialSection
+                  locale={locale}
+                  title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
+                  lines={suppliedLines}
+                  onChange={(next) =>
+                    setMaterialLines((prev) => [
+                      ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.SUPPLIED_PRODUCT),
+                      ...next,
+                    ])
+                  }
+                />
+              ) : null}
+              {warehouseMaterialLines.length > 0 ? (
+                <ReceptionMaterialSection
+                  locale={locale}
+                  title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)}
+                  lines={warehouseMaterialLines}
+                  onChange={(next) =>
+                    setMaterialLines((prev) => [
+                      ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.MATERIAL),
+                      ...next,
+                    ])
+                  }
+                />
+              ) : null}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3">
+            <Button type="submit" color="haze" radius="md" loading={mutation.isPending}>
+              {isEdit
+                ? translate("Save reception voucher", "حفظ سند الاستلام")
+                : translate("Create reception voucher", "إنشاء سند الاستلام")}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {unsavedChangesModal}
+    </LayoutBox>
+  );
+}
+
+function ReceptionProductSection({
+  locale,
+  lines,
+  onChange,
+}: {
+  locale: Locale;
+  lines: ProductLineDraft[];
+  onChange: (lines: ProductLineDraft[]) => void;
+}) {
+  const { translate } = useI18n();
+
+  function updateUnit(contractItemId: string, productUnitId: string, patch: Partial<ProductUnitDraft>) {
+    onChange(
+      lines.map((line) =>
+        line.contractItemId !== contractItemId
+          ? line
+          : {
+              ...line,
+              units: line.units.map((unit) =>
+                unit.productUnitId === productUnitId ? { ...unit, ...patch } : unit,
+              ),
+            },
+      ),
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-base font-semibold text-gray-800">
+        {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
+      </h2>
+      <div className="flex flex-col gap-4">
+        {lines.map((line) => (
+          <div key={line.contractItemId} className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+            <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-gray-50 px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold text-gray-800">
+                  {line.title?.trim() || line.product.title}
+                </div>
+                <div className="text-xs text-gray-500">
+                  <span className="font-mono">{line.product.code}</span>
+                  {" · "}
+                  {formatDimensionLabel(line.productDimension)}
+                </div>
+              </div>
+              {line.fullyReceived ? (
+                <Badge size="xs" variant="light" color="teal" leftSection={<CheckCircle2 size={11} />} className="normal-case">
+                  {translate("Fully received", "مستلم بالكامل")}
+                </Badge>
+              ) : null}
+            </div>
+            <Table className="text-nowrap" verticalSpacing="xs">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th className="w-12" />
+                  <Table.Th>{translate("Serial number", "الرقم المسلسل")}</Table.Th>
+                  <Table.Th>{translate("Supplier serial", "مسلسل المورد")}</Table.Th>
+                  <Table.Th>{translate("Notes", "الملاحظات")}</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {line.units.map((unit) => {
+                  const disabled = line.fullyReceived || unit.takenByOther;
+                  return (
+                    <Table.Tr
+                      key={unit.productUnitId}
+                      className={disabled && !unit.selected ? "bg-teal-50/40 text-gray-500" : "text-gray-700"}
+                    >
+                      <Table.Td>
+                        <Checkbox
+                          checked={unit.selected || unit.takenByOther}
+                          disabled={disabled}
+                          onChange={(event) =>
+                            updateUnit(line.contractItemId, unit.productUnitId, {
+                              selected: event.currentTarget.checked,
+                            })
+                          }
+                          color="haze"
+                        />
+                      </Table.Td>
+                      <Table.Td className="font-mono tabular-nums">{unit.serialNumber}</Table.Td>
+                      <Table.Td className="font-mono tabular-nums">
+                        {unit.supplierSerialNumber?.trim() || "-"}
+                      </Table.Td>
+                      <Table.Td>
+                        {disabled ? (
+                          <span className="text-sm text-gray-400">{unit.notes || "-"}</span>
+                        ) : (
+                          <TextInput
+                            value={unit.notes}
+                            onChange={(event) =>
+                              updateUnit(line.contractItemId, unit.productUnitId, {
+                                notes: event.currentTarget.value,
+                              })
+                            }
+                            variant="unstyled"
+                            radius={0}
+                            styles={UNSTYLED_INPUT_STYLES}
+                            placeholder={translate("Optional", "اختياري")}
+                          />
+                        )}
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ReceptionMaterialSection({
+  locale,
+  title,
+  lines,
+  onChange,
+}: {
+  locale: Locale;
+  title: string;
+  lines: MaterialLineDraft[];
+  onChange: (lines: MaterialLineDraft[]) => void;
+}) {
+  const { translate } = useI18n();
+
+  function updateLine(contractItemId: string, patch: Partial<MaterialLineDraft>) {
+    onChange(lines.map((line) => (line.contractItemId === contractItemId ? { ...line, ...patch } : line)));
+  }
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-base font-semibold text-gray-800">{title}</h2>
+      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <Table className="text-nowrap" verticalSpacing="xs">
+          <Table.Thead className="bg-gray-50">
+            <Table.Tr>
+              <Table.Th>{translate("Item", "البند")}</Table.Th>
+              <Table.Th>{translate("Unit", "الوحدة")}</Table.Th>
+              <Table.Th>{translate("Remaining", "المتبقي")}</Table.Th>
+              <Table.Th>{translate("Quantity", "الكمية")}</Table.Th>
+              <Table.Th>{translate("Notes", "الملاحظات")}</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {lines.map((line) => {
+              const remaining = remainingInUnit(
+                line.remainingInLineUnit,
+                line.lineUnit,
+                line.unitOfMeasurementSelected,
+                line,
+              );
+              const unitOptions = getMaterialUnitSelectOptions(line.baseUnit, line.unitConversions, locale);
+              const showUnitSelect = !line.fullyReceived && unitOptions.length > 1;
+
+              return (
+                <Table.Tr
+                  key={line.contractItemId}
+                  className={line.fullyReceived ? "bg-teal-50/40 text-gray-500" : "text-gray-700"}
+                >
+                  <Table.Td className="min-w-56 font-semibold text-gray-800">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{line.title?.trim() || line.materialTitle}</span>
+                        {line.fullyReceived ? (
+                          <Badge
+                            size="xs"
+                            variant="light"
+                            color="teal"
+                            leftSection={<CheckCircle2 size={11} />}
+                            className="normal-case"
+                          >
+                            {translate("Fully received", "مستلم بالكامل")}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <span className="font-mono text-xs font-normal text-gray-500">
+                        {line.materialCode} · {line.materialTitle}
+                      </span>
+                    </div>
+                  </Table.Td>
+                  <Table.Td>
+                    {showUnitSelect ? (
+                      <DataSelect
+                        value={line.unitOfMeasurementSelected}
+                        setValue={(value) => {
+                          const nextUnit = (
+                            typeof value === "function" ? value(line.unitOfMeasurementSelected) : value
+                          ) as MaterialUnit | null;
+                          if (!nextUnit || nextUnit === line.unitOfMeasurementSelected) return;
+
+                          const prevRemaining = remaining;
+                          const nextRemaining = remainingInUnit(
+                            line.remainingInLineUnit,
+                            line.lineUnit,
+                            nextUnit,
+                            line,
+                          );
+                          const scale = prevRemaining === 0 ? 1 : nextRemaining / prevRemaining;
+                          const qty = draftQuantity(line.quantity);
+
+                          updateLine(line.contractItemId, {
+                            unitOfMeasurementSelected: nextUnit,
+                            quantity: line.quantity === "" ? "" : qty * scale,
+                          });
+                        }}
+                        data={unitOptions}
+                        variant="unstyled"
+                        radius={0}
+                        searchable
+                        allowDeselect={false}
+                        styles={{ input: { minHeight: 0, height: "auto", padding: 0, cursor: "pointer" } }}
+                      />
+                    ) : (
+                      <span className="text-sm text-gray-600">
+                        {getMaterialUnitLabel(line.unitOfMeasurementSelected, locale)}
+                      </span>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <span className={`text-sm ${line.fullyReceived ? "text-gray-400" : "font-medium text-gray-700"}`}>
+                      {formatQuantity(remaining)}
+                    </span>
+                  </Table.Td>
+                  <Table.Td>
+                    {line.fullyReceived ? null : (
+                      <NumberInput
+                        value={line.quantity}
+                        onChange={(value) =>
+                          updateLine(line.contractItemId, {
+                            quantity: typeof value === "number" ? value : "",
+                          })
+                        }
+                        min={0}
+                        max={remaining}
+                        decimalScale={6}
+                        hideControls
+                        variant="unstyled"
+                        radius={0}
+                        styles={UNSTYLED_INPUT_STYLES}
+                      />
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    {line.fullyReceived ? (
+                      <span className="text-sm text-gray-400">{line.notes || "-"}</span>
+                    ) : (
+                      <TextInput
+                        value={line.notes}
+                        onChange={(event) =>
+                          updateLine(line.contractItemId, { notes: event.currentTarget.value })
+                        }
+                        variant="unstyled"
+                        radius={0}
+                        styles={UNSTYLED_INPUT_STYLES}
+                        placeholder={translate("Optional", "اختياري")}
+                      />
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </Table>
+      </div>
+    </section>
+  );
+}

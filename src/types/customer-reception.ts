@@ -1,6 +1,34 @@
 import type { MaterialType } from "@/lib/constants/enums/material-types";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 
+export type CreateCustomerReceptionProductItemDto = {
+  productUnitId: string;
+  notes: string | null;
+};
+
+export type CreateCustomerReceptionMaterialItemDto = {
+  contractItemId: string;
+  quantity: number;
+  unitOfMeasurementSelected: MaterialUnit;
+  notes: string | null;
+};
+
+export type CreateCustomerReceptionDto = {
+  contractId: string;
+  legacyNumber: number;
+  receivedAt: string;
+  notes: string | null;
+  items: CreateCustomerReceptionProductItemDto[];
+  materialItems: CreateCustomerReceptionMaterialItemDto[];
+};
+
+export type UpdateCustomerReceptionDto = {
+  receivedAt: string;
+  notes: string | null;
+  items: CreateCustomerReceptionProductItemDto[];
+  materialItems: CreateCustomerReceptionMaterialItemDto[];
+};
+
 export type CustomerReceptionListItem = {
   id: string;
   code: string;

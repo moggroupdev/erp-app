@@ -1,6 +1,11 @@
 import type { PrivateRequest, Dictionary } from "@/types/api";
 import type { PaginatedData } from "@/types/global";
-import type { CustomerReceptionDetailed, CustomerReceptionListItem } from "@/types/customer-reception";
+import type {
+  CreateCustomerReceptionDto,
+  CustomerReceptionDetailed,
+  CustomerReceptionListItem,
+  UpdateCustomerReceptionDto,
+} from "@/types/customer-reception";
 
 const customerReceptionsApi = {
   async list({
@@ -21,6 +26,43 @@ const customerReceptionsApi = {
 
   async get({ privateRequest, id, signal }: { privateRequest: PrivateRequest; id: string; signal?: AbortSignal }) {
     return await privateRequest<CustomerReceptionDetailed>({ url: `customer-receptions/${id}`, signal });
+  },
+
+  async getNextLegacyNumber({ privateRequest, signal }: { privateRequest: PrivateRequest; signal?: AbortSignal }) {
+    return await privateRequest<{ nextLegacyNumber: number }>({
+      url: "customer-receptions/next-legacy-number",
+      signal,
+    });
+  },
+
+  async create({
+    privateRequest,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    dto: CreateCustomerReceptionDto;
+  }) {
+    return await privateRequest<CustomerReceptionDetailed>({
+      url: "customer-receptions",
+      method: "POST",
+      data: dto,
+    });
+  },
+
+  async update({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: UpdateCustomerReceptionDto;
+  }) {
+    return await privateRequest<CustomerReceptionDetailed>({
+      url: `customer-receptions/${id}`,
+      method: "PATCH",
+      data: dto,
+    });
   },
 };
 

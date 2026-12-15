@@ -29,6 +29,8 @@ export const SALES_DOMAIN = {
       label: { en: "Customer receptions", ar: "استلامات العملاء" },
       permissions: {
         read_customer_receptions: { en: "View customer receptions", ar: "عرض استلامات العملاء" },
+        add_customer_reception: { en: "Add customer reception", ar: "إضافة استلام عميل" },
+        update_customer_reception: { en: "Update customer reception", ar: "تحديث استلام عميل" },
       },
     },
   ],

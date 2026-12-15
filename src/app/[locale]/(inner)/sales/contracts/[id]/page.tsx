@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Menu, Table, Tabs } from "@mantine/core";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -96,6 +96,7 @@ export default function Page() {
   const queryClient = useQueryClient();
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
   const canReadReceptions = useHasPermission(PERMISSIONS.READ_CUSTOMER_RECEPTIONS);
+  const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
 
@@ -179,6 +180,15 @@ export default function Page() {
                 leftSection={<Pencil size={14} />}
               >
                 {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
+              </Menu.Item>
+            )}
+            {contract && canAddReception && !contract.cancelledAt && (
+              <Menu.Item
+                component={Link}
+                href={href(`/fulfillment/receptions/create?contractId=${contract.id}`)}
+                leftSection={<Plus size={14} />}
+              >
+                {translate("Create reception voucher", "إنشاء سند استلام")}
               </Menu.Item>
             )}
             {contract && (

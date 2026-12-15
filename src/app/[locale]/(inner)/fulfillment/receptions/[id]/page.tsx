@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Table, Tabs } from "@mantine/core";
-import { ArrowLeft, ReceiptText } from "lucide-react";
+import { Button, Menu, Table, Tabs } from "@mantine/core";
+import { ArrowLeft, Pencil, ReceiptText } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -16,6 +17,7 @@ import ProtectedLink from "@/components/ui/protected-link";
 import { EmptyValue } from "@/components/ui/entity-details";
 import CustomerReceptionPrintDocument from "@/components/documents/fulfillment/customer-reception-print-document";
 import useDocumentTitle from "@/hooks/use-document-title";
+import useHasPermission from "@/hooks/use-has-permission";
 import usePrivateRequest from "@/hooks/use-private-request";
 import customerReceptionsApi from "@/lib/api/customer-receptions";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -32,7 +34,7 @@ import { staleTimes } from "@/lib/constants/stale-times";
 import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
-import { useI18n } from "@/lib/i18n/hooks";
+import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import type {
   CustomerReceptionDetailed,
@@ -51,8 +53,10 @@ const PAGE_TITLE = { en: "Reception voucher", ar: "سند استلام" };
 export default function Page() {
   const { locale, translate, translation } = useI18n();
   const router = useRouter();
+  const href = useLocaleHref();
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
+  const canUpdateReception = useHasPermission(PERMISSIONS.UPDATE_CUSTOMER_RECEPTION);
 
   const {
     data: reception,
@@ -122,6 +126,15 @@ export default function Page() {
         <div className="flex shrink-0 items-center gap-3">
           <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
           <ActionsMenu>
+            {reception && canUpdateReception && (
+              <Menu.Item
+                component={Link}
+                href={href(`/fulfillment/receptions/${reception.id}/edit`)}
+                leftSection={<Pencil size={14} />}
+              >
+                {translate("Edit reception voucher", "تعديل سند الاستلام")}
+              </Menu.Item>
+            )}
             {reception && (
               <PrintDocument
                 title={translate(

@@ -1,24 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Select, Table, TextInput } from "@mantine/core";
-import { Search, X } from "lucide-react";
-import LayoutBox from "@/components/ui/layout-box";
-import LoadingSection from "@/components/ui/sections/loading";
-import ErrorSection from "@/components/ui/sections/error";
-import EmptySection from "@/components/ui/sections/empty";
-import NoResultsSection from "@/components/ui/sections/no-results";
-import PaginationHandler from "@/components/ui/pagination-handler";
-import CopyButton from "@/components/ui/copy-button";
-import RefetchButton from "@/components/ui/refetch-button";
-import ProtectedLink from "@/components/ui/protected-link";
-import { EmptyValue } from "@/components/ui/entity-details";
+import { Menu, Select, Table, TextInput } from "@mantine/core";
+import { Plus, Search, X } from "lucide-react";
 import SelectCustomer from "@/components/global/selections/remote-based/select-customer";
-import useDocumentTitle from "@/hooks/use-document-title";
+import ActionsMenu from "@/components/ui/actions-menu";
+import CopyButton from "@/components/ui/copy-button";
+import { EmptyValue } from "@/components/ui/entity-details";
+import LayoutBox from "@/components/ui/layout-box";
+import PaginationHandler from "@/components/ui/pagination-handler";
+import ProtectedLink from "@/components/ui/protected-link";
+import RefetchButton from "@/components/ui/refetch-button";
+import EmptySection from "@/components/ui/sections/empty";
+import ErrorSection from "@/components/ui/sections/error";
+import LoadingSection from "@/components/ui/sections/loading";
+import NoResultsSection from "@/components/ui/sections/no-results";
 import useDebouncedState from "@/hooks/use-debounced-state";
+import useDocumentTitle from "@/hooks/use-document-title";
 import useHandlePreviousFilters from "@/hooks/use-handle-previous-filters";
+import useHasPermission from "@/hooks/use-has-permission";
 import usePrivateRequest from "@/hooks/use-private-request";
 import customerReceptionsApi from "@/lib/api/customer-receptions";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -27,7 +30,7 @@ import { staleTimes } from "@/lib/constants/stale-times";
 import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
-import { useI18n } from "@/lib/i18n/hooks";
+import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { CustomerReceptionListItem } from "@/types/customer-reception";
 
 const PAGE_TITLE = { en: "Reception vouchers", ar: "سندات الاستلام" };
@@ -57,8 +60,10 @@ export default function Page() {
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
   const router = useRouter();
+  const getLocalizedHref = useLocaleHref();
   const urlSearchParams = useSearchParams();
   const privateRequest = usePrivateRequest();
+  const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
 
   const [activePage, setActivePage] = useState(parseInt(urlSearchParams.get("page") || "1"));
   const [customerId, setCustomerId] = useState<string | null>(urlSearchParams.get("customerId") || null);
@@ -130,7 +135,22 @@ export default function Page() {
       header={{
         backLink: true,
         title: translate(PAGE_TITLE.en, PAGE_TITLE.ar),
-        sideElements: <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />,
+        sideElements: (
+          <div className="flex items-center gap-3">
+            <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
+            {canAddReception ? (
+              <ActionsMenu>
+                <Menu.Item
+                  component={Link}
+                  href={getLocalizedHref("/fulfillment/receptions/create")}
+                  leftSection={<Plus size={14} />}
+                >
+                  {translate("Create reception voucher", "إنشاء سند استلام")}
+                </Menu.Item>
+              </ActionsMenu>
+            ) : null}
+          </div>
+        ),
       }}
     >
       <div className="flex flex-wrap items-end gap-3">

@@ -82,6 +82,7 @@ export const queryKeys = {
     list: (filters: ListFilters) => [...queryKeys.customerReceptions.lists(), filters] as const,
     details: () => [...queryKeys.customerReceptions.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.customerReceptions.details(), id] as const,
+    nextLegacyNumber: () => [...queryKeys.customerReceptions.all, "next-legacy-number"] as const,
   },
   products: {
     all: ["products"] as const,
