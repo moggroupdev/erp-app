@@ -207,7 +207,7 @@ function ReceptionSignoff({ translate }: { translate: (en: string, ar: string) =
         ))}
       </div>
 
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-8">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="text-center text-[9px] leading-relaxed font-medium text-gray-900">
             <p>{translate("I received the products listed above", "إستلمت المنتجات المبينة بعاليه")}</p>
@@ -223,35 +223,21 @@ function ReceptionSignoff({ translate }: { translate: (en: string, ar: string) =
           </div>
         </div>
 
-        <div className="flex w-32 shrink-0 justify-center">
-          <table className="w-full border-collapse border border-gray-800 text-center text-[10px] text-gray-900">
-            <tbody>
-              <tr>
-                <th colSpan={2} className="border border-gray-800 px-2 py-1.5 font-semibold">
-                  {translate("Invoice", "فاتورة")}
-                </th>
-              </tr>
-              <tr>
-                <th className="w-1/2 border border-gray-800 px-2 py-1 font-medium">{translate("Number", "رقم")}</th>
-                <th className="w-1/2 border border-gray-800 px-2 py-1 font-medium">{translate("Date", "تاريخ")}</th>
-              </tr>
-              <tr>
-                <td className="h-10 border border-gray-800" />
-                <td className="h-10 border border-gray-800" />
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center">
-          <p className="text-[9px] leading-relaxed font-medium text-gray-900">
-            {translate(
-              "I received the products above after inspection and examination",
-              "استلمت المنتجات بعاليه بعد الفحص والمعاينة",
-            )}
-          </p>
-          <p className="text-[11px] font-bold text-gray-900">{translate("Customer signature", "توقيع العميل")}</p>
-          <div className="w-full border-b border-dotted border-gray-500 pt-6" />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="text-[9px] leading-relaxed font-medium text-gray-900">
+              {translate(
+                "I received the products above after inspection and examination",
+                "استلمت المنتجات بعاليه بعد الفحص والمعاينة",
+              )}
+            </p>
+            <p className="text-[11px] font-bold text-gray-900">{translate("Customer signature", "توقيع العميل")}</p>
+            <div className="w-full border-b border-dotted border-gray-500 pt-6" />
+          </div>
+          <div className="flex flex-col gap-3">
+            <WriteInLine label={translate("Invoice number", "رقم الفاتورة")} />
+            <WriteInLine label={translate("Invoice date", "تاريخ الفاتورة")} />
+          </div>
         </div>
       </div>
     </section>
@@ -451,13 +437,13 @@ export default function CustomerReceptionPrintDocument({
                 </div>
               )}
 
+              <ReceptionSignoff translate={translate} />
+
               <hr className="border-gray-300" />
 
               <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3 [&>div>span:last-child]:text-[11px]">
                 <PrintDetail label={translate("Printing date", "تاريخ الطباعة")} value={printedAt} />
               </section>
-
-              <ReceptionSignoff translate={translate} />
             </div>
           </td>
         </tr>
