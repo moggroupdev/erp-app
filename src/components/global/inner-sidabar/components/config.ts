@@ -23,9 +23,11 @@ import {
   History,
   Home,
   Landmark,
+  LayoutGrid,
   PackagePlus,
   PackageSearch,
   ReceiptText,
+  Refrigerator,
   Ruler,
   Shield,
   ShoppingCart,
@@ -156,10 +158,21 @@ export const sidebarConfig: SidebarEntryConfig[] = [
   },
   {
     label: { en: "Product Catalog", ar: "كتالوج المنتجات" },
-    href: "/products",
     icon: PackageSearch,
-    requiredPermission: PERMISSIONS.READ_PRODUCTS,
-    items: [],
+    items: [
+      {
+        label: { en: "Products Catalog", ar: "الكتالوج" },
+        href: "/products",
+        icon: LayoutGrid,
+        requiredPermission: PERMISSIONS.READ_PRODUCTS,
+      },
+      {
+        label: { en: "Product Units", ar: "المعدّات" },
+        href: "/products/units",
+        icon: Refrigerator,
+        requiredPermission: PERMISSIONS.READ_PRODUCT_UNITS,
+      },
+    ],
   },
   {
     label: { en: "Production Plans", ar: "خطط الإنتاج" },

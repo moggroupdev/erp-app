@@ -181,7 +181,7 @@ const AUDITED_TABLE_LABELS: Record<AuditedTable, TableLabel> = {
   inventory_transaction_items: { en: "Inventory Transaction Items", ar: "بنود حركة المخزون" },
   legacy_issue_permits: { en: "Legacy Issue Permits", ar: "أذونات الصرف المرحلية" },
   legacy_issue_permit_items: { en: "Legacy Issue Permit Items", ar: "بنود أذن الصرف المرحلي" },
-  product_units: { en: "Product Units", ar: "وحدات المنتج" },
+  product_units: { en: "Product Units", ar: "المعدّات" },
   product_purchase_orders: { en: "Product Purchase Orders", ar: "أوامر توريد المنتجات" },
   product_purchase_order_items: { en: "Product Purchase Order Items", ar: "بنود أمر توريد المنتجات" },
   product_purchase_receipts: { en: "Product Purchase Receipts", ar: "إذون استلام المنتجات" },

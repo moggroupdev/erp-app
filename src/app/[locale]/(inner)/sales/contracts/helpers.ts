@@ -1,6 +1,38 @@
 import { getSalesLineKind, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { LINE_ITEM_TYPES } from "@/lib/constants/enums/line-item-types";
-import type { ContractItem, ContractMaterialItem, ContractProductItem } from "@/types/contract";
+import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
+import type { ContractItem, ContractMaterialItem, ContractProductItem, ContractProductUnit } from "@/types/contract";
+
+export type ContractItemSearchMatch = {
+  /** Units to show for the line (narrowed to serial matches when the line itself did not match). */
+  units: ContractProductUnit[];
+  unitsFiltered: boolean;
+};
+
+/**
+ * Match a contract line against an already-normalized query.
+ * Line fields (title, notes, product/material title and code) keep every unit; otherwise only serial matches remain.
+ */
+export function matchContractItemSearch(item: ContractItem, normalizedQuery: string): ContractItemSearchMatch | null {
+  const units = item.itemType === LINE_ITEM_TYPES.MATERIAL ? [] : item.productUnits;
+  if (!normalizedQuery) return { units, unitsFiltered: false };
+
+  const haystack = [
+    item.title,
+    item.notes,
+    item.product?.title,
+    item.product?.code,
+    item.material?.title,
+    item.material?.code,
+  ]
+    .map(normalizeSearchText)
+    .join(" ");
+  if (haystack.includes(normalizedQuery)) return { units, unitsFiltered: false };
+
+  const matchedUnits = units.filter((unit) => normalizeSearchText(unit.serialNumber).includes(normalizedQuery));
+  if (matchedUnits.length === 0) return null;
+  return { units: matchedUnits, unitsFiltered: matchedUnits.length !== units.length };
+}
 
 export function isOpenLegacyContract(contract: {
   legacyNumber: string | null;

@@ -156,4 +156,6 @@ export type SetBomStatusDto = {
 
 export type CopyBomDto = {
   sourceDimensionId: string;
+  /** Omit to copy every source line. */
+  productionSubDepartments?: ProductionSubDepartment[];
 };

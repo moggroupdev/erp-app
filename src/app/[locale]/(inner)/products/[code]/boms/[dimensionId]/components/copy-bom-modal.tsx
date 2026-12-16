@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Divider } from "@mantine/core";
+import { Badge, Button, Chip, Divider } from "@mantine/core";
 import { toast } from "sonner";
 import Modal from "@/components/ui/modal";
 import DataSelect from "@/components/ui/data-select";
@@ -20,6 +20,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
 import { getProductBomStatusBadgeColor, getProductBomStatusLabel } from "@/lib/constants/enums/product-bom-status";
 import {
+  compareProductionSubDepartments,
   getProductionSubDepartmentLabel,
   type ProductionSubDepartment,
 } from "@/lib/constants/enums/production-sub-departments";
@@ -43,7 +44,13 @@ export default function CopyBomModal({ opened, onClose, targetDimensionId, targe
   const queryClient = useQueryClient();
   const [selectedProductCode, setSelectedProductCode] = useState<string | null>(targetProductCode);
   const [selectedProduct, setSelectedProduct] = useState<SelectableProduct | null>(null);
-  const [selectedSourceDimensionId, setSelectedSourceDimensionId] = useState<string | null>(null);
+  const [selectedSourceDimensionId, setSelectedSourceDimensionIdState] = useState<string | null>(null);
+  const [selectedDepartments, setSelectedDepartments] = useState<ProductionSubDepartment[] | null>(null);
+
+  function setSelectedSourceDimensionId(next: React.SetStateAction<string | null>) {
+    setSelectedSourceDimensionIdState(next);
+    setSelectedDepartments(null);
+  }
 
   const dimensionsQuery = useQuery({
     queryKey: queryKeys.products.dimensions(selectedProductCode ?? ""),
@@ -71,7 +78,10 @@ export default function CopyBomModal({ opened, onClose, targetDimensionId, targe
       bomsApi.copyFrom({
         privateRequest,
         dimensionId: targetDimensionId,
-        dto: { sourceDimensionId: selectedSourceDimensionId! },
+        dto: {
+          sourceDimensionId: selectedSourceDimensionId!,
+          productionSubDepartments: copiesAllDepartments ? undefined : effectiveDepartments,
+        },
       }),
     onSuccess: async (items) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(targetDimensionId) });
@@ -105,9 +115,6 @@ export default function CopyBomModal({ opened, onClose, targetDimensionId, targe
   );
 
   const sourceItems = useMemo(() => sourceBomQuery.data?.standardBoms ?? [], [sourceBomQuery.data]);
-  const retiredSourceCount = useMemo(() => sourceItems.filter((item) => item.noLongerUsed).length, [sourceItems]);
-  const activeSourceCount = sourceItems.length - retiredSourceCount;
-
   const departmentSummaries = useMemo((): DepartmentSummary[] => {
     const grouped = new Map<ProductionSubDepartment | null, number>();
 
@@ -116,8 +123,35 @@ export default function CopyBomModal({ opened, onClose, targetDimensionId, targe
       grouped.set(department, (grouped.get(department) ?? 0) + 1);
     }
 
-    return Array.from(grouped.entries()).map(([department, count]) => ({ department, count }));
+    return Array.from(grouped.entries())
+      .map(([department, count]) => ({ department, count }))
+      .sort((a, b) => compareProductionSubDepartments(a.department, b.department));
   }, [sourceItems]);
+
+  const namedDepartmentSummaries = useMemo(
+    () => departmentSummaries.filter((summary) => summary.department !== null),
+    [departmentSummaries],
+  );
+  const uncategorizedCount = departmentSummaries.find((summary) => summary.department === null)?.count ?? 0;
+  const namedDepartments = useMemo(
+    () => namedDepartmentSummaries.map((summary) => summary.department as ProductionSubDepartment),
+    [namedDepartmentSummaries],
+  );
+
+  // null means every department (the default); uncategorized lines are copied only in that case.
+  const effectiveDepartments = selectedDepartments ?? namedDepartments;
+  const copiesAllDepartments = effectiveDepartments.length === namedDepartments.length;
+  const itemsToCopy = useMemo(
+    () =>
+      copiesAllDepartments
+        ? sourceItems
+        : sourceItems.filter(
+            (item) => item.productionSubDepartment !== null && effectiveDepartments.includes(item.productionSubDepartment),
+          ),
+    [copiesAllDepartments, effectiveDepartments, sourceItems],
+  );
+  const retiredCopyCount = itemsToCopy.filter((item) => item.noLongerUsed).length;
+  const activeCopyCount = itemsToCopy.length - retiredCopyCount;
 
   const dimensionsError = dimensionsQuery.error ? getErrorMessage(locale, dimensionsQuery.error) : "";
   const sourceBomError = sourceBomQuery.error ? getErrorMessage(locale, sourceBomQuery.error) : "";
@@ -127,7 +161,7 @@ export default function CopyBomModal({ opened, onClose, targetDimensionId, targe
     !!selectedProductCode &&
     !!selectedSourceDimensionId &&
     selectedProductIsManufactured &&
-    sourceItems.length > 0 &&
+    itemsToCopy.length > 0 &&
     !copyMutation.isPending;
 
   function handleProductCodeChange(next: React.SetStateAction<string | null>) {
@@ -148,8 +182,8 @@ export default function CopyBomModal({ opened, onClose, targetDimensionId, targe
       <div className="flex flex-col gap-4">
         <p className="text-sm leading-6 text-gray-600">
           {translate(
-            "Copy all BOM lines from another product dimension into this empty dimension, including retired lines and legacy quantities.",
-            "انسخ جميع بنود قائمة المواد من مقاس منتج آخر إلى هذا المقاس الفارغ، بما في ذلك البنود المتوقفة والكميات القديمة.",
+            "Copy BOM lines from another product dimension into this empty dimension, including retired lines and legacy quantities. You can limit the copy to specific production departments.",
+            "انسخ بنود قائمة المواد من مقاس منتج آخر إلى هذا المقاس الفارغ، بما في ذلك البنود المتوقفة والكميات القديمة. يمكنك حصر النسخ في أقسام إنتاج محددة.",
           )}
         </p>
 
@@ -259,20 +293,39 @@ export default function CopyBomModal({ opened, onClose, targetDimensionId, targe
                 <div className="flex flex-col gap-2">
                   <div className="text-sm font-medium text-gray-700">
                     {translate(
-                      `${sourceItems.length} lines will be copied (${activeSourceCount} active, ${retiredSourceCount} retired).`,
-                      `سيتم نسخ ${sourceItems.length} بنداً (${activeSourceCount} فعال، ${retiredSourceCount} متوقف).`,
+                      `${itemsToCopy.length} lines will be copied (${activeCopyCount} active, ${retiredCopyCount} retired).`,
+                      `سيتم نسخ ${itemsToCopy.length} بنداً (${activeCopyCount} فعال، ${retiredCopyCount} متوقف).`,
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {departmentSummaries.map(({ department, count }) => (
-                      <Badge key={department ?? "uncategorized"} variant="light" color="haze" radius="sm">
-                        {department
-                          ? getProductionSubDepartmentLabel(department, locale)
-                          : translate("Uncategorized", "غير مصنف")}{" "}
-                        ({count})
-                      </Badge>
-                    ))}
+                  <div className="text-xs text-gray-500">
+                    {translate("Production departments to copy", "أقسام الإنتاج المراد نسخها")}
                   </div>
+                  <Chip.Group
+                    multiple
+                    value={effectiveDepartments}
+                    onChange={(value) => setSelectedDepartments(value as ProductionSubDepartment[])}
+                  >
+                    <div className="flex flex-wrap gap-2">
+                      {namedDepartmentSummaries.map(({ department, count }) => (
+                        <Chip key={department} value={department!} color="haze" variant="light" size="xs">
+                          {getProductionSubDepartmentLabel(department!, locale)} ({count})
+                        </Chip>
+                      ))}
+                    </div>
+                  </Chip.Group>
+                  {uncategorizedCount > 0 ? (
+                    <div className="text-xs text-gray-500">
+                      {translate(
+                        `${uncategorizedCount} uncategorized lines are copied only when all departments are selected.`,
+                        `يتم نسخ ${uncategorizedCount} من البنود غير المصنفة فقط عند تحديد جميع الأقسام.`,
+                      )}
+                    </div>
+                  ) : null}
+                  {itemsToCopy.length === 0 ? (
+                    <div className="text-ochre-700 text-xs">
+                      {translate("Select at least one department.", "اختر قسماً واحداً على الأقل.")}
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>

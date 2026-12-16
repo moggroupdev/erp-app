@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Menu, Table, Tabs } from "@mantine/core";
-import { ArrowLeft, Pencil, Plus } from "lucide-react";
+import { Button, CloseButton, Menu, Table, Tabs, TextInput } from "@mantine/core";
+import { ArrowLeft, Pencil, Plus, Search } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
+import NoResultsSection from "@/components/ui/sections/no-results";
 import RefetchButton from "@/components/ui/refetch-button";
 import PrintDocument from "@/components/ui/print-document";
 import CopyButton from "@/components/ui/copy-button";
@@ -36,10 +37,11 @@ import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import type { ContractItem, ContractProductUnit } from "@/types/contract";
-import { isOpenLegacyContract, partitionContractItemsByKind } from "../helpers";
+import { isOpenLegacyContract, matchContractItemSearch, partitionContractItemsByKind } from "../helpers";
 import ContractDetails from "./components/contract-details";
 import ContractReceptionsSection from "./components/contract-receptions-section";
 
@@ -52,25 +54,26 @@ function isContractTab(value: string | null): value is ContractTab {
 }
 
 type UnitColumnKey =
-  | "supplierSerialNumber"
   | "producedAt"
   | "receivedAt"
   | "deliveredAt"
   | "installedAt"
+  | "customerReceivedAt"
   | "warrantyStartedAt"
   | "cancelledAt";
 
+// Ordered by unit lifecycle; widths sum with the serial column to 100% when every column is visible.
 const UNIT_COLUMNS: {
   key: UnitColumnKey;
   width: string;
   label: { en: string; ar: string };
 }[] = [
-  { key: "supplierSerialNumber", width: "16%", label: { en: "Supplier serial", ar: "مسلسل المورد" } },
-  { key: "producedAt", width: "14%", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
-  { key: "receivedAt", width: "14%", label: { en: "Received", ar: "الاستلام" } },
-  { key: "deliveredAt", width: "14%", label: { en: "Delivered", ar: "التسليم" } },
-  { key: "installedAt", width: "14%", label: { en: "Installed", ar: "التركيب" } },
-  { key: "warrantyStartedAt", width: "14%", label: { en: "Warranty start", ar: "بداية الضمان" } },
+  { key: "producedAt", width: "12%", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
+  { key: "receivedAt", width: "12%", label: { en: "Received from supplier", ar: "استلام من المورد" } },
+  { key: "deliveredAt", width: "12%", label: { en: "Delivered to site", ar: "التشوين بالموقع" } },
+  { key: "installedAt", width: "12%", label: { en: "Installed", ar: "التركيب" } },
+  { key: "customerReceivedAt", width: "12%", label: { en: "Received by customer", ar: "استلام العميل" } },
+  { key: "warrantyStartedAt", width: "12%", label: { en: "Warranty start", ar: "بداية الضمان" } },
   { key: "cancelledAt", width: "12%", label: { en: "Cancelled", ar: "الإلغاء" } },
 ];
 
@@ -299,51 +302,96 @@ function ContractItemSections({
   dimensionUnit: string;
 }) {
   const { translate } = useI18n();
-  const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(items);
-  const groups = (
-    [
-      { kind: SALES_LINE_KINDS.PRODUCT, items: productItems },
-      { kind: SALES_LINE_KINDS.SUPPLIED_PRODUCT, items: suppliedProductItems },
-      { kind: SALES_LINE_KINDS.MATERIAL, items: materialItems },
-    ] as const
-  ).filter((group) => group.items.length > 0);
+  const [search, setSearch] = useState("");
+  const normalizedQuery = normalizeSearchText(search);
+  const isSearching = normalizedQuery.length > 0;
+
+  // Line numbers come from the unfiltered group so they stay stable while searching.
+  const groups = useMemo(() => {
+    const { productItems, materialItems, suppliedProductItems } = partitionContractItemsByKind(items);
+    return (
+      [
+        { kind: SALES_LINE_KINDS.PRODUCT, items: productItems },
+        { kind: SALES_LINE_KINDS.SUPPLIED_PRODUCT, items: suppliedProductItems },
+        { kind: SALES_LINE_KINDS.MATERIAL, items: materialItems },
+      ] as const
+    )
+      .filter((group) => group.items.length > 0)
+      .map((group) => ({
+        kind: group.kind,
+        totalCount: group.items.length,
+        entries: group.items.flatMap((item, index) => {
+          const match = matchContractItemSearch(item, normalizedQuery);
+          return match ? [{ item, index, match }] : [];
+        }),
+      }));
+  }, [items, normalizedQuery]);
+
   const showKindFilter = groups.length > 1;
   const [kindFilter, setKindFilter] = useState<ContractKindFilter>("all");
   const activeFilter: ContractKindFilter =
     kindFilter === "all" || groups.some((group) => group.kind === kindFilter) ? kindFilter : "all";
-  const visibleGroups = activeFilter === "all" ? groups : groups.filter((group) => group.kind === activeFilter);
+  const scopedGroups = activeFilter === "all" ? groups : groups.filter((group) => group.kind === activeFilter);
+  const visibleGroups = scopedGroups.filter((group) => group.entries.length > 0);
   const showHeadings = showKindFilter && activeFilter === "all";
+  const matchedTotal = groups.reduce((sum, group) => sum + group.entries.length, 0);
 
   return (
     <div className="flex flex-col gap-5">
-      {showKindFilter ? (
-        <ContractKindFilter
-          value={activeFilter}
-          onChange={setKindFilter}
-          options={[
-            { value: "all", label: translate("All", "الكل"), count: items.length },
-            ...groups.map((group) => ({
-              value: group.kind,
-              label: getSalesLineKindLabel(group.kind, locale),
-              count: group.items.length,
-            })),
-          ]}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {showKindFilter ? (
+          <ContractKindFilter
+            value={activeFilter}
+            onChange={setKindFilter}
+            options={[
+              { value: "all", label: translate("All", "الكل"), count: matchedTotal },
+              ...groups.map((group) => ({
+                value: group.kind,
+                label: getSalesLineKindLabel(group.kind, locale),
+                count: group.entries.length,
+              })),
+            ]}
+          />
+        ) : null}
+        <TextInput
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          placeholder={translate("Search by name, code, or serial number", "ابحث بالاسم أو الكود أو الرقم المسلسل")}
+          aria-label={translate("Search contract items", "البحث في بنود العقد")}
+          leftSection={<Search size={16} />}
+          rightSection={
+            search ? (
+              <CloseButton size="sm" onClick={() => setSearch("")} aria-label={translate("Clear search", "مسح البحث")} />
+            ) : null
+          }
+          radius="md"
+          styles={{ input: { "--input-bd": "transparent" } }}
+          className="w-full sm:ms-auto sm:w-80"
         />
-      ) : null}
-      {visibleGroups.map((group) => (
-        <ItemKindSection key={group.kind} title={showHeadings ? getSalesLineKindLabel(group.kind, locale) : undefined}>
-          {group.items.map((item, index) => (
-            <ContractItemCard
-              key={item.id}
-              item={item}
-              index={index}
-              locale={locale}
-              currency={currency}
-              dimensionUnit={dimensionUnit}
-            />
-          ))}
-        </ItemKindSection>
-      ))}
+      </div>
+      {isSearching && visibleGroups.length === 0 ? (
+        <NoResultsSection
+          keyword={search.trim()}
+          button={{ text: translate("Clear search", "مسح البحث"), onClick: () => setSearch("") }}
+        />
+      ) : (
+        visibleGroups.map((group) => (
+          <ItemKindSection key={group.kind} title={showHeadings ? getSalesLineKindLabel(group.kind, locale) : undefined}>
+            {group.entries.map(({ item, index, match }) => (
+              <ContractItemCard
+                key={item.id}
+                item={item}
+                index={index}
+                units={match.units}
+                unitsFiltered={match.unitsFiltered}
+                locale={locale}
+                currency={currency}
+                dimensionUnit={dimensionUnit}
+              />
+            ))}
+          </ItemKindSection>
+        ))
+      )}
     </div>
   );
 }
@@ -402,12 +450,16 @@ function ItemKindSection({ title, children }: { title?: string; children: React.
 function ContractItemCard({
   item,
   index,
+  units,
+  unitsFiltered,
   locale,
   currency,
   dimensionUnit,
 }: {
   item: ContractItem;
   index: number;
+  units: ContractProductUnit[];
+  unitsFiltered: boolean;
   locale: Locale;
   currency: string;
   dimensionUnit: string;
@@ -418,9 +470,9 @@ function ContractItemCard({
   const lineAmount = item.unitPrice == null ? null : item.quantity * item.unitPrice;
   const isMaterial = item.itemType === LINE_ITEM_TYPES.MATERIAL;
   const lineKind = getSalesLineKind(item.itemType, isMaterial ? item.material.materialType : null);
-  const units = isMaterial ? [] : item.productUnits;
-  const columns = visibleUnitColumns(units);
-  const serialWidth = columns.length === 0 ? "100%" : "18%";
+  const totalUnits = isMaterial ? 0 : item.productUnits.length;
+  const columns = visibleUnitColumns(isMaterial ? [] : item.productUnits);
+  const serialWidth = columns.length === 0 ? "100%" : "16%";
   const entityTitle = isMaterial ? item.material.title : item.product.title;
   const entityCode = isMaterial ? item.material.code : item.product.code;
   const entityHref = isMaterial ? `/warehouse/materials/${entityCode}` : `/products/${entityCode}`;
@@ -499,7 +551,9 @@ function ContractItemCard({
           </span>
           {units.length > 0 ? (
             <span className="text-xs font-medium text-gray-500 tabular-nums">
-              {translate(`${units.length} units`, `${units.length} وحدات`)}
+              {unitsFiltered
+                ? translate(`${units.length} of ${totalUnits} units match`, `${units.length} من ${totalUnits} وحدات مطابقة`)
+                : translate(`${units.length} units`, `${units.length} وحدات`)}
             </span>
           ) : null}
         </div>
@@ -547,12 +601,8 @@ function UnitRow({ unit, locale, columns }: { unit: ContractProductUnit; locale:
         {unit.serialNumber}
       </Table.Td>
       {columns.map((column) => (
-        <Table.Td key={column.key} className={column.key === "supplierSerialNumber" ? "font-mono" : undefined}>
-          {column.key === "supplierSerialNumber" ? (
-            unit.supplierSerialNumber || <EmptyValue />
-          ) : (
-            <UnitDate value={unit[column.key]} locale={locale} />
-          )}
+        <Table.Td key={column.key}>
+          <UnitDate value={unit[column.key]} locale={locale} />
         </Table.Td>
       ))}
     </Table.Tr>
