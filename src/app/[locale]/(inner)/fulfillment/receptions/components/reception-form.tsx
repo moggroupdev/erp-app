@@ -114,7 +114,7 @@ function buildProductLines(
         .filter((unit) => !unit.cancelledAt)
         .map((unit: ContractProductUnit) => {
           const onThisReception = receptionUnitIds.has(unit.id);
-          const takenByOther = !!unit.warrantyStartedAt && !onThisReception;
+          const takenByOther = !!unit.customerReceivedAt && !onThisReception;
           return {
             productUnitId: unit.id,
             serialNumber: unit.serialNumber,

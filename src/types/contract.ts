@@ -39,6 +39,7 @@ export type ContractProductUnit = {
   receivedAt: string | null;
   deliveredAt: string | null;
   installedAt: string | null;
+  customerReceivedAt: string | null;
   warrantyStartedAt: string | null;
   notes: string | null;
   cancelledAt: string | null;
