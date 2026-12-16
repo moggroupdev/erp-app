@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Menu, Select, Table, TextInput } from "@mantine/core";
+import { Menu, Select, Table, TextInput, Tooltip } from "@mantine/core";
 import { Plus, Search, X } from "lucide-react";
 import SelectCustomer from "@/components/global/selections/remote-based/select-customer";
 import ActionsMenu from "@/components/ui/actions-menu";
@@ -225,6 +225,7 @@ export default function Page() {
                     <Table.Th>{translate("Contract review", "مراجعة العقد")}</Table.Th>
                     <Table.Th>{translate("Date", "التاريخ")}</Table.Th>
                     <Table.Th>{translate("Entered at", "تاريخ الادخال")}</Table.Th>
+                    <Table.Th>{translate("Notes", "الملاحظات")}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -271,6 +272,22 @@ export default function Page() {
                         </Table.Td>
                         <Table.Td>{formatDate(reception.receivedAt, locale)}</Table.Td>
                         <Table.Td>{formatDateAndTime(reception.createdAt, locale)}</Table.Td>
+                        <Table.Td className="max-w-xs whitespace-normal">
+                          {reception.notes?.trim() ? (
+                            <Tooltip
+                              label={
+                                <span className="whitespace-pre-wrap">{reception.notes.trim()}</span>
+                              }
+                              multiline
+                              maw={320}
+                              withArrow
+                            >
+                              <span className="block max-w-xs truncate">{reception.notes.trim()}</span>
+                            </Tooltip>
+                          ) : (
+                            <EmptyValue />
+                          )}
+                        </Table.Td>
                       </Table.Tr>
                     );
                   })}
