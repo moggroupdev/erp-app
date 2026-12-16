@@ -52,25 +52,26 @@ function isContractTab(value: string | null): value is ContractTab {
 }
 
 type UnitColumnKey =
-  | "supplierSerialNumber"
   | "producedAt"
   | "receivedAt"
   | "deliveredAt"
   | "installedAt"
+  | "customerReceivedAt"
   | "warrantyStartedAt"
   | "cancelledAt";
 
+// Ordered by unit lifecycle; widths sum with the serial column to 100% when every column is visible.
 const UNIT_COLUMNS: {
   key: UnitColumnKey;
   width: string;
   label: { en: string; ar: string };
 }[] = [
-  { key: "supplierSerialNumber", width: "16%", label: { en: "Supplier serial", ar: "مسلسل المورد" } },
-  { key: "producedAt", width: "14%", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
-  { key: "receivedAt", width: "14%", label: { en: "Received", ar: "الاستلام" } },
-  { key: "deliveredAt", width: "14%", label: { en: "Delivered", ar: "التسليم" } },
-  { key: "installedAt", width: "14%", label: { en: "Installed", ar: "التركيب" } },
-  { key: "warrantyStartedAt", width: "14%", label: { en: "Warranty start", ar: "بداية الضمان" } },
+  { key: "producedAt", width: "12%", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
+  { key: "receivedAt", width: "12%", label: { en: "Received from supplier", ar: "استلام من المورد" } },
+  { key: "deliveredAt", width: "12%", label: { en: "Delivered to site", ar: "التشوين بالموقع" } },
+  { key: "installedAt", width: "12%", label: { en: "Installed", ar: "التركيب" } },
+  { key: "customerReceivedAt", width: "12%", label: { en: "Received by customer", ar: "استلام العميل" } },
+  { key: "warrantyStartedAt", width: "12%", label: { en: "Warranty start", ar: "بداية الضمان" } },
   { key: "cancelledAt", width: "12%", label: { en: "Cancelled", ar: "الإلغاء" } },
 ];
 
@@ -420,7 +421,7 @@ function ContractItemCard({
   const lineKind = getSalesLineKind(item.itemType, isMaterial ? item.material.materialType : null);
   const units = isMaterial ? [] : item.productUnits;
   const columns = visibleUnitColumns(units);
-  const serialWidth = columns.length === 0 ? "100%" : "18%";
+  const serialWidth = columns.length === 0 ? "100%" : "16%";
   const entityTitle = isMaterial ? item.material.title : item.product.title;
   const entityCode = isMaterial ? item.material.code : item.product.code;
   const entityHref = isMaterial ? `/warehouse/materials/${entityCode}` : `/products/${entityCode}`;
@@ -547,12 +548,8 @@ function UnitRow({ unit, locale, columns }: { unit: ContractProductUnit; locale:
         {unit.serialNumber}
       </Table.Td>
       {columns.map((column) => (
-        <Table.Td key={column.key} className={column.key === "supplierSerialNumber" ? "font-mono" : undefined}>
-          {column.key === "supplierSerialNumber" ? (
-            unit.supplierSerialNumber || <EmptyValue />
-          ) : (
-            <UnitDate value={unit[column.key]} locale={locale} />
-          )}
+        <Table.Td key={column.key}>
+          <UnitDate value={unit[column.key]} locale={locale} />
         </Table.Td>
       ))}
     </Table.Tr>

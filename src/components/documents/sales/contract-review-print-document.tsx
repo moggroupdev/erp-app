@@ -20,24 +20,23 @@ type ContractReviewPrintDocumentProps = {
 };
 
 type UnitColumnKey =
-  | "supplierSerialNumber"
   | "producedAt"
-  | "receivedAt"
   | "deliveredAt"
   | "installedAt"
+  | "customerReceivedAt"
   | "warrantyStartedAt"
   | "cancelledAt"
   | "notes";
 
+// Ordered by unit lifecycle. The supplier receipt date is intentionally not printed.
 const UNIT_COLUMNS: {
   key: UnitColumnKey;
   label: { en: string; ar: string };
 }[] = [
-  { key: "supplierSerialNumber", label: { en: "Supplier serial", ar: "مسلسل المورد" } },
   { key: "producedAt", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
-  { key: "receivedAt", label: { en: "Received", ar: "الاستلام" } },
-  { key: "deliveredAt", label: { en: "Delivered", ar: "التسليم" } },
+  { key: "deliveredAt", label: { en: "Delivered to site", ar: "التشوين بالموقع" } },
   { key: "installedAt", label: { en: "Installed", ar: "التركيب" } },
+  { key: "customerReceivedAt", label: { en: "Received by customer", ar: "استلام العميل" } },
   { key: "warrantyStartedAt", label: { en: "Warranty start", ar: "بداية الضمان" } },
   { key: "cancelledAt", label: { en: "Cancelled", ar: "الإلغاء" } },
   { key: "notes", label: { en: "Notes", ar: "الملاحظات" } },
@@ -65,7 +64,7 @@ function unitTableColumnWidths(columnCount: number): string[] {
 
 function formatUnitCell(unit: ContractProductUnit, key: UnitColumnKey, locale: Locale) {
   const value = unit[key];
-  if (key === "supplierSerialNumber" || key === "notes") {
+  if (key === "notes") {
     return value?.toString().trim() || "-";
   }
   if (!value) return "-";
@@ -117,10 +116,7 @@ function ProductItemPrintBlock({
     ...unitColumns.map((column) => formatUnitCell(unit, column.key, locale)),
   ]);
 
-  const monoColumnIndexes = [
-    0,
-    ...unitColumns.flatMap((column, columnIndex) => (column.key === "supplierSerialNumber" ? [columnIndex + 1] : [])),
-  ];
+  const monoColumnIndexes = [0];
 
   return (
     <section className="flex break-inside-avoid flex-col gap-2.5">
