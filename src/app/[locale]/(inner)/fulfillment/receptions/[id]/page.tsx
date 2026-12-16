@@ -146,7 +146,7 @@ export default function Page() {
                 paperWidth={210}
                 paperHeight={297}
                 paperMarginX={12}
-                paperMarginTop={12}
+                paperMarginTop={7}
                 paperMarginBottom={14}
               >
                 <CustomerReceptionPrintDocument reception={reception} variant="items" />
@@ -163,7 +163,7 @@ export default function Page() {
                 paperWidth={210}
                 paperHeight={297}
                 paperMarginX={12}
-                paperMarginTop={12}
+                paperMarginTop={7}
                 paperMarginBottom={14}
               >
                 <CustomerReceptionPrintDocument reception={reception} variant="units" />

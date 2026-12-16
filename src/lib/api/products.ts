@@ -10,6 +10,8 @@ import type {
   UpdateProductDto,
   CreateProductDimensionDto,
   UpdateProductDimensionDto,
+  DeleteProductDimensionDto,
+  ProductDimensionDeleteImpact,
   SetProductProductionRoutesDto,
   SetProductPricingFactorDto,
 } from "@/types/product";
@@ -158,6 +160,41 @@ const productsApi = {
   }) {
     return await privateRequest<ProductDimension>({
       method: "PUT",
+      url: `products/${code}/dimensions/${dimensionId}`,
+      data: dto,
+    });
+  },
+
+  async getDimensionDeleteImpact({
+    privateRequest,
+    code,
+    dimensionId,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<ProductDimensionDeleteImpact>({
+      url: `products/${code}/dimensions/${dimensionId}/delete-impact`,
+      signal,
+    });
+  },
+
+  async deleteDimension({
+    privateRequest,
+    code,
+    dimensionId,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    dto: DeleteProductDimensionDto;
+  }) {
+    return await privateRequest<void>({
+      method: "DELETE",
       url: `products/${code}/dimensions/${dimensionId}`,
       data: dto,
     });

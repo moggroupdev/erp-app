@@ -29,6 +29,22 @@ export type ProductDimension = {
   notes: string | null;
   createdAt: Date;
   createdBy: string;
+  /** Set by `GET products/:code/dimensions`; absent on dimensions nested in product lists. */
+  hasBomItems?: boolean;
+};
+
+export type ProductDimensionDeleteReferenceGroupKey =
+  | "bom_items"
+  | "inquiry_items"
+  | "preview_items"
+  | "offer_items"
+  | "contract_items";
+
+export type ProductDimensionDeleteImpact = {
+  canDelete: boolean;
+  bomItemCount: number;
+  totalReferenceCount: number;
+  groups: { key: ProductDimensionDeleteReferenceGroupKey; count: number }[];
 };
 
 export type ProductWithDimensions = Product & { dimensions: ProductDimension[] };
@@ -66,9 +82,10 @@ export type CreateProductDimensionDto = {
   notes: string | null;
 };
 
-export type UpdateProductDimensionDto = {
-  isStandard: boolean | null;
-  notes: string | null;
+export type UpdateProductDimensionDto = CreateProductDimensionDto;
+
+export type DeleteProductDimensionDto = {
+  confirmationCode: string;
 };
 
 export type CreateProductProductionRouteDto = {

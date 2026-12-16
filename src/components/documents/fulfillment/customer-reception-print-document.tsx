@@ -3,10 +3,7 @@ import {
   aggregateReceptionProductItems,
   partitionReceptionItemsByKind,
 } from "@/app/[locale]/(inner)/fulfillment/receptions/helpers";
-import {
-  getSalesLineKindLabel,
-  SALES_LINE_KINDS,
-} from "@/lib/constants/enums/derived/sales-line-kinds";
+import { getSalesLineKindLabel, SALES_LINE_KINDS } from "@/lib/constants/enums/derived/sales-line-kinds";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
@@ -30,11 +27,16 @@ type CustomerReceptionPrintDocumentProps = {
  * Shared fixed widths for items-variant tables.
  * # / entity / البيان / qty align across kinds; materials insert الوحدة before notes.
  */
-const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "23%"] as const;
-const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "8%", "15%"] as const;
+const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "22%", "46%", "8%", "19%"] as const;
+const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "22%", "46%", "8%", "8%", "11%"] as const;
 
 function lineDescription(title: string | null | undefined) {
-  return title?.trim() || "-";
+  const text = title
+    ?.split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+  return text || "-";
 }
 
 function uniqueLineNotes(units: CustomerReceptionProductItem[]) {
@@ -110,10 +112,7 @@ function ProductItemsSummaryPrintTable({
       columnWidths={[...ITEMS_VARIANT_COLUMN_WIDTHS]}
       noWrapIndexes={[0, 3]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
-      emptyLabel={translate(
-        "No product lines on this reception voucher",
-        "لا توجد بنود منتجات في سند الاستلام هذا",
-      )}
+      emptyLabel={translate("No product lines on this reception voucher", "لا توجد بنود منتجات في سند الاستلام هذا")}
     />
   );
 }
@@ -127,12 +126,7 @@ function ProductItemsUnitsPrintTable({
   dimensionUnit: string;
   translate: (en: string, ar: string) => string;
 }) {
-  const headers = [
-    "#",
-    translate("Product", "المنتج"),
-    translate("Description", "البيان"),
-    translate("Notes", "الملاحظات"),
-  ];
+  const headers = ["#", translate("Product", "المنتج"), translate("Description", "البيان"), translate("Notes", "الملاحظات")];
 
   const rows = items.map((item, index) => [
     String(index + 1),
@@ -151,14 +145,93 @@ function ProductItemsUnitsPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={["5%", "26%", "38%", "31%"]}
+      columnWidths={["5%", "22%", "46%", "27%"]}
       noWrapIndexes={[0]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
-      emptyLabel={translate(
-        "No product units on this reception voucher",
-        "لا توجد وحدات منتجات في سند الاستلام هذا",
-      )}
+      emptyLabel={translate("No product units on this reception voucher", "لا توجد وحدات منتجات في سند الاستلام هذا")}
     />
+  );
+}
+
+function DepartmentSignature({ title }: { title: string }) {
+  return (
+    <div className="flex h-full min-w-0 flex-col items-center text-center">
+      <p className="text-[9px] leading-snug font-medium text-gray-800">{title}</p>
+      <div className="mt-auto w-full border-b border-dotted border-gray-500 pt-7" />
+    </div>
+  );
+}
+
+function WriteInLine({ label }: { label: string }) {
+  return (
+    <div className="flex items-end gap-1.5">
+      <span className="shrink-0 text-[9px] leading-none font-medium text-gray-800">{label}:</span>
+      <span className="mb-px min-w-0 flex-1 border-b border-dotted border-gray-500" />
+    </div>
+  );
+}
+
+function ReceptionSignoff({ translate }: { translate: (en: string, ar: string) => string }) {
+  const departments = [
+    translate("Customer delivery", "تسليم العملاء"),
+    translate("Security", "الأمن"),
+    translate("Quality management", "إدارة الجودة"),
+    translate("Planning management", "إدارة التخطيط"),
+    translate("Projects management", "إدارة المشروعات"),
+    translate("Accounts", "الحسابات"),
+    translate("Approved", "يعتمد،،،"),
+  ];
+
+  const receiverFields = [
+    translate("Name", "الاسم"),
+    translate("ID number", "رقم البطاقة"),
+    translate("Vehicle number", "رقم السيارة"),
+    translate("Signature", "التوقيع"),
+    translate("License number", "رقم الرخصة"),
+  ];
+
+  return (
+    <section className="flex break-inside-avoid flex-col gap-8 pt-2">
+      <div className="grid grid-cols-7 items-stretch gap-3">
+        {departments.map((title) => (
+          <DepartmentSignature key={title} title={title} />
+        ))}
+      </div>
+
+      <div className="flex items-start gap-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <div className="text-center leading-relaxed font-medium text-gray-900">
+            <p className="text-[10px]">
+              {translate("I received the products listed above for the account of", "إستلمت المنتجات المبينة بعاليه لحساب")}{" "}
+              <span className="font-bold">{translate("MOG", "شركة موج")}</span>
+            </p>
+          </div>
+          <div className="flex flex-col gap-3">
+            {receiverFields.map((label) => (
+              <WriteInLine key={label} label={label} />
+            ))}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-6">
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <p className="text-[9px] leading-relaxed font-medium text-gray-900">
+              {translate(
+                "I received the products above after inspection and examination",
+                "استلمت المنتجات بعاليه بعد الفحص والمعاينة",
+              )}
+            </p>
+            <p className="text-[11px] font-bold text-gray-900">{translate("Customer signature", "توقيع العميل")}</p>
+            <div className="w-full border-b border-dotted border-gray-500 pt-6" />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <WriteInLine label={translate("Invoice number", "رقم الفاتورة")} />
+            <WriteInLine label={translate("Invoice date", "تاريخ الفاتورة")} />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -197,9 +270,7 @@ function MaterialItemsPrintTable({
     </span>,
     <SpaciousTextCell key="description">{lineDescription(item.title)}</SpaciousTextCell>,
     formatQuantity(item.quantity),
-    ...(includeUnit
-      ? [unitColumn === "value" ? getMaterialUnitLabel(item.unitOfMeasurementSelected, locale) : "-"]
-      : []),
+    ...(includeUnit ? [unitColumn === "value" ? getMaterialUnitLabel(item.unitOfMeasurementSelected, locale) : "-"] : []),
     <SpaciousTextCell key="notes">{item.notes?.trim() || "-"}</SpaciousTextCell>,
   ]);
 
@@ -207,9 +278,7 @@ function MaterialItemsPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={
-        includeUnit ? [...ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS] : [...ITEMS_VARIANT_COLUMN_WIDTHS]
-      }
+      columnWidths={includeUnit ? [...ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS] : [...ITEMS_VARIANT_COLUMN_WIDTHS]}
       noWrapIndexes={includeUnit ? [0, 3, 4] : [0, 3]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
       emptyLabel={emptyLabel}
@@ -261,11 +330,7 @@ export default function CustomerReceptionPrintDocument({
             <div className="flex flex-col gap-5">
               <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3 [&>div>span:last-child]:text-[11px]">
                 <PrintDetail label={translate("Customer", "العميل")} value={reception.customer.name} />
-                <PrintDetail
-                  label={translate("Contract review", "مراجعة العقد")}
-                  value={contractNumber ?? "-"}
-                  mono
-                />
+                <PrintDetail label={translate("Contract review", "مراجعة العقد")} value={contractNumber ?? "-"} mono />
                 <PrintDetail label={translate("Date", "التاريخ")} value={formatDate(reception.receivedAt, locale)} />
                 {reception.delivery ? (
                   <PrintDetail label={translate("Delivery", "النقل والتشوين")} value={reception.delivery.code} mono />
@@ -355,10 +420,16 @@ export default function CustomerReceptionPrintDocument({
                 </div>
               )}
 
-              <hr className="border-gray-300" />
+              <ReceptionSignoff translate={translate} />
 
-              <section className="grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-3 [&>div>span:last-child]:text-[11px]">
-                <PrintDetail label={translate("Printing date", "تاريخ الطباعة")} value={printedAt} />
+              <hr className="mt-6 border-gray-300" />
+
+              <section className="[&>div>span]:!text-[8px]">
+                <PrintDetail
+                  label={translate("Printing date", "تاريخ الطباعة")}
+                  value={printedAt}
+                  valueClassName="!text-[8px]"
+                />
               </section>
             </div>
           </td>

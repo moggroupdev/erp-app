@@ -15,6 +15,15 @@ export const PRODUCTS_DOMAIN = {
       },
     },
     {
+      key: "product_dimensions",
+      label: { en: "Product dimensions", ar: "مقاسات المنتجات" },
+      permissions: {
+        add_product_dimension: { en: "Add product dimension", ar: "إضافة مقاس منتج" },
+        update_product_dimension: { en: "Update product dimension", ar: "تحديث مقاس منتج" },
+        delete_product_dimension: { en: "Delete product dimension", ar: "حذف مقاس منتج" },
+      },
+    },
+    {
       key: "product_categories",
       label: { en: "Product categories", ar: "فئات المنتجات" },
       permissions: {
