@@ -5,7 +5,7 @@ import type { ContractProductDimension } from "@/types/contract";
 export type ProductUnitReception = {
   id: string;
   code: string;
-  legacyNumber: number | null;
+  legacyNumber: string | null;
   receivedAt: string;
   notes: string | null;
 };

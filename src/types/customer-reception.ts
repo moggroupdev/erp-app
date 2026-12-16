@@ -15,7 +15,7 @@ export type CreateCustomerReceptionMaterialItemDto = {
 
 export type CreateCustomerReceptionDto = {
   contractId: string;
-  legacyNumber: number;
+  legacyNumber: string;
   receivedAt: string;
   notes: string | null;
   items: CreateCustomerReceptionProductItemDto[];
@@ -36,7 +36,7 @@ export type CustomerReceptionListItem = {
   deliveryId: string | null;
   installationId: string | null;
   receivedAt: string;
-  legacyNumber: number | null;
+  legacyNumber: string | null;
   notes: string | null;
   createdAt: string;
   contract: { id: string; code: string; legacyNumber: string | null };
@@ -86,7 +86,7 @@ export type CustomerReceptionDetailed = {
   deliveryId: string | null;
   installationId: string | null;
   receivedAt: string;
-  legacyNumber: number | null;
+  legacyNumber: string | null;
   notes: string | null;
   createdAt: string;
   contract: { id: string; code: string; legacyNumber: string | null };

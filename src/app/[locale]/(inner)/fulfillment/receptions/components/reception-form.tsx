@@ -205,7 +205,7 @@ export default function ReceptionForm({
   useDocumentTitle(pageTitleLabel, "dashboard");
 
   const [contractId, setContractId] = useState<string | null>(initialContractId ?? null);
-  const [legacyNumber, setLegacyNumber] = useState<number | "">("");
+  const [legacyNumber, setLegacyNumber] = useState("");
   const [receivedAt, setReceivedAt] = useState<string | null>(toDatePickerValue(new Date()));
   const [notes, setNotes] = useState("");
   const [productLines, setProductLines] = useState<ProductLineDraft[]>([]);
@@ -331,7 +331,7 @@ export default function ReceptionForm({
 
       const dto: CreateCustomerReceptionDto = {
         contractId: contractId!,
-        legacyNumber: Number(legacyNumber),
+        legacyNumber: legacyNumber.trim(),
         receivedAt: dateOnlyToTwoPmIso(receivedAt)!,
         notes: notes.trim() || null,
         items,
@@ -382,7 +382,7 @@ export default function ReceptionForm({
     setValidationError("");
     try {
       const result = await customerReceptionsApi.getNextLegacyNumber({ privateRequest });
-      setLegacyNumber(result.nextLegacyNumber);
+      setLegacyNumber(String(result.nextLegacyNumber));
     } catch (error) {
       setValidationError(getErrorMessage(locale, error));
     }
@@ -417,7 +417,7 @@ export default function ReceptionForm({
     }
 
     if (!isEdit) {
-      if (legacyNumber === "" || !Number.isInteger(Number(legacyNumber)) || Number(legacyNumber) <= 0) {
+      if (!legacyNumber.trim()) {
         return setValidationError(translate("Enter a valid paper reception number.", "أدخل رقم سند استلام ورقي صالحًا."));
       }
     }
@@ -558,15 +558,12 @@ export default function ReceptionForm({
               </div>
 
               <div className="flex items-end gap-2">
-                <NumberInput
+                <TextInput
                   className="flex-1"
                   label={translate("Reception voucher number", "رقم سند الاستلام")}
                   value={legacyNumber}
-                  onChange={(value) => setLegacyNumber(typeof value === "number" ? value : "")}
+                  onChange={(event) => setLegacyNumber(event.currentTarget.value)}
                   placeholder={translate("Enter reception voucher number", "أدخل رقم سند الاستلام")}
-                  min={1}
-                  allowDecimal={false}
-                  allowNegative={false}
                   required={!isEdit}
                   readOnly={isEdit}
                   radius="md"
