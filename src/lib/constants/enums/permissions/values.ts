@@ -39,6 +39,8 @@ export const PERMISSION_VALUES = [
   "read_customer_receptions",
   "add_customer_reception",
   "update_customer_reception",
+  "read_product_units",
+  "print_product_units_list",
   "add_material",
   "read_materials",
   "update_material",

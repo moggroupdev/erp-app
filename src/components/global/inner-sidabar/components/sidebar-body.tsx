@@ -69,7 +69,10 @@ export default function SidebarBody({
             const isActive =
               (entry.href ? isPathActive(pathname, entry.href) : false) ||
               entry.items.some((item) => isPathActive(pathname, item.href));
-            const activeChild = entry.items.find((item) => isPathActive(pathname, item.href));
+            // Most specific match wins (e.g. /products/units over /products).
+            const activeChild = entry.items
+              .filter((item) => isPathActive(pathname, item.href))
+              .sort((a, b) => b.href.length - a.href.length)[0];
             const expanded = collapsed ? false : (expandedGroups[entryKey] ?? isActive);
 
             return (

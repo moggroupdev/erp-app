@@ -15,6 +15,7 @@ import {
   Building2,
   ChartNoAxesCombined,
   ClipboardList,
+  Cpu,
   Factory,
   FileSearch,
   FileText,
@@ -156,10 +157,21 @@ export const sidebarConfig: SidebarEntryConfig[] = [
   },
   {
     label: { en: "Product Catalog", ar: "كتالوج المنتجات" },
-    href: "/products",
     icon: PackageSearch,
-    requiredPermission: PERMISSIONS.READ_PRODUCTS,
-    items: [],
+    items: [
+      {
+        label: { en: "Products", ar: "المنتجات" },
+        href: "/products",
+        icon: PackageSearch,
+        requiredPermission: PERMISSIONS.READ_PRODUCTS,
+      },
+      {
+        label: { en: "Product Units", ar: "المعدّات" },
+        href: "/products/units",
+        icon: Cpu,
+        requiredPermission: PERMISSIONS.READ_PRODUCT_UNITS,
+      },
+    ],
   },
   {
     label: { en: "Production Plans", ar: "خطط الإنتاج" },

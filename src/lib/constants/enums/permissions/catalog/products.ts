@@ -40,6 +40,14 @@ export const PRODUCTS_DOMAIN = {
       },
     },
     {
+      key: "product_units",
+      label: { en: "Product units", ar: "المعدّات" },
+      permissions: {
+        read_product_units: { en: "View product units", ar: "عرض المعدّات" },
+        print_product_units_list: { en: "Print product units list", ar: "طباعة قائمة المعدّات" },
+      },
+    },
+    {
       key: "product_boms",
       label: { en: "Product BOMs", ar: "قوائم مواد المنتجات" },
       permissions: {
