@@ -27,11 +27,16 @@ type CustomerReceptionPrintDocumentProps = {
  * Shared fixed widths for items-variant tables.
  * # / entity / البيان / qty align across kinds; materials insert الوحدة before notes.
  */
-const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "23%"] as const;
-const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "26%", "38%", "8%", "8%", "15%"] as const;
+const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "22%", "46%", "8%", "19%"] as const;
+const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "22%", "46%", "8%", "8%", "11%"] as const;
 
 function lineDescription(title: string | null | undefined) {
-  return title?.trim() || "-";
+  const text = title
+    ?.split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
+  return text || "-";
 }
 
 function uniqueLineNotes(units: CustomerReceptionProductItem[]) {
@@ -140,7 +145,7 @@ function ProductItemsUnitsPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={["5%", "26%", "38%", "31%"]}
+      columnWidths={["5%", "22%", "46%", "27%"]}
       noWrapIndexes={[0]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
       emptyLabel={translate("No product units on this reception voucher", "لا توجد وحدات منتجات في سند الاستلام هذا")}
