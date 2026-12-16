@@ -54,7 +54,7 @@ export default function LinesStep({
   clearStepError,
 }: LinesStepProps) {
   const { locale, translate, translation } = useI18n();
-  const canUpdateProduct = useHasPermission(PERMISSIONS.UPDATE_PRODUCT);
+  const canAddDimension = useHasPermission(PERMISSIONS.ADD_PRODUCT_DIMENSION);
   const [dimensionModalOpened, { open: openDimensionModal, close: closeDimensionModal }] = useDisclosure(false);
   const [dimensionLineKey, setDimensionLineKey] = useState<string | null>(null);
   const dimensionUnit = translation.productDimensionUnit;
@@ -196,7 +196,7 @@ export default function LinesStep({
                             required
                           />
                         </div>
-                        {canUpdateProduct && item.productCode && (
+                        {canAddDimension && item.productCode && (
                           <Tooltip label={translate("Add dimension", "إضافة مقاس")} withArrow>
                             <ActionIcon
                               type="button"

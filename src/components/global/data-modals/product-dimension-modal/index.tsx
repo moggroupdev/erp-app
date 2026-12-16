@@ -5,8 +5,9 @@ import usePrivateRequest from "@/hooks/use-private-request";
 import productsApi from "@/lib/api/products";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
-import type { ProductDimension } from "@/types/product";
-import { Button, Checkbox, NumberInput, SegmentedControl, Textarea } from "@mantine/core";
+import type { CreateProductDimensionDto, ProductDimension } from "@/types/product";
+import { Alert, Button, Checkbox, NumberInput, SegmentedControl, Textarea } from "@mantine/core";
+import { AlertTriangle } from "lucide-react";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
 
@@ -44,6 +45,9 @@ export default function ProductDimensionModal({
   const [notes, setNotes] = useState("");
 
   const isEditMode = !!dimensionToUpdate;
+  const hasBom = isEditMode && !!dimensionToUpdate?.hasBomItems;
+  const [confirming, setConfirming] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
 
   const initialEditNotes = dimensionToUpdate?.notes ?? null;
   const initialEditIsStandard = dimensionToUpdate?.isStandard ?? false;
@@ -77,21 +81,21 @@ export default function ProductDimensionModal({
     setNotes("");
   }, [opened, isFirstDimension, dimensionToUpdate]);
 
+  function buildDto(): CreateProductDimensionDto {
+    const isRectangular = mode === "rectangular";
+    return {
+      length: isRectangular ? Number(length) : null,
+      depth: isRectangular ? Number(depth) : null,
+      diameter: isRectangular ? null : Number(diameter),
+      height: Number(height),
+      isStandard,
+      notes: notes.trim() || null,
+    };
+  }
+
   const createMutation = useMutation({
     mutationFn: async () => {
-      const isRectangular = mode === "rectangular";
-      return await productsApi.addDimension({
-        privateRequest,
-        code: productCode,
-        dto: {
-          length: isRectangular ? Number(length) : null,
-          depth: isRectangular ? Number(depth) : null,
-          diameter: isRectangular ? null : Number(diameter),
-          height: Number(height),
-          isStandard,
-          notes: notes.trim() || null,
-        },
-      });
+      return await productsApi.addDimension({ privateRequest, code: productCode, dto: buildDto() });
     },
     onSuccess: async (dimension) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(productCode) });
@@ -109,19 +113,15 @@ export default function ProductDimensionModal({
         privateRequest,
         code: productCode,
         dimensionId: dimensionToUpdate.id,
-        dto: {
-          isStandard,
-          notes: notes.trim() || null,
-        },
+        dto: buildDto(),
       });
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(productCode) });
       await queryClient.invalidateQueries({ queryKey: queryKeys.products.dimensions(productCode) });
       await queryClient.invalidateQueries({ queryKey: queryKeys.boms.detail(dimensionToUpdate!.id) });
-      if (isStandard !== initialEditIsStandard) {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.products.lists() });
-      }
+      // Product lists embed dimensions (sizes and Standard flag).
+      await queryClient.invalidateQueries({ queryKey: queryKeys.products.lists() });
       handleClose();
     },
   });
@@ -132,11 +132,6 @@ export default function ProductDimensionModal({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setValidationError("");
-
-    if (isEditMode) {
-      updateMutation.mutate();
-      return;
-    }
 
     const normalizedHeight = Number(height);
     if (Number.isNaN(normalizedHeight) || normalizedHeight < 0)
@@ -155,13 +150,19 @@ export default function ProductDimensionModal({
         return setValidationError(translate("Diameter must be a non-negative number.", "يجب أن يكون القطر رقماً غير سالب."));
     }
 
-    createMutation.mutate();
+    if (!isEditMode) return createMutation.mutate();
+
+    // A dimension with BOM lines needs an explicit second step before saving.
+    if (hasBom && !confirming) return setConfirming(true);
+    updateMutation.mutate();
   }
 
   function handleClose() {
     close();
     setTimeout(() => {
       reset();
+      setConfirming(false);
+      setAcknowledged(false);
       setValidationError("");
       createMutation.reset();
       updateMutation.reset();
@@ -169,30 +170,100 @@ export default function ProductDimensionModal({
     }, 250);
   }
 
-  const title = isEditMode
-    ? translate("Edit Dimension", "تعديل المقاس")
-    : translate("Add New Dimension", "إضافة مقاس جديد");
+  const title = confirming
+    ? translate("Confirm dimension update", "تأكيد تحديث المقاس")
+    : isEditMode
+      ? translate("Edit Dimension", "تعديل المقاس")
+      : translate("Add New Dimension", "إضافة مقاس جديد");
   const unit = translation.productDimensionUnit;
 
-  const isReadyToSubmit = isEditMode
-    ? (notes.trim() || null) !== initialEditNotes || isStandard !== initialEditIsStandard
-    : height !== "" && (mode === "rectangular" ? length !== "" && depth !== "" : diameter !== "");
+  const hasRequiredMeasurements =
+    height !== "" && (mode === "rectangular" ? length !== "" && depth !== "" : diameter !== "");
+
+  function hasEditChanges() {
+    if (!dimensionToUpdate) return false;
+    const dto = buildDto();
+    return (
+      dto.length !== (dimensionToUpdate.length ?? null) ||
+      dto.depth !== (dimensionToUpdate.depth ?? null) ||
+      dto.diameter !== (dimensionToUpdate.diameter ?? null) ||
+      dto.height !== Number(dimensionToUpdate.height) ||
+      dto.notes !== initialEditNotes ||
+      isStandard !== initialEditIsStandard
+    );
+  }
+
+  const isReadyToSubmit = isEditMode ? hasRequiredMeasurements && hasEditChanges() : hasRequiredMeasurements;
 
   return (
     <Modal opened={opened} onClose={handleClose} title={title} size="lg">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        {!isEditMode && (
-          <SegmentedControl
-            value={mode}
-            onChange={(value) => setMode(value as DimensionMode)}
-            data={[
-              { value: "rectangular", label: translate("Length & Depth", "الطول والعمق") },
-              { value: "cylindrical", label: translate("Diameter", "القطر") },
-            ]}
-            fullWidth
-            radius="md"
+      {confirming && (
+        <div className="flex flex-col gap-3">
+          <Alert color="ochre" radius="md" icon={<AlertTriangle size={15} />}>
+            {translate(
+              "This dimension has a BOM. Changing it affects the BOM and every document that uses this dimension. Review the BOM after saving.",
+              "لهذا المقاس قائمة مواد. تعديله يؤثر على قائمة المواد وعلى كل مستند يستخدم هذا المقاس. راجع قائمة المواد بعد الحفظ.",
+            )}
+          </Alert>
+
+          <Checkbox
+            checked={acknowledged}
+            onChange={(e) => setAcknowledged(e.currentTarget.checked)}
+            label={translate(
+              "I understand and want to update this dimension.",
+              "أفهم ذلك وأريد تحديث هذا المقاس.",
+            )}
           />
+
+          <div className="flex gap-2">
+            <Button
+              variant="light"
+              color="dark"
+              radius="md"
+              onClick={() => {
+                setConfirming(false);
+                setAcknowledged(false);
+              }}
+              disabled={updateMutation.isPending}
+              fullWidth
+            >
+              {translate("Back", "رجوع")}
+            </Button>
+            <Button
+              radius="md"
+              loading={updateMutation.isPending}
+              disabled={!acknowledged}
+              onClick={() => updateMutation.mutate()}
+              fullWidth
+            >
+              {translate("Confirm update", "تأكيد التحديث")}
+            </Button>
+          </div>
+
+          {error && <ErrorAlert error={error} />}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className={confirming ? "hidden" : "flex flex-col gap-3"}>
+        {hasBom && (
+          <Alert color="ochre" radius="md" icon={<AlertTriangle size={15} />}>
+            {translate(
+              "This dimension has a BOM. Updating it affects the BOM and documents that use it, and you will be asked to confirm.",
+              "لهذا المقاس قائمة مواد. تحديثه يؤثر على قائمة المواد والمستندات التي تستخدمه، وسيُطلب منك التأكيد.",
+            )}
+          </Alert>
         )}
+
+        <SegmentedControl
+          value={mode}
+          onChange={(value) => setMode(value as DimensionMode)}
+          data={[
+            { value: "rectangular", label: translate("Length & Depth", "الطول والعمق") },
+            { value: "cylindrical", label: translate("Diameter", "القطر") },
+          ]}
+          fullWidth
+          radius="md"
+        />
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
           {mode === "rectangular" ? (
@@ -207,7 +278,6 @@ export default function ProductDimensionModal({
                 decimalScale={6}
                 required
                 radius="md"
-                disabled={isEditMode}
               />
 
               <NumberInput
@@ -220,7 +290,6 @@ export default function ProductDimensionModal({
                 decimalScale={6}
                 required
                 radius="md"
-                disabled={isEditMode}
               />
             </>
           ) : (
@@ -234,7 +303,6 @@ export default function ProductDimensionModal({
               decimalScale={6}
               required
               radius="md"
-              disabled={isEditMode}
             />
           )}
 
@@ -248,7 +316,6 @@ export default function ProductDimensionModal({
             decimalScale={6}
             required
             radius="md"
-            disabled={isEditMode}
           />
         </div>
 

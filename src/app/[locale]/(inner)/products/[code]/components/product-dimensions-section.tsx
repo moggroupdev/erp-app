@@ -13,11 +13,12 @@ import {
 } from "@/lib/constants/enums/product-bom-status";
 import type { ProductDimension, ProductWithCreator } from "@/types/product";
 import { ActionIcon, Badge, Button, FloatingPosition, Menu, Table, Tooltip } from "@mantine/core";
-import { Box, Pencil, Plus, Star } from "lucide-react";
+import { Box, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import EmptySection from "@/components/ui/sections/empty";
 import ActionsMenu from "@/components/ui/actions-menu";
 import { EmptyValue } from "@/components/ui/entity-details";
 import ProductDimensionModal from "@/components/global/data-modals/product-dimension-modal";
+import DeleteDimensionModal from "./delete-dimension-modal";
 
 export default function ProductDimensionsSection({
   product,
@@ -29,11 +30,15 @@ export default function ProductDimensionsSection({
   const { locale, translate, translation } = useI18n();
   const getLocalizedHref = useLocaleHref();
 
-  const canUpdateProduct = useHasPermission(PERMISSIONS.UPDATE_PRODUCT);
+  const canAddDimension = useHasPermission(PERMISSIONS.ADD_PRODUCT_DIMENSION);
+  const canUpdateDimension = useHasPermission(PERMISSIONS.UPDATE_PRODUCT_DIMENSION);
+  const canDeleteDimension = useHasPermission(PERMISSIONS.DELETE_PRODUCT_DIMENSION);
   const manufactured = isManufactured(product.sourceType);
 
   const [dimensionModalOpened, { open: openDimensionModal, close: closeDimensionModal }] = useDisclosure(false);
   const [dimensionToUpdate, setDimensionToUpdate] = useState<ProductDimension | null>(null);
+  const [deleteModalOpened, { open: openDeleteModal, close: closeDeleteModal }] = useDisclosure(false);
+  const [dimensionToDelete, setDimensionToDelete] = useState<ProductDimension | null>(null);
 
   // Schema: each row is (length + depth) XOR diameter. Show only columns that appear in the list.
   const showLengthDepth = dimensions.some((d) => d.length != null && d.depth != null);
@@ -49,6 +54,16 @@ export default function ProductDimensionsSection({
     openDimensionModal();
   }
 
+  function handleOpenDeleteModal(dimension: ProductDimension) {
+    setDimensionToDelete(dimension);
+    openDeleteModal();
+  }
+
+  function handleCloseDeleteModal() {
+    closeDeleteModal();
+    setDimensionToDelete(null);
+  }
+
   return (
     <section className="mt-4 flex flex-col gap-4">
       <ProductDimensionModal
@@ -58,6 +73,12 @@ export default function ProductDimensionsSection({
         isFirstDimension={dimensions.length === 0}
         dimensionToUpdate={dimensionToUpdate}
         setDimensionToUpdate={setDimensionToUpdate}
+      />
+      <DeleteDimensionModal
+        opened={deleteModalOpened}
+        close={handleCloseDeleteModal}
+        productCode={product.code}
+        dimension={dimensionToDelete}
       />
 
       <div className="flex items-center justify-between gap-3">
@@ -76,7 +97,7 @@ export default function ProductDimensionsSection({
         </div>
 
         <ActionsMenu>
-          {canUpdateProduct && (
+          {canAddDimension && (
             <Menu.Item leftSection={<Plus size={14} />} onClick={handleOpenCreateModal}>
               {translate("Add New Dimension", "إضافة مقاس جديد")}
             </Menu.Item>
@@ -121,7 +142,7 @@ export default function ProductDimensionsSection({
                     {translate("BOM Status", "حالة قائمة المواد")}
                   </Table.Th>
                 )}
-                {(manufactured || canUpdateProduct) && <Table.Th />}
+                {(manufactured || canUpdateDimension || canDeleteDimension) && <Table.Th />}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -163,10 +184,10 @@ export default function ProductDimensionsSection({
                       </Badge>
                     </Table.Td>
                   )}
-                  {(manufactured || canUpdateProduct) && (
+                  {(manufactured || canUpdateDimension || canDeleteDimension) && (
                     <Table.Td w={0}>
                       <div className="flex items-center justify-end gap-1.5">
-                        {canUpdateProduct && (
+                        {canUpdateDimension && (
                           <Tooltip
                             withArrow
                             offset={10}
@@ -183,6 +204,36 @@ export default function ProductDimensionsSection({
                             >
                               <Pencil size={14} />
                             </ActionIcon>
+                          </Tooltip>
+                        )}
+                        {canDeleteDimension && (
+                          <Tooltip
+                            withArrow
+                            offset={10}
+                            label={
+                              dimension.hasBomItems
+                                ? translate(
+                                    "Cannot delete a dimension that has BOM items",
+                                    "لا يمكن حذف مقاس يحتوي على بنود قائمة مواد",
+                                  )
+                                : translate("Delete dimension", "حذف المقاس")
+                            }
+                            position={translate("right", "left") as FloatingPosition}
+                          >
+                            {/* Wrapper keeps the tooltip working while the button is disabled. */}
+                            <span>
+                              <ActionIcon
+                                variant="subtle"
+                                color="clay"
+                                size="sm"
+                                radius="md"
+                                disabled={!!dimension.hasBomItems}
+                                onClick={() => handleOpenDeleteModal(dimension)}
+                                aria-label={translate("Delete dimension", "حذف المقاس")}
+                              >
+                                <Trash2 size={14} />
+                              </ActionIcon>
+                            </span>
                           </Tooltip>
                         )}
                         {manufactured && (
