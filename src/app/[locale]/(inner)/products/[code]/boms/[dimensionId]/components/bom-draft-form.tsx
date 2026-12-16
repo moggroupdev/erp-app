@@ -357,9 +357,35 @@ export default function BomDraftForm({
     return target.closest('[aria-expanded="true"]') !== null;
   }
 
+  // Option to pick when Enter is pressed in an open material dropdown: hovered, then arrow-highlighted, then first.
+  function getOpenMaterialOption(target: EventTarget | null) {
+    if (!(target instanceof Element) || !target.closest("[data-bom-row-key]")) return null;
+
+    const input = target.closest("[data-expanded]");
+    const listId = input?.getAttribute("aria-controls");
+    const list = listId ? document.getElementById(listId) : null;
+    if (!list) return null;
+
+    const enabled = ":not([data-combobox-disabled])";
+    return (
+      list.querySelector<HTMLElement>(`[data-combobox-option]:hover${enabled}`) ??
+      list.querySelector<HTMLElement>(`[data-combobox-selected]${enabled}`) ??
+      list.querySelector<HTMLElement>(`[data-combobox-option]${enabled}`)
+    );
+  }
+
   function handleTableKeyDown(e: React.KeyboardEvent) {
     if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
     if ((e.target as HTMLElement).closest("button")) return;
+
+    const openOption = getOpenMaterialOption(e.target);
+    if (openOption) {
+      e.preventDefault();
+      e.stopPropagation();
+      openOption.click();
+      return;
+    }
+
     if (isOpenListboxTarget(e.target)) return;
 
     e.preventDefault();
