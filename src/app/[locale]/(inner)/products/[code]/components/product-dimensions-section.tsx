@@ -18,7 +18,6 @@ import EmptySection from "@/components/ui/sections/empty";
 import ActionsMenu from "@/components/ui/actions-menu";
 import { EmptyValue } from "@/components/ui/entity-details";
 import ProductDimensionModal from "@/components/global/data-modals/product-dimension-modal";
-import ProductDimensionDrawingsModal from "@/components/global/data-modals/product-dimension-drawings-modal";
 import DeleteDimensionModal from "./delete-dimension-modal";
 
 export default function ProductDimensionsSection({
@@ -37,9 +36,6 @@ export default function ProductDimensionsSection({
   const canReadDrawings = useHasPermission(PERMISSIONS.READ_PRODUCT_DIMENSION_DRAWINGS);
   const manufactured = isManufactured(product.sourceType);
 
-  const [drawingsModalOpened, { open: openDrawingsModal, close: closeDrawingsModal }] = useDisclosure(false);
-  const [dimensionForDrawings, setDimensionForDrawings] = useState<ProductDimension | null>(null);
-
   const [dimensionModalOpened, { open: openDimensionModal, close: closeDimensionModal }] = useDisclosure(false);
   const [dimensionToUpdate, setDimensionToUpdate] = useState<ProductDimension | null>(null);
   const [deleteModalOpened, { open: openDeleteModal, close: closeDeleteModal }] = useDisclosure(false);
@@ -57,11 +53,6 @@ export default function ProductDimensionsSection({
   function handleOpenEditModal(dimension: ProductDimension) {
     setDimensionToUpdate(dimension);
     openDimensionModal();
-  }
-
-  function handleOpenDrawingsModal(dimension: ProductDimension) {
-    setDimensionForDrawings(dimension);
-    openDrawingsModal();
   }
 
   function handleOpenDeleteModal(dimension: ProductDimension) {
@@ -83,12 +74,6 @@ export default function ProductDimensionsSection({
         isFirstDimension={dimensions.length === 0}
         dimensionToUpdate={dimensionToUpdate}
         setDimensionToUpdate={setDimensionToUpdate}
-      />
-      <ProductDimensionDrawingsModal
-        opened={drawingsModalOpened}
-        close={closeDrawingsModal}
-        productCode={product.code}
-        dimension={dimensionForDrawings}
       />
       <DeleteDimensionModal
         opened={deleteModalOpened}
@@ -211,11 +196,12 @@ export default function ProductDimensionsSection({
                             position={translate("right", "left") as FloatingPosition}
                           >
                             <ActionIcon
+                              component={Link}
+                              href={getLocalizedHref(`/products/${product.code}/drawings/${dimension.id}`)}
                               variant="subtle"
                               color="gray"
                               size="sm"
                               radius="md"
-                              onClick={() => handleOpenDrawingsModal(dimension)}
                               aria-label={translate("Working drawings", "الرسومات التنفيذية")}
                             >
                               <FileText size={14} />

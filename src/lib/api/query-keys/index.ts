@@ -102,6 +102,8 @@ export const queryKeys = {
       [...queryKeys.products.dimensions(code), dimensionId, "delete-impact"] as const,
     dimensionDrawings: (code: string, dimensionId: string) =>
       [...queryKeys.products.dimensions(code), dimensionId, "drawings"] as const,
+    dimensionDrawingFile: (code: string, dimensionId: string, drawingId: string) =>
+      [...queryKeys.products.dimensionDrawings(code, dimensionId), drawingId, "file"] as const,
     productionRoutes: (code: string) => [...queryKeys.products.detail(code), "production-routes"] as const,
   },
   materials: {

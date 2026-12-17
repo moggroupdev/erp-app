@@ -17,6 +17,7 @@ import type {
   SetProductPricingFactorDto,
 } from "@/types/product";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
+import type { ProductDimensionDrawingKind } from "@/lib/constants/enums/derived/product-dimension-drawing-kinds";
 
 export type ProductExcelColumnOptions = {
   reviewEstimate?: boolean;
@@ -298,6 +299,48 @@ const productsApi = {
       params: { _t: Date.now() },
       download: true,
       filename: originalFilename,
+    });
+  },
+
+  /** Raw file for in-browser preview (the endpoint needs the bearer header, so it can't be a plain src). */
+  async getDimensionDrawingFileBlob({
+    privateRequest,
+    code,
+    dimensionId,
+    drawingId,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    drawingId: string;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<Blob>({
+      url: `products/${code}/dimensions/${dimensionId}/drawings/${drawingId}/file`,
+      blob: true,
+      signal,
+    });
+  },
+
+  async downloadDimensionDrawingsArchive({
+    privateRequest,
+    code,
+    dimensionId,
+    kind,
+    filename,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    kind: ProductDimensionDrawingKind;
+    filename: string;
+  }) {
+    return await privateRequest<null>({
+      url: `products/${code}/dimensions/${dimensionId}/drawings/archive`,
+      params: { kind, _t: Date.now() },
+      download: true,
+      filename,
     });
   },
 
