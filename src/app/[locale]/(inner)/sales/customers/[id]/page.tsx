@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
+import { useI18n } from "@/lib/i18n/hooks";
 import { useDisclosure } from "@mantine/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -13,8 +13,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { Menu } from "@mantine/core";
-import Link from "next/link";
-import { Ban, BarChart3, MapPin, Merge, Pencil, Undo2, UserRound } from "lucide-react";
+import { Ban, MapPin, Merge, Pencil, Undo2, UserRound } from "lucide-react";
 import BlacklistConfirmModal from "@/components/ui/blacklist-confirm-modal";
 import LayoutBox from "@/components/ui/layout-box";
 import RefetchButton from "@/components/ui/refetch-button";
@@ -29,13 +28,13 @@ import ContactPersonModal from "@/components/global/data-modals/contact-person-m
 import ContactPersonCard from "@/components/global/contact-person-card";
 import CustomerDetails from "./components/customer-details";
 import CustomerContractReviews from "./components/contract-reviews";
+import CustomerQuickLinks from "./components/quick-links";
 import MergeCustomerModal from "./components/merge-customer-modal";
 
 const PAGE_TITLE = { en: "Customer Data", ar: "ملف العميل" };
 
 export default function Page() {
   const { locale, translate } = useI18n();
-  const getLocalizedHref = useLocaleHref();
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
@@ -43,8 +42,6 @@ export default function Page() {
   const canUpdateCustomer = useHasPermission(PERMISSIONS.UPDATE_CUSTOMER);
   const canMergeCustomers = useHasPermission(PERMISSIONS.MERGE_CUSTOMERS);
   const canReadContracts = useHasPermission(PERMISSIONS.READ_CONTRACTS);
-  const canReadSalesCustomerReport = useHasPermission(PERMISSIONS.READ_SALES_CUSTOMER_REPORT);
-
   const customerQuery = useQuery({
     queryKey: queryKeys.customers.detail(id),
     queryFn: ({ signal }) => customersApi.get({ privateRequest, id, signal }),
@@ -132,15 +129,6 @@ export default function Page() {
           <div className="flex items-center gap-3">
             <RefetchButton isFetching={loading} onRefetch={handleRetry} />
             <ActionsMenu>
-              {customer && canReadSalesCustomerReport && (
-                <Menu.Item
-                  component={Link}
-                  href={getLocalizedHref(`/reports/sales/customer-sales?customerId=${customer.id}`)}
-                  leftSection={<BarChart3 size={14} />}
-                >
-                  {translate("Customer sales report", "تقرير مبيعات العميل")}
-                </Menu.Item>
-              )}
               {customer && canEditCustomer && (
                 <Menu.Item leftSection={<Pencil size={14} />} onClick={openUpdateModal}>
                   {translate("Edit customer", "تعديل العميل")}
@@ -273,6 +261,8 @@ export default function Page() {
             </section>
 
             {canReadContracts && <CustomerContractReviews customerId={customer.id} />}
+
+            <CustomerQuickLinks customerId={customer.id} />
           </>
         )
       )}
