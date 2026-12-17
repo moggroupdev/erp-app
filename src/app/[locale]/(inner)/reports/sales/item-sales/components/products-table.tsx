@@ -124,6 +124,27 @@ export default function ProductsTable({ data }: { data: SalesItemSalesProductRow
                       </Table.Tr>
                     ))}
                   </Table.Tbody>
+                  <Table.Tfoot className="bg-gray-50">
+                    <Table.Tr className="h-10 border-t border-b-0! border-gray-200 text-gray-700">
+                      <Table.Th className={rankingTableColumns.index} />
+                      <Table.Th className={rankingTableColumns.name}>
+                        {translate("Total", "الإجمالي")}
+                        <span className="ms-1 font-normal text-gray-500">({group.mainCategoryTitle})</span>
+                      </Table.Th>
+                      <Table.Th className={rankingTableColumns.code} />
+                      <Table.Th className={rankingTableColumns.quantity}>
+                        {formatQuantity(group.products.reduce((sum, row) => sum + row.totalQuantity, 0))}
+                      </Table.Th>
+                      {/* A contract can repeat across products, so contract reviews are not summed. */}
+                      <Table.Th className={`${rankingTableColumns.contracts} font-normal text-gray-400`}>-</Table.Th>
+                      <Table.Th className={`${rankingTableColumns.amount} font-semibold`}>
+                        {formatMoney(group.products.reduce((sum, row) => sum + row.totalAmount, 0))}
+                      </Table.Th>
+                      <Table.Th className={rankingTableColumns.unpriced}>
+                        {group.products.reduce((sum, row) => sum + row.unpricedLineCount, 0)}
+                      </Table.Th>
+                    </Table.Tr>
+                  </Table.Tfoot>
                 </Table>
               </div>
             </section>

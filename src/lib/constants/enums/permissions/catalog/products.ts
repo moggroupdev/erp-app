@@ -24,6 +24,28 @@ export const PRODUCTS_DOMAIN = {
       },
     },
     {
+      key: "product_dimension_drawings",
+      label: { en: "Product dimension drawings", ar: "رسومات مقاسات المنتجات" },
+      permissions: {
+        read_product_dimension_drawings: {
+          en: "View product dimension drawings",
+          ar: "عرض رسومات مقاسات المنتجات",
+        },
+        add_product_dimension_drawing: {
+          en: "Add product dimension drawing",
+          ar: "إضافة رسم لمقاس منتج",
+        },
+        update_product_dimension_drawing: {
+          en: "Update product dimension drawing",
+          ar: "تحديث رسم مقاس منتج",
+        },
+        delete_product_dimension_drawing: {
+          en: "Delete product dimension drawing",
+          ar: "حذف رسم مقاس منتج",
+        },
+      },
+    },
+    {
       key: "product_categories",
       label: { en: "Product categories", ar: "فئات المنتجات" },
       permissions: {

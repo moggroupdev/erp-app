@@ -28,6 +28,7 @@ import ContactPersonModal from "@/components/global/data-modals/contact-person-m
 import ContactPersonCard from "@/components/global/contact-person-card";
 import CustomerDetails from "./components/customer-details";
 import CustomerContractReviews from "./components/contract-reviews";
+import CustomerQuickLinks from "./components/quick-links";
 import MergeCustomerModal from "./components/merge-customer-modal";
 
 const PAGE_TITLE = { en: "Customer Data", ar: "ملف العميل" };
@@ -41,7 +42,6 @@ export default function Page() {
   const canUpdateCustomer = useHasPermission(PERMISSIONS.UPDATE_CUSTOMER);
   const canMergeCustomers = useHasPermission(PERMISSIONS.MERGE_CUSTOMERS);
   const canReadContracts = useHasPermission(PERMISSIONS.READ_CONTRACTS);
-
   const customerQuery = useQuery({
     queryKey: queryKeys.customers.detail(id),
     queryFn: ({ signal }) => customersApi.get({ privateRequest, id, signal }),
@@ -261,6 +261,8 @@ export default function Page() {
             </section>
 
             {canReadContracts && <CustomerContractReviews customerId={customer.id} />}
+
+            <CustomerQuickLinks customerId={customer.id} />
           </>
         )
       )}

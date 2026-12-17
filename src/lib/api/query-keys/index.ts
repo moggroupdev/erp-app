@@ -100,6 +100,10 @@ export const queryKeys = {
     dimensions: (code: string) => [...queryKeys.products.detail(code), "dimensions"] as const,
     dimensionDeleteImpact: (code: string, dimensionId: string) =>
       [...queryKeys.products.dimensions(code), dimensionId, "delete-impact"] as const,
+    dimensionDrawings: (code: string, dimensionId: string) =>
+      [...queryKeys.products.dimensions(code), dimensionId, "drawings"] as const,
+    dimensionDrawingFile: (code: string, dimensionId: string, drawingId: string) =>
+      [...queryKeys.products.dimensionDrawings(code, dimensionId), drawingId, "file"] as const,
     productionRoutes: (code: string) => [...queryKeys.products.detail(code), "production-routes"] as const,
   },
   materials: {
@@ -261,6 +265,8 @@ export const queryKeys = {
       }) => [...queryKeys.reports.sales.all, "item-sales", filters] as const,
       productHistory: (productCode: string, filters?: { from?: string; to?: string }) =>
         [...queryKeys.reports.sales.all, "product-history", productCode, filters] as const,
+      customerSales: (customerId: string, filters?: { from?: string; to?: string; sort?: string }) =>
+        [...queryKeys.reports.sales.all, "customer-sales", customerId, filters] as const,
     },
   },
   dashboard: {

@@ -49,6 +49,15 @@ export type ProductDimensionDeleteImpact = {
 
 export type ProductWithDimensions = Product & { dimensions: ProductDimension[] };
 
+export type ProductDimensionDrawing = {
+  id: string;
+  productDimensionId: string;
+  title: string;
+  originalFilename: string;
+  createdAt: Date;
+  createdBy: string;
+};
+
 export type ProductProductionRoute = {
   id: string;
   productCode: string;

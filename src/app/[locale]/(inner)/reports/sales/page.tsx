@@ -76,6 +76,19 @@ export default function Page() {
               }}
             />
           </PermissionGuard>
+
+          <PermissionGuard permission={PERMISSIONS.READ_SALES_CUSTOMER_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Customer Sales", ar: "مبيعات العميل" },
+                description: {
+                  en: "Contract reviews, totals, monthly trend, and products and materials bought by one selected customer.",
+                  ar: "مراجعات العقود والإجماليات والاتجاه الشهري والمنتجات والمواد التي اشتراها عميل محدد.",
+                },
+                href: "/reports/sales/customer-sales",
+              }}
+            />
+          </PermissionGuard>
         </div>
       </main>
     </div>

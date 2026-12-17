@@ -373,6 +373,7 @@ Typical list/detail body: `isFetching` → `LoadingSection` → else `ErrorSecti
 - Icons: prefer `lucide-react`.
 - Do **not** use heavy hover translate/lift (`translate-y`, etc.) or heavy hover shadow changes on cards and list items. Prefer quiet hover.
 - **Repeated same-format tables:** When a page or printable document renders **more than one** table of the same format (same columns / same entity shape — e.g. category-grouped BOM rows), give columns **fixed widths** (`table-fixed` / `w-full` plus shared `%` or pixel widths on headers) so columns align across tables. Not required when the page has only one such table.
+- **Printable documents (page breaks):** Never let a heading (section title, category label, sub-label) land at the bottom of a page with its content on the next. Use `PrintSectionHeading` for section titles (it already has `break-after-avoid`); for any other label placed above a `PrintTable`, add `break-after-avoid` to it. Do not use `text-nowrap` header cells that collide in narrow fixed columns; pass `wrapHeaders` to `PrintTable`.
 - **Material units:** Two storage conventions coexist:
   - **Entered-unit storage** (BOMs, requisitions, legacy issue permits): `quantity` is stored in `unitOfMeasurementSelected` as entered. Use `formatEnteredQuantityForDisplay` when toggling display units.
   - **Base-unit storage** (`materials.quantity`, inventory, purchasing reports): quantities are in the material's base unit. Use `UnitToggle` with `formatBaseQuantityForDisplay` / `toDisplayUnitPrice` for display-only conversion.

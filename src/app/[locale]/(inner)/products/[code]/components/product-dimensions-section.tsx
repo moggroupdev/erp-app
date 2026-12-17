@@ -12,8 +12,8 @@ import {
   getProductBomStatusLabel,
 } from "@/lib/constants/enums/product-bom-status";
 import type { ProductDimension, ProductWithCreator } from "@/types/product";
-import { ActionIcon, Badge, Button, FloatingPosition, Menu, Table, Tooltip } from "@mantine/core";
-import { Box, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { ActionIcon, Badge, Menu, Table } from "@mantine/core";
+import { Box, FileText, ListChecks, MoreVertical, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import EmptySection from "@/components/ui/sections/empty";
 import ActionsMenu from "@/components/ui/actions-menu";
 import { EmptyValue } from "@/components/ui/entity-details";
@@ -33,6 +33,7 @@ export default function ProductDimensionsSection({
   const canAddDimension = useHasPermission(PERMISSIONS.ADD_PRODUCT_DIMENSION);
   const canUpdateDimension = useHasPermission(PERMISSIONS.UPDATE_PRODUCT_DIMENSION);
   const canDeleteDimension = useHasPermission(PERMISSIONS.DELETE_PRODUCT_DIMENSION);
+  const canReadDrawings = useHasPermission(PERMISSIONS.READ_PRODUCT_DIMENSION_DRAWINGS);
   const manufactured = isManufactured(product.sourceType);
 
   const [dimensionModalOpened, { open: openDimensionModal, close: closeDimensionModal }] = useDisclosure(false);
@@ -142,7 +143,7 @@ export default function ProductDimensionsSection({
                     {translate("BOM Status", "حالة قائمة المواد")}
                   </Table.Th>
                 )}
-                {(manufactured || canUpdateDimension || canDeleteDimension) && <Table.Th />}
+                {(manufactured || canUpdateDimension || canDeleteDimension || canReadDrawings) && <Table.Th />}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -184,70 +185,59 @@ export default function ProductDimensionsSection({
                       </Badge>
                     </Table.Td>
                   )}
-                  {(manufactured || canUpdateDimension || canDeleteDimension) && (
+                  {(manufactured || canUpdateDimension || canDeleteDimension || canReadDrawings) && (
                     <Table.Td w={0}>
-                      <div className="flex items-center justify-end gap-1.5">
-                        {canUpdateDimension && (
-                          <Tooltip
-                            withArrow
-                            offset={10}
-                            label={translate("Edit dimension", "تعديل المقاس")}
-                            position={translate("right", "left") as FloatingPosition}
-                          >
+                      <div className="flex items-center justify-end">
+                        <Menu position="bottom-end" offset={8} withinPortal withArrow arrowPosition="center">
+                          <Menu.Target>
                             <ActionIcon
                               variant="subtle"
                               color="gray"
                               size="sm"
                               radius="md"
-                              onClick={() => handleOpenEditModal(dimension)}
-                              aria-label={translate("Edit dimension", "تعديل المقاس")}
+                              aria-label={translate("Actions", "الإجراءات")}
                             >
-                              <Pencil size={14} />
+                              <MoreVertical size={16} />
                             </ActionIcon>
-                          </Tooltip>
-                        )}
-                        {canDeleteDimension && (
-                          <Tooltip
-                            withArrow
-                            offset={10}
-                            label={
-                              dimension.hasBomItems
-                                ? translate(
-                                    "Cannot delete a dimension that has BOM items",
-                                    "لا يمكن حذف مقاس يحتوي على بنود قائمة مواد",
-                                  )
-                                : translate("Delete dimension", "حذف المقاس")
-                            }
-                            position={translate("right", "left") as FloatingPosition}
-                          >
-                            {/* Wrapper keeps the tooltip working while the button is disabled. */}
-                            <span>
-                              <ActionIcon
-                                variant="subtle"
+                          </Menu.Target>
+                          <Menu.Dropdown>
+                            {manufactured && (
+                              <Menu.Item
+                                component={Link}
+                                href={getLocalizedHref(`/products/${product.code}/boms/${dimension.id}`)}
+                                leftSection={<ListChecks size={14} />}
+                              >
+                                {translate("View BOM", "عرض قائمة المواد")}
+                              </Menu.Item>
+                            )}
+                            {canReadDrawings && (
+                              <Menu.Item
+                                component={Link}
+                                href={getLocalizedHref(`/products/${product.code}/drawings/${dimension.id}`)}
+                                leftSection={<FileText size={14} />}
+                              >
+                                {translate("Working drawings", "الرسومات التنفيذية")}
+                              </Menu.Item>
+                            )}
+                            {canUpdateDimension && (
+                              <Menu.Item leftSection={<Pencil size={14} />} onClick={() => handleOpenEditModal(dimension)}>
+                                {translate("Edit dimension", "تعديل المقاس")}
+                              </Menu.Item>
+                            )}
+                            {canDeleteDimension && (
+                              <Menu.Item
                                 color="clay"
-                                size="sm"
-                                radius="md"
+                                leftSection={<Trash2 size={14} />}
                                 disabled={!!dimension.hasBomItems}
                                 onClick={() => handleOpenDeleteModal(dimension)}
-                                aria-label={translate("Delete dimension", "حذف المقاس")}
                               >
-                                <Trash2 size={14} />
-                              </ActionIcon>
-                            </span>
-                          </Tooltip>
-                        )}
-                        {manufactured && (
-                          <Button
-                            component={Link}
-                            href={getLocalizedHref(`/products/${product.code}/boms/${dimension.id}`)}
-                            variant="light"
-                            color="haze"
-                            size="xs"
-                            radius="md"
-                          >
-                            {translate("View BOM", "عرض قائمة المواد")}
-                          </Button>
-                        )}
+                                {dimension.hasBomItems
+                                  ? translate("Delete dimension (has BOM items)", "حذف المقاس (يحتوي على بنود قائمة مواد)")
+                                  : translate("Delete dimension", "حذف المقاس")}
+                              </Menu.Item>
+                            )}
+                          </Menu.Dropdown>
+                        </Menu>
                       </div>
                     </Table.Td>
                   )}

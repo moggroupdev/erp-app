@@ -18,6 +18,7 @@ import type {
   PurchasingMaterialsAveragePriceGaps,
   ProductionBomFollowUpReport,
   SalesContractsSummary,
+  SalesCustomerSales,
   SalesItemSales,
   SalesProductHistory,
 } from "@/types/reports";
@@ -460,6 +461,28 @@ const reportsApi = {
       return await privateRequest<SalesProductHistory>({
         url: "reports/sales/product-history",
         params: { productCode, from, to },
+        signal,
+      });
+    },
+
+    async getCustomerSales({
+      privateRequest,
+      customerId,
+      from,
+      to,
+      sort,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      customerId: string;
+      from?: string;
+      to?: string;
+      sort?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<SalesCustomerSales>({
+        url: "reports/sales/customer-sales",
+        params: { customerId, from, to, sort },
         signal,
       });
     },
