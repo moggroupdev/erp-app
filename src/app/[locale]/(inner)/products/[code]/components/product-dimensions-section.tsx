@@ -13,11 +13,12 @@ import {
 } from "@/lib/constants/enums/product-bom-status";
 import type { ProductDimension, ProductWithCreator } from "@/types/product";
 import { ActionIcon, Badge, Button, FloatingPosition, Menu, Table, Tooltip } from "@mantine/core";
-import { Box, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Box, FileText, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import EmptySection from "@/components/ui/sections/empty";
 import ActionsMenu from "@/components/ui/actions-menu";
 import { EmptyValue } from "@/components/ui/entity-details";
 import ProductDimensionModal from "@/components/global/data-modals/product-dimension-modal";
+import ProductDimensionDrawingsModal from "@/components/global/data-modals/product-dimension-drawings-modal";
 import DeleteDimensionModal from "./delete-dimension-modal";
 
 export default function ProductDimensionsSection({
@@ -33,7 +34,11 @@ export default function ProductDimensionsSection({
   const canAddDimension = useHasPermission(PERMISSIONS.ADD_PRODUCT_DIMENSION);
   const canUpdateDimension = useHasPermission(PERMISSIONS.UPDATE_PRODUCT_DIMENSION);
   const canDeleteDimension = useHasPermission(PERMISSIONS.DELETE_PRODUCT_DIMENSION);
+  const canReadDrawings = useHasPermission(PERMISSIONS.READ_PRODUCT_BOMS);
   const manufactured = isManufactured(product.sourceType);
+
+  const [drawingsModalOpened, { open: openDrawingsModal, close: closeDrawingsModal }] = useDisclosure(false);
+  const [dimensionForDrawings, setDimensionForDrawings] = useState<ProductDimension | null>(null);
 
   const [dimensionModalOpened, { open: openDimensionModal, close: closeDimensionModal }] = useDisclosure(false);
   const [dimensionToUpdate, setDimensionToUpdate] = useState<ProductDimension | null>(null);
@@ -52,6 +57,11 @@ export default function ProductDimensionsSection({
   function handleOpenEditModal(dimension: ProductDimension) {
     setDimensionToUpdate(dimension);
     openDimensionModal();
+  }
+
+  function handleOpenDrawingsModal(dimension: ProductDimension) {
+    setDimensionForDrawings(dimension);
+    openDrawingsModal();
   }
 
   function handleOpenDeleteModal(dimension: ProductDimension) {
@@ -73,6 +83,12 @@ export default function ProductDimensionsSection({
         isFirstDimension={dimensions.length === 0}
         dimensionToUpdate={dimensionToUpdate}
         setDimensionToUpdate={setDimensionToUpdate}
+      />
+      <ProductDimensionDrawingsModal
+        opened={drawingsModalOpened}
+        close={closeDrawingsModal}
+        productCode={product.code}
+        dimension={dimensionForDrawings}
       />
       <DeleteDimensionModal
         opened={deleteModalOpened}
@@ -142,7 +158,7 @@ export default function ProductDimensionsSection({
                     {translate("BOM Status", "حالة قائمة المواد")}
                   </Table.Th>
                 )}
-                {(manufactured || canUpdateDimension || canDeleteDimension) && <Table.Th />}
+                {(manufactured || canUpdateDimension || canDeleteDimension || canReadDrawings) && <Table.Th />}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -184,9 +200,28 @@ export default function ProductDimensionsSection({
                       </Badge>
                     </Table.Td>
                   )}
-                  {(manufactured || canUpdateDimension || canDeleteDimension) && (
+                  {(manufactured || canUpdateDimension || canDeleteDimension || canReadDrawings) && (
                     <Table.Td w={0}>
                       <div className="flex items-center justify-end gap-1.5">
+                        {canReadDrawings && (
+                          <Tooltip
+                            withArrow
+                            offset={10}
+                            label={translate("Working drawings", "الرسومات التنفيذية")}
+                            position={translate("right", "left") as FloatingPosition}
+                          >
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              size="sm"
+                              radius="md"
+                              onClick={() => handleOpenDrawingsModal(dimension)}
+                              aria-label={translate("Working drawings", "الرسومات التنفيذية")}
+                            >
+                              <FileText size={14} />
+                            </ActionIcon>
+                          </Tooltip>
+                        )}
                         {canUpdateDimension && (
                           <Tooltip
                             withArrow

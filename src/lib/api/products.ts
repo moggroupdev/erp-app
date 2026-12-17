@@ -5,6 +5,7 @@ import type {
   ProductWithCreator,
   ProductWithDimensions,
   ProductDimension,
+  ProductDimensionDrawing,
   ProductProductionRoute,
   CreateProductDto,
   UpdateProductDto,
@@ -197,6 +198,106 @@ const productsApi = {
       method: "DELETE",
       url: `products/${code}/dimensions/${dimensionId}`,
       data: dto,
+    });
+  },
+
+  // ========================= Dimension drawings =========================
+
+  async listDimensionDrawings({
+    privateRequest,
+    code,
+    dimensionId,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<ProductDimensionDrawing[]>({
+      url: `products/${code}/dimensions/${dimensionId}/drawings`,
+      signal,
+    });
+  },
+
+  async addDimensionDrawing({
+    privateRequest,
+    code,
+    dimensionId,
+    title,
+    file,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    title: string;
+    file: File;
+  }) {
+    const data = new FormData();
+    data.append("title", title);
+    data.append("file", file);
+    return await privateRequest<ProductDimensionDrawing>({
+      method: "POST",
+      url: `products/${code}/dimensions/${dimensionId}/drawings`,
+      data,
+    });
+  },
+
+  async updateDimensionDrawingTitle({
+    privateRequest,
+    code,
+    dimensionId,
+    drawingId,
+    title,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    drawingId: string;
+    title: string;
+  }) {
+    return await privateRequest<ProductDimensionDrawing>({
+      method: "PATCH",
+      url: `products/${code}/dimensions/${dimensionId}/drawings/${drawingId}`,
+      data: { title },
+    });
+  },
+
+  async deleteDimensionDrawing({
+    privateRequest,
+    code,
+    dimensionId,
+    drawingId,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    drawingId: string;
+  }) {
+    return await privateRequest<void>({
+      method: "DELETE",
+      url: `products/${code}/dimensions/${dimensionId}/drawings/${drawingId}`,
+    });
+  },
+
+  async downloadDimensionDrawingFile({
+    privateRequest,
+    code,
+    dimensionId,
+    drawingId,
+    originalFilename,
+  }: {
+    privateRequest: PrivateRequest;
+    code: string;
+    dimensionId: string;
+    drawingId: string;
+    originalFilename: string;
+  }) {
+    return await privateRequest<null>({
+      url: `products/${code}/dimensions/${dimensionId}/drawings/${drawingId}/file`,
+      params: { _t: Date.now() },
+      download: true,
+      filename: originalFilename,
     });
   },
 
