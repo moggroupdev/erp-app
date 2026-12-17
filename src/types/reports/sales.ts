@@ -163,6 +163,10 @@ export type SalesItemSalesMaterialRow = {
   code: string;
   title: string;
   materialType: MaterialType;
+  mainCategoryId: string;
+  mainCategoryTitle: string;
+  subCategoryId: string;
+  subCategoryTitle: string;
   lineCount: number;
   contractCount: number;
   totalQuantity: number;

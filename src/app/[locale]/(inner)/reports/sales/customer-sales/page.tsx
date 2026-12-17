@@ -141,7 +141,6 @@ export default function Page() {
                     data={data}
                     startDate={from}
                     endDate={to}
-                    sort={sort}
                   />
                 </PrintDocument>
               )}
