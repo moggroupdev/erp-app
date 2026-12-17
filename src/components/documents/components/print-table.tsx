@@ -10,6 +10,7 @@ export default function PrintTable({
   footerRows,
   tableClassName,
   columnWidths,
+  wrapHeaders = false,
 }: {
   headers: string[];
   rows: ReactNode[][];
@@ -23,6 +24,8 @@ export default function PrintTable({
   tableClassName?: string;
   /** Optional fixed widths per column (e.g. `"8%"`, `"42%"`). */
   columnWidths?: string[];
+  /** Let header labels wrap instead of staying on one line (use with narrow fixed columns). */
+  wrapHeaders?: boolean;
 }) {
   const resolvedFooterRows = footerRows ?? (footerRow ? [footerRow] : []);
 
@@ -51,7 +54,7 @@ export default function PrintTable({
           {headers.map((header, headerIndex) => (
             <th
               key={headerIndex}
-              className="px-2.5 py-2 text-start text-nowrap"
+              className={`px-2.5 py-2 text-start ${wrapHeaders ? "" : "text-nowrap"}`.trim()}
               style={columnWidths?.[headerIndex] ? { width: columnWidths[headerIndex] } : undefined}
             >
               {header}

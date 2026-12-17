@@ -15,7 +15,7 @@ type CategoryGroup<T extends RankingRow> = {
 };
 
 // Shared widths keep the columns aligned across the per-category tables.
-const RANKING_COLUMN_WIDTHS = ["5%", "28%", "14%", "12%", "14%", "14%", "13%"];
+const RANKING_COLUMN_WIDTHS = ["4%", "34%", "11%", "10%", "14%", "15%", "12%"];
 const CATEGORY_SUMMARY_COLUMN_WIDTHS = ["5%", "45%", "14%", "22%", "14%"];
 
 function sumBy<T>(rows: T[], pick: (row: T) => number) {
@@ -57,86 +57,96 @@ export default function SalesCustomerSalesPrintDocument({
 
   // Quantities only sum for products; materials and supplied products mix units.
   function renderCategorizedSection(sectionTitle: string, nameLabel: string, rows: RankingRow[], sumQuantity: boolean) {
+    if (rows.length === 0) return null;
+
     const groups = groupByMainCategory(rows);
 
     return (
       <section className="flex flex-col gap-4">
         <PrintSectionHeading title={sectionTitle} />
 
-        {groups.length === 0 ? (
-          <p className="text-xs text-gray-500">{translate("No data available", "لا توجد بيانات")}</p>
-        ) : (
-          <>
-            {groups.map((group) => (
-              <div key={group.id} className="flex flex-col gap-1.5">
-                <p className="text-[10px] font-semibold text-gray-700">{group.title}</p>
-                <PrintTable
-                  emptyLabel={translate("No data available", "لا توجد بيانات")}
-                  headers={[
-                    "#",
-                    nameLabel,
-                    translate("Code", "الكود"),
-                    translate("Quantity", "الكمية"),
-                    translate("Contract Reviews", "مراجعات العقود"),
-                    translate(`Amount (${currency})`, `المبلغ (${currency})`),
-                    translate("Unpriced Lines", "بنود غير مسعّرة"),
-                  ]}
-                  columnWidths={RANKING_COLUMN_WIDTHS}
-                  monoColumnIndexes={[2]}
-                  rows={group.rows.map((row, index) => [
-                    index + 1,
-                    row.title,
-                    row.code,
-                    formatQuantity(row.totalQuantity),
-                    row.contractCount,
-                    formatMoney(row.totalAmount, currency),
-                    row.unpricedLineCount,
-                  ])}
-                  footerRow={[
-                    "",
-                    `${totalLabel} (${group.title})`,
-                    "",
-                    sumQuantity ? formatQuantity(sumBy(group.rows, (row) => row.totalQuantity)) : "-",
-                    "-",
-                    formatMoney(sumBy(group.rows, (row) => row.totalAmount), currency),
-                    sumBy(group.rows, (row) => row.unpricedLineCount),
-                  ]}
-                />
-              </div>
-            ))}
+        <>
+          {groups.map((group) => (
+            <div key={group.id} className="flex flex-col gap-1.5">
+              <p className="break-after-avoid text-[10px] font-semibold text-gray-700">{group.title}</p>
+              <PrintTable
+                emptyLabel={translate("No data available", "لا توجد بيانات")}
+                headers={[
+                  "#",
+                  nameLabel,
+                  translate("Code", "الكود"),
+                  translate("Quantity", "الكمية"),
+                  translate("Contract Reviews", "مراجعات العقود"),
+                  translate(`Amount (${currency})`, `المبلغ (${currency})`),
+                  translate("Unpriced Lines", "بنود غير مسعّرة"),
+                ]}
+                columnWidths={RANKING_COLUMN_WIDTHS}
+                wrapHeaders
+                monoColumnIndexes={[2]}
+                rows={group.rows.map((row, index) => [
+                  index + 1,
+                  row.title,
+                  row.code,
+                  formatQuantity(row.totalQuantity),
+                  row.contractCount,
+                  formatMoney(row.totalAmount, currency),
+                  row.unpricedLineCount,
+                ])}
+                footerRow={[
+                  "",
+                  `${totalLabel} (${group.title})`,
+                  "",
+                  sumQuantity ? formatQuantity(sumBy(group.rows, (row) => row.totalQuantity)) : "-",
+                  "-",
+                  formatMoney(
+                    sumBy(group.rows, (row) => row.totalAmount),
+                    currency,
+                  ),
+                  sumBy(group.rows, (row) => row.unpricedLineCount),
+                ]}
+              />
+            </div>
+          ))}
 
-            {groups.length > 1 && (
-              <div className="flex flex-col gap-1.5">
-                <p className="text-[10px] font-semibold text-gray-700">{translate("All categories", "كل الفئات")}</p>
-                <PrintTable
-                  emptyLabel={translate("No data available", "لا توجد بيانات")}
-                  headers={[
-                    "#",
-                    translate("Category", "الفئة"),
-                    translate("Items", "الأصناف"),
-                    translate(`Amount (${currency})`, `المبلغ (${currency})`),
-                    translate("Unpriced Lines", "بنود غير مسعّرة"),
-                  ]}
-                  columnWidths={CATEGORY_SUMMARY_COLUMN_WIDTHS}
-                  rows={groups.map((group, index) => [
-                    index + 1,
-                    group.title,
-                    group.rows.length,
-                    formatMoney(sumBy(group.rows, (row) => row.totalAmount), currency),
-                    sumBy(group.rows, (row) => row.unpricedLineCount),
-                  ])}
-                  footerRow={[
-                    "",
-                    totalLabel,
-                    rows.length,
-                    formatMoney(sumBy(rows, (row) => row.totalAmount), currency),
-                    sumBy(rows, (row) => row.unpricedLineCount),
-                  ]}
-                />
-              </div>
-            )}
-          </>
-        )}
+          {groups.length > 1 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="break-after-avoid text-[10px] font-semibold text-gray-700">
+                {translate("All categories", "كل الفئات")}
+              </p>
+              <PrintTable
+                emptyLabel={translate("No data available", "لا توجد بيانات")}
+                headers={[
+                  "#",
+                  translate("Category", "الفئة"),
+                  translate("Items", "الأصناف"),
+                  translate(`Amount (${currency})`, `المبلغ (${currency})`),
+                  translate("Unpriced Lines", "بنود غير مسعّرة"),
+                ]}
+                columnWidths={CATEGORY_SUMMARY_COLUMN_WIDTHS}
+                rows={groups.map((group, index) => [
+                  index + 1,
+                  group.title,
+                  group.rows.length,
+                  formatMoney(
+                    sumBy(group.rows, (row) => row.totalAmount),
+                    currency,
+                  ),
+                  sumBy(group.rows, (row) => row.unpricedLineCount),
+                ])}
+                footerRow={[
+                  "",
+                  totalLabel,
+                  rows.length,
+                  formatMoney(
+                    sumBy(rows, (row) => row.totalAmount),
+                    currency,
+                  ),
+                  sumBy(rows, (row) => row.unpricedLineCount),
+                ]}
+              />
+            </div>
+          )}
+        </>
       </section>
     );
   }
@@ -162,10 +172,6 @@ export default function SalesCustomerSalesPrintDocument({
         <PrintDetail
           label={translate(`Total Amount (${currency})`, `إجمالي المبلغ (${currency})`)}
           value={formatMoney(overview.totalAmount, currency)}
-        />
-        <PrintDetail
-          label={translate(`Average Amount (${currency})`, `متوسط المبلغ (${currency})`)}
-          value={formatMoney(overview.avgAmount, currency)}
         />
         <PrintDetail label={translate("Priced", "مسعّر")} value={overview.pricedCount} />
         <PrintDetail label={translate("Unpriced", "غير مسعّر")} value={overview.unpricedCount} />
@@ -200,7 +206,10 @@ export default function SalesCustomerSalesPrintDocument({
           footerRow={[
             totalLabel,
             sumBy(data.byMonth, (row) => row.contractCount),
-            formatMoney(sumBy(data.byMonth, (row) => row.totalAmount), currency),
+            formatMoney(
+              sumBy(data.byMonth, (row) => row.totalAmount),
+              currency,
+            ),
           ]}
         />
       </section>
@@ -230,7 +239,10 @@ export default function SalesCustomerSalesPrintDocument({
             "-",
             sumBy(data.byLineKind, (row) => row.lineCount),
             "-",
-            formatMoney(sumBy(data.byLineKind, (row) => row.totalAmount), currency),
+            formatMoney(
+              sumBy(data.byLineKind, (row) => row.totalAmount),
+              currency,
+            ),
             sumBy(data.byLineKind, (row) => row.unpricedLineCount),
           ]}
         />
@@ -257,7 +269,10 @@ export default function SalesCustomerSalesPrintDocument({
             totalLabel,
             translate(`${data.contracts.length} contract reviews`, `${data.contracts.length} مراجعة عقد`),
             sumBy(data.contracts, (row) => row.activeLineCount),
-            formatMoney(sumBy(data.contracts, (row) => row.totalAmount ?? 0), currency),
+            formatMoney(
+              sumBy(data.contracts, (row) => row.totalAmount ?? 0),
+              currency,
+            ),
           ]}
         />
       </section>

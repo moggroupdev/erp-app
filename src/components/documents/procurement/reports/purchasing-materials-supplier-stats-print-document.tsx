@@ -4,10 +4,7 @@ import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { formatBaseQuantityForDisplay, formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import {
-  mapBaseQuantityMaterialRowsForDisplay,
-  sumDisplayQuantitiesWhenUnitsMatch,
-} from "@/lib/helpers/unit-conversion";
+import { mapBaseQuantityMaterialRowsForDisplay, sumDisplayQuantitiesWhenUnitsMatch } from "@/lib/helpers/unit-conversion";
 import type {
   PurchasingMaterialsByMainCategory,
   PurchasingMaterialsByMaterial,
@@ -185,7 +182,7 @@ export default function PurchasingMaterialsSupplierStatsPrintDocument({
         ) : (
           categoryGroups.map(({ main, subs }) => (
             <div key={main.mainCategoryId} className="flex flex-col gap-1.5">
-              <p className="text-[10px] font-semibold text-gray-700">{main.mainCategoryTitle}</p>
+              <p className="break-after-avoid text-[10px] font-semibold text-gray-700">{main.mainCategoryTitle}</p>
               <PrintTable
                 headers={[
                   "#",
