@@ -40,7 +40,7 @@ export default function ProductDimensionDrawingsModal({ opened, close, productCo
   const privateRequest = usePrivateRequest();
   const resetFileRef = useRef<() => void>(null);
 
-  const canRead = useHasPermission(PERMISSIONS.READ_PRODUCT_BOMS);
+  const canRead = useHasPermission(PERMISSIONS.READ_PRODUCT_DIMENSION_DRAWINGS);
   const canAdd = useHasPermission(PERMISSIONS.ADD_PRODUCT_DIMENSION_DRAWING);
   const canUpdate = useHasPermission(PERMISSIONS.UPDATE_PRODUCT_DIMENSION_DRAWING);
   const canDelete = useHasPermission(PERMISSIONS.DELETE_PRODUCT_DIMENSION_DRAWING);

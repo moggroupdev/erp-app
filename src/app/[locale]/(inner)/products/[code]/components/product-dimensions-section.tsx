@@ -34,7 +34,7 @@ export default function ProductDimensionsSection({
   const canAddDimension = useHasPermission(PERMISSIONS.ADD_PRODUCT_DIMENSION);
   const canUpdateDimension = useHasPermission(PERMISSIONS.UPDATE_PRODUCT_DIMENSION);
   const canDeleteDimension = useHasPermission(PERMISSIONS.DELETE_PRODUCT_DIMENSION);
-  const canReadDrawings = useHasPermission(PERMISSIONS.READ_PRODUCT_BOMS);
+  const canReadDrawings = useHasPermission(PERMISSIONS.READ_PRODUCT_DIMENSION_DRAWINGS);
   const manufactured = isManufactured(product.sourceType);
 
   const [drawingsModalOpened, { open: openDrawingsModal, close: closeDrawingsModal }] = useDisclosure(false);
