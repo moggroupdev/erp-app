@@ -58,7 +58,7 @@ export default function DrawingPreviewModal({ drawing, onClose, productCode, dim
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="min-w-0 truncate text-xs text-gray-500" dir="ltr" title={drawing.originalFilename}>
+            <p className="min-w-0 truncate text-xs text-gray-500" title={drawing.originalFilename}>
               {drawing.originalFilename}
             </p>
             <div className="flex gap-2">

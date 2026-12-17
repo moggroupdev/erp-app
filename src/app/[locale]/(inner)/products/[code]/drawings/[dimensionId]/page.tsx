@@ -5,6 +5,7 @@ import { usePathname, useParams, useRouter, useSearchParams } from "next/navigat
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
 import { Button, Tabs } from "@mantine/core";
+import { toast } from "sonner";
 import { Download, Upload } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -28,7 +29,6 @@ import type { ProductDimensionDrawing } from "@/types/product";
 import LayoutBox from "@/components/ui/layout-box";
 import RefetchButton from "@/components/ui/refetch-button";
 import DeleteModal from "@/components/ui/delete-modal";
-import ErrorAlert from "@/components/ui/error-alert";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
@@ -139,7 +139,20 @@ export default function Page() {
         drawingId: drawing.id,
         originalFilename: drawing.originalFilename,
       }),
+    onError: (error) => toast.error(getErrorMessage(locale, error)),
   });
+
+  /** e.g. "Door - 80 × 200 × 4 cm - Drawings - PDFs.zip" (product, dimension, then the tab when filtered). */
+  function buildArchiveFilename(kind: ProductDimensionDrawingKind) {
+    const parts = [
+      product?.title || code,
+      dimensionLabel,
+      translate("Drawings", "الرسومات"),
+      kind === PRODUCT_DIMENSION_DRAWING_KINDS.ALL ? "" : getProductDimensionDrawingKindLabel(kind, locale),
+    ].filter(Boolean);
+    const name = parts.join(" - ").replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-").replace(/\s+/g, " ").trim();
+    return `${name}.zip`;
+  }
 
   const archiveMutation = useMutation({
     mutationFn: (kind: ProductDimensionDrawingKind) =>
@@ -148,19 +161,15 @@ export default function Page() {
         code,
         dimensionId,
         kind,
-        filename: `${code}-drawings-${kind}.zip`,
+        filename: buildArchiveFilename(kind),
       }),
+    onError: (error) => toast.error(getErrorMessage(locale, error)),
   });
 
   function handleCloseDelete() {
     setDrawingToDelete(null);
     deleteMutation.reset();
   }
-
-  const downloadError =
-    (downloadMutation.error && getErrorMessage(locale, downloadMutation.error)) ||
-    (archiveMutation.error && getErrorMessage(locale, archiveMutation.error)) ||
-    "";
 
   const downloadingDrawingId = downloadMutation.isPending ? downloadMutation.variables?.id : undefined;
 
@@ -235,8 +244,13 @@ export default function Page() {
             onChange={(value) => value && setTab(value as ProductDimensionDrawingKind)}
             color="haze"
             keepMounted={false}
+            className="max-w-full min-w-0"
+            styles={{
+              list: { flexWrap: "nowrap", overflowX: "auto", overscrollBehaviorX: "contain" },
+              tab: { flexShrink: 0 },
+            }}
           >
-            <Tabs.List className="flex-nowrap overflow-x-auto">
+            <Tabs.List>
               {PRODUCT_DIMENSION_DRAWING_KIND_VALUES.map((kind) => (
                 <Tabs.Tab
                   key={kind}
@@ -302,8 +316,6 @@ export default function Page() {
               );
             })}
           </Tabs>
-
-          {downloadError && <ErrorAlert error={downloadError} />}
         </>
       )}
     </LayoutBox>

@@ -106,11 +106,11 @@ export default function DrawingCard({
       )}
 
       <div className="flex flex-1 flex-col gap-3 p-3">
-        <div className="min-w-0">
+        <div className="flex flex-col gap-1">
           <p className="truncate text-sm font-medium text-gray-900" title={drawing.title}>
             {drawing.title}
           </p>
-          <p className="truncate text-xs text-gray-500" dir="ltr" title={drawing.originalFilename}>
+          <p className="truncate text-xs text-gray-500" title={drawing.originalFilename}>
             {drawing.originalFilename}
           </p>
           <p className="mt-0.5 text-xs text-gray-400">{formatDateAndTime(drawing.createdAt, locale)}</p>

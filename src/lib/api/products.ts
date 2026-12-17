@@ -338,7 +338,7 @@ const productsApi = {
   }) {
     return await privateRequest<null>({
       url: `products/${code}/dimensions/${dimensionId}/drawings/archive`,
-      params: { kind, _t: Date.now() },
+      params: { kind },
       download: true,
       filename,
     });

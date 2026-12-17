@@ -213,7 +213,7 @@ export default function ProductDimensionDrawingUploadModal({ opened, close, prod
                       ) : (
                         <p className="truncate text-sm font-medium text-gray-900">{item.title}</p>
                       )}
-                      <p className="mt-0.5 truncate text-xs text-gray-500" dir="ltr" title={item.file.name}>
+                      <p className="mt-0.5 truncate text-xs text-gray-500" title={item.file.name}>
                         {item.file.name} ({formatDrawingFileSize(item.file.size)})
                       </p>
                     </div>
