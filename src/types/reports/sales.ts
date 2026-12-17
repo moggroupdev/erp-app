@@ -223,3 +223,38 @@ export type SalesProductHistory = {
   overview: SalesProductHistoryOverview;
   entries: SalesProductHistoryEntry[];
 };
+
+export type SalesCustomerSalesCustomer = {
+  id: string;
+  code: string;
+  name: string;
+};
+
+export type SalesCustomerSalesContractRow = {
+  id: string;
+  code: string;
+  legacyNumber: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  deliveryTime: string | null;
+  totalAmount: number | null;
+  discountPct: number | null;
+  origin: SalesContractsSummaryOrigin;
+  isFactoryFulfillment: boolean;
+  activeLineCount: number;
+};
+
+export type SalesCustomerSales = {
+  customer: SalesCustomerSalesCustomer;
+  overview: SalesContractsSummaryOverview;
+  byMonth: SalesContractsSummaryByMonth[];
+  byLineKind: SalesContractsSummaryByLineKind[];
+  contracts: SalesCustomerSalesContractRow[];
+  products: SalesItemSalesProductRow[];
+  suppliedProducts: SalesItemSalesMaterialRow[];
+  materials: SalesItemSalesMaterialRow[];
+  sort: SalesContractsSummarySort;
+};
+

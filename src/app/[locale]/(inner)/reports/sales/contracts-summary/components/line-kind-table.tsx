@@ -53,6 +53,19 @@ export default function LineKindTable({ data }: { data: SalesContractsSummaryByL
                 </Table.Tr>
               ))}
             </Table.Tbody>
+            <Table.Tfoot className="bg-gray-50">
+              <Table.Tr className="h-10 border-t border-b-0! border-gray-200 text-gray-700">
+                <Table.Th>{translate("Total", "الإجمالي")}</Table.Th>
+                {/* Quantities mix units and a contract can span kinds, so only lines, amount, and unpriced are summed. */}
+                <Table.Th className="font-normal text-gray-400">-</Table.Th>
+                <Table.Th>{data.reduce((sum, row) => sum + row.lineCount, 0)}</Table.Th>
+                <Table.Th className="font-normal text-gray-400">-</Table.Th>
+                <Table.Th className="font-semibold">
+                  {formatMoney(data.reduce((sum, row) => sum + row.totalAmount, 0))}
+                </Table.Th>
+                <Table.Th>{data.reduce((sum, row) => sum + row.unpricedLineCount, 0)}</Table.Th>
+              </Table.Tr>
+            </Table.Tfoot>
           </Table>
         </div>
       )}

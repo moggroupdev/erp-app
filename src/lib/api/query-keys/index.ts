@@ -261,6 +261,8 @@ export const queryKeys = {
       }) => [...queryKeys.reports.sales.all, "item-sales", filters] as const,
       productHistory: (productCode: string, filters?: { from?: string; to?: string }) =>
         [...queryKeys.reports.sales.all, "product-history", productCode, filters] as const,
+      customerSales: (customerId: string, filters?: { from?: string; to?: string; sort?: string }) =>
+        [...queryKeys.reports.sales.all, "customer-sales", customerId, filters] as const,
     },
   },
   dashboard: {

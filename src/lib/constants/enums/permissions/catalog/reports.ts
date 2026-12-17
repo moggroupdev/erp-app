@@ -116,6 +116,10 @@ export const REPORTS_DOMAIN = {
           en: "View sales product history report",
           ar: "عرض تقرير تاريخ مبيعات المنتج",
         },
+        read_sales_customer_report: {
+          en: "View sales customer report",
+          ar: "عرض تقرير مبيعات العميل",
+        },
       },
     },
   ],

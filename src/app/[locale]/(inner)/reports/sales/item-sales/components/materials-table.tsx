@@ -86,6 +86,27 @@ export default function MaterialsTable({
                 </Table.Tr>
               ))}
             </Table.Tbody>
+            <Table.Tfoot className="bg-gray-50">
+              <Table.Tr className="h-10 border-t border-b-0! border-gray-200 text-gray-700">
+                <Table.Th className={rankingTableColumns.index} />
+                <Table.Th className={rankingTableColumns.name}>
+                  {translate("Total", "الإجمالي")}
+                  <span className="ms-1 font-normal text-gray-500">
+                    ({translate(`${data.length} items`, `${data.length} صنف`)})
+                  </span>
+                </Table.Th>
+                <Table.Th className={rankingTableColumns.code} />
+                {/* Quantities mix units and a contract can repeat across items, so only amount and unpriced are summed. */}
+                <Table.Th className={`${rankingTableColumns.quantity} font-normal text-gray-400`}>-</Table.Th>
+                <Table.Th className={`${rankingTableColumns.contracts} font-normal text-gray-400`}>-</Table.Th>
+                <Table.Th className={`${rankingTableColumns.amount} font-semibold`}>
+                  {formatMoney(data.reduce((sum, row) => sum + row.totalAmount, 0))}
+                </Table.Th>
+                <Table.Th className={rankingTableColumns.unpriced}>
+                  {data.reduce((sum, row) => sum + row.unpricedLineCount, 0)}
+                </Table.Th>
+              </Table.Tr>
+            </Table.Tfoot>
           </Table>
         </div>
       )}
