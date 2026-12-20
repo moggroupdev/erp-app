@@ -113,6 +113,93 @@ export const MATERIAL_UNIT_LABELS: LocalizedEntity<MaterialUnit> = {
 
 export const MATERIAL_UNIT_LABELS_LIST = Object.values(MATERIAL_UNIT_LABELS);
 
+export const MATERIAL_UNIT_SHORT_LABELS: LocalizedEntity<MaterialUnit> = {
+  count: {
+    value: "count",
+    label: {
+      en: "PCS",
+      ar: "عدد",
+    },
+  },
+  gram: {
+    value: "gram",
+    label: {
+      en: "G",
+      ar: "جم",
+    },
+  },
+  kg: {
+    value: "kg",
+    label: {
+      en: "KG",
+      ar: "كجم",
+    },
+  },
+  ton: {
+    value: "ton",
+    label: {
+      en: "T",
+      ar: "طن",
+    },
+  },
+  cm: {
+    value: "cm",
+    label: {
+      en: "CM",
+      ar: "سم",
+    },
+  },
+  meter: {
+    value: "meter",
+    label: {
+      en: "M",
+      ar: "م",
+    },
+  },
+  square_meter: {
+    value: "square_meter",
+    label: {
+      en: "M²",
+      ar: "م²",
+    },
+  },
+  cubic_meter: {
+    value: "cubic_meter",
+    label: {
+      en: "M³",
+      ar: "م³",
+    },
+  },
+  liter: {
+    value: "liter",
+    label: {
+      en: "L",
+      ar: "ل",
+    },
+  },
+  packet: {
+    value: "packet",
+    label: {
+      en: "PKT",
+      ar: "باكيت",
+    },
+  },
+  box: {
+    value: "box",
+    label: {
+      en: "BOX",
+      ar: "علبة",
+    },
+  },
+  roll: {
+    value: "roll",
+    label: {
+      en: "ROLL",
+      ar: "لفة",
+    },
+  },
+};
+
 // ================ Helpers ================
 
 export function getMaterialUnitSelectOptions(
@@ -134,6 +221,18 @@ export function getMaterialUnitLabel(materialUnit: MaterialUnit, locale: Locale)
     return materialUnit;
   }
   return translate(locale, MATERIAL_UNIT_LABELS[materialUnit].label.en, MATERIAL_UNIT_LABELS[materialUnit].label.ar);
+}
+
+export function getMaterialUnitShortLabel(materialUnit: MaterialUnit, locale: Locale) {
+  if (!MATERIAL_UNIT_SHORT_LABELS[materialUnit]) {
+    console.warn(`MaterialUnit \`${materialUnit}\` does not exist in predefined short labels.`);
+    return materialUnit;
+  }
+  return translate(
+    locale,
+    MATERIAL_UNIT_SHORT_LABELS[materialUnit].label.en,
+    MATERIAL_UNIT_SHORT_LABELS[materialUnit].label.ar,
+  );
 }
 
 export function isValidMaterialUnit(materialUnit: string): materialUnit is MaterialUnit {

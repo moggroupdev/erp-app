@@ -1,5 +1,9 @@
 import type { Locale } from "@/lib/i18n/config";
-import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
+import {
+  getMaterialUnitLabel,
+  getMaterialUnitShortLabel,
+  type MaterialUnit,
+} from "@/lib/constants/enums/material-units";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import type { SalesContractReceptionQty, SalesContractReceptionRow } from "@/types/reports";
 
@@ -22,6 +26,27 @@ export function formatReceptionQty(
     return `${formatQuantity(quantity)} ${getMaterialUnitLabel(cell.unit, locale)}`;
   }
   return formatQuantity(quantity);
+}
+
+export function formatReceptionQtyLines(
+  cell: SalesContractReceptionQty | undefined,
+  locale: Locale,
+  options?: { blankZero?: boolean; shortUnits?: boolean },
+) {
+  const unitLabel = options?.shortUnits ? getMaterialUnitShortLabel : getMaterialUnitLabel;
+
+  if (!cell) return options?.blankZero ? [] : [formatQuantity(0)];
+
+  if (cell.parts && cell.parts.length > 0) {
+    return cell.parts.map((part) => `${formatQuantity(part.quantity)} ${unitLabel(part.unit, locale)}`);
+  }
+
+  const quantity = cell.quantity ?? 0;
+  if (options?.blankZero && quantity === 0) return [];
+  if (cell.unit && cell.unit !== "count") {
+    return [`${formatQuantity(quantity)} ${unitLabel(cell.unit, locale)}`];
+  }
+  return [formatQuantity(quantity)];
 }
 
 function qtyParts(cell: SalesContractReceptionQty | undefined) {
