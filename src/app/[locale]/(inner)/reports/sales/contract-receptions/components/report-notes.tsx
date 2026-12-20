@@ -4,8 +4,12 @@ import { useI18n } from "@/lib/i18n/hooks";
 
 const NOTES = [
   {
-    en: "Each row is one contract review created in the selected date range, including cancelled reviews.",
-    ar: "كل صف يمثل مراجعة عقد أُنشئت خلال الفترة المحددة، بما فيها المراجعات الملغاة.",
+    en: "Each row is one contract review dated in the selected date range, including cancelled reviews.",
+    ar: "كل صف يمثل مراجعة عقد بتاريخ مراجعة يقع خلال الفترة المحددة، بما فيها المراجعات الملغاة.",
+  },
+  {
+    en: "Rows follow the selected sort. The default order is review number, low to high.",
+    ar: "تُرتَّب الصفوف حسب خيار الترتيب المحدد. الترتيب الافتراضي هو رقم المراجعة من الأصغر للأكبر.",
   },
   {
     en: "Category columns appear only for categories that have ordered quantity in the listed reviews.",

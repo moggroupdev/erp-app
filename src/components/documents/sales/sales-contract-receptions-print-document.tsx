@@ -15,6 +15,11 @@ import {
   reportIdentityCounts,
   type MatrixColumn,
 } from "@/app/[locale]/(inner)/reports/sales/contract-receptions/components/matrix-columns";
+import {
+  CONTRACT_RECEPTIONS_SORT_DEFAULT,
+  getContractReceptionsSortLabel,
+  type ContractReceptionsSort,
+} from "@/app/[locale]/(inner)/reports/sales/contract-receptions/components/sort";
 
 function identityLabel(
   key: Extract<MatrixColumn, { kind: "identity" }>["key"],
@@ -151,11 +156,13 @@ export default function SalesContractReceptionsPrintDocument({
   data,
   from,
   to,
+  sort,
 }: {
   title: string;
   data: SalesContractReceptions;
   from: string | null;
   to: string | null;
+  sort: ContractReceptionsSort;
 }) {
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
@@ -185,8 +192,16 @@ export default function SalesContractReceptionsPrintDocument({
                   : translate(`To ${formatNumericDate(to!, locale)}`, `إلى ${formatNumericDate(to!, locale)}`)}
             </p>
           )}
+          {sort !== CONTRACT_RECEPTIONS_SORT_DEFAULT && (
+            <p className="text-[9px] text-gray-500">
+              {translate(
+                `Sorted by ${getContractReceptionsSortLabel(sort, translate)}`,
+                `مرتب حسب ${getContractReceptionsSortLabel(sort, translate)}`,
+              )}
+            </p>
+          )}
         </div>
-        <img src={logoSrc} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded object-contain" />
+        <img src={logoSrc} alt="" width={60} height={60} className="h-[60px] w-[60px] shrink-0 rounded object-contain" />
       </header>
 
       {data.rows.length === 0 ? (
