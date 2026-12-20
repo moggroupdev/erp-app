@@ -9,7 +9,7 @@ import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDate } from "@/lib/helpers/date-formaters";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { SalesContractReceptionRow, SalesContractReceptions } from "@/types/reports";
-import { formatReceptionQty } from "./format-reception-qty";
+import { formatReceptionQty, isContractReviewFullyReceived } from "./format-reception-qty";
 import { buildMatrixColumns, matrixGroupSpans, type MatrixColumn } from "./matrix-columns";
 
 function identityLabel(
@@ -90,8 +90,9 @@ function stickyColumnClass(index: number, layer: "header" | "body") {
   return "";
 }
 
-function bodyCellBgClass(column: MatrixColumn, cancelled: boolean) {
+function bodyCellBgClass(column: MatrixColumn, cancelled: boolean, fullyReceived: boolean) {
   if (cancelled) return "bg-clay-50 group-hover:bg-clay-100";
+  if (fullyReceived) return "bg-teal-50 group-hover:bg-teal-100";
   if (column.kind === "total") {
     if (isGrandTotalColumn(column)) return "bg-teal-50 group-hover:bg-teal-100";
     return "bg-gray-100 group-hover:bg-gray-200";
@@ -274,6 +275,7 @@ export default function ReceptionsMatrixTable({ data, title }: { data: SalesCont
           <Table.Tbody>
             {data.rows.map((row) => {
               const cancelled = row.cancelledAt != null;
+              const fullyReceived = !cancelled && isContractReviewFullyReceived(row);
               return (
                 <Table.Tr key={row.id} className={`group ${cancelled ? "text-gray-400" : "text-gray-700"}`}>
                   {columns.map((column, index) => (
@@ -282,11 +284,13 @@ export default function ReceptionsMatrixTable({ data, title }: { data: SalesCont
                       style={cellAlignStyle(column)}
                       className={`text-sm whitespace-nowrap ${cellAlignClass(column)} ${
                         column.kind === "total" ? "font-bold" : ""
-                      } ${cancelled ? "" : totalColumnClass(column)} ${bodyCellBgClass(column, cancelled)} ${cellGridClass(
-                        index === 0,
-                      )} ${stickyColumnClass(index, "body")} ${isCustomerColumn(column) ? "max-w-56" : ""} ${
-                        column.kind === "identity" && column.key === "workOrderNumber" ? "font-mono" : ""
-                      }`}
+                      } ${cancelled || fullyReceived ? "" : totalColumnClass(column)} ${bodyCellBgClass(
+                        column,
+                        cancelled,
+                        fullyReceived,
+                      )} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")} ${
+                        isCustomerColumn(column) ? "max-w-56" : ""
+                      } ${column.kind === "identity" && column.key === "workOrderNumber" ? "font-mono" : ""}`}
                     >
                       {column.kind === "identity" && column.key === "reviewNumber" ? (
                         <ProtectedLink

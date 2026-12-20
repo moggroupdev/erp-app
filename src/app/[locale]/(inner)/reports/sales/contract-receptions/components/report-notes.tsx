@@ -28,6 +28,10 @@ const NOTES = [
     ar: "المراجعات الملغاة تبقى ظاهرة بخلفية حمراء فاتحة وخط أفتح، ولا تدخل كمياتها في صف الاجمالي.",
   },
   {
+    en: "Reviews whose ordered quantities have all been received by the customer use a light green background.",
+    ar: "المراجعات التي استلم العميل كامل كمياتها المطلوبة تظهر بخلفية خضراء فاتحة.",
+  },
+  {
     en: "Lines cancelled before the review itself was cancelled are left out of that cancelled review.",
     ar: "البنود التي أُلغيت قبل إلغاء المراجعة نفسها لا تدخل في كميات تلك المراجعة الملغاة.",
   },
