@@ -1,6 +1,7 @@
 "use client";
 
-import { Badge, Table } from "@mantine/core";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Table } from "@mantine/core";
 import ProtectedLink from "@/components/ui/protected-link";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDate } from "@/lib/helpers/date-formaters";
@@ -39,11 +40,11 @@ function totalLabel(
     case "productsReceived":
     case "suppliedReceived":
     case "materialsReceived":
-      return translate("Received", "تم التسليم");
+      return translate("Received", "مٌستلم");
     case "grandTotal":
       return translate("Grand total", "الاجمالي الكلي");
     case "grandReceived":
-      return translate("Grand received", "اجمالي تم التسليم");
+      return translate("Grand received", "اجمالي مٌستلم");
   }
 }
 
@@ -51,14 +52,60 @@ function isCustomerColumn(column: MatrixColumn) {
   return column.kind === "identity" && column.key === "customerName";
 }
 
+function isGrandTotalColumn(column: MatrixColumn) {
+  return column.kind === "total" && (column.key === "grandTotal" || column.key === "grandReceived");
+}
+
 function totalColumnClass(column: MatrixColumn) {
   if (column.kind !== "total") return "";
-  if (column.key === "grandTotal" || column.key === "grandReceived") return "bg-teal-50 font-bold";
+  if (isGrandTotalColumn(column)) return "bg-teal-50 font-bold";
   return "bg-gray-100 font-bold";
 }
 
 function cellAlignClass(column: MatrixColumn) {
-  return isCustomerColumn(column) ? "text-start" : "text-center";
+  return isCustomerColumn(column) ? "text-start align-middle" : "text-center align-middle";
+}
+
+function cellAlignStyle(column?: MatrixColumn): CSSProperties {
+  return {
+    textAlign: column && isCustomerColumn(column) ? "start" : "center",
+    verticalAlign: "middle",
+  };
+}
+
+function headerAlignStyle(): CSSProperties {
+  return { textAlign: "center", verticalAlign: "middle" };
+}
+
+function cellGridClass(isFirstCell: boolean) {
+  if (isFirstCell) {
+    return "shadow-[inset_1px_-1px_0_0_var(--mantine-color-gray-3),inset_-1px_0_0_0_var(--mantine-color-gray-3)] rtl:shadow-[inset_-1px_-1px_0_0_var(--mantine-color-gray-3),inset_1px_0_0_0_var(--mantine-color-gray-3)]";
+  }
+  return "shadow-[inset_-1px_-1px_0_0_var(--mantine-color-gray-3)] rtl:shadow-[inset_1px_-1px_0_0_var(--mantine-color-gray-3)]";
+}
+
+function stickyColumnClass(index: number, layer: "header" | "body") {
+  const z = layer === "header" ? "z-50" : "z-20";
+  if (index === 0) return `sticky start-0 ${z} w-24 min-w-24 max-w-24`;
+  if (index === 1) return `sticky start-24 ${z} w-56 min-w-56 max-w-56`;
+  return "";
+}
+
+function bodyCellBgClass(column: MatrixColumn, cancelled: boolean) {
+  if (cancelled) return "bg-clay-50 group-hover:bg-clay-100";
+  if (column.kind === "total") {
+    if (isGrandTotalColumn(column)) return "bg-teal-50 group-hover:bg-teal-100";
+    return "bg-gray-100 group-hover:bg-gray-200";
+  }
+  return "bg-white group-hover:bg-gray-50";
+}
+
+function footerCellBgClass(column: MatrixColumn) {
+  if (column.kind === "total") {
+    if (isGrandTotalColumn(column)) return "bg-teal-100";
+    return "bg-gray-300";
+  }
+  return "bg-gray-200";
 }
 
 function cellValue(
@@ -89,26 +136,73 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
   const { locale, translate } = useI18n();
   const columns = buildMatrixColumns(data);
   const spans = matrixGroupSpans(data);
+  const firstHeaderRowRef = useRef<HTMLTableRowElement>(null);
+  const [firstHeaderRowHeight, setFirstHeaderRowHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const row = firstHeaderRowRef.current;
+    if (!row) return;
+
+    const updateHeight = () => setFirstHeaderRowHeight(row.offsetHeight);
+    updateHeight();
+
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [data]);
 
   return (
     <section className="overflow-hidden rounded-3xl bg-white">
-      <div className="overflow-x-auto">
-        <Table className="min-w-max text-[11px] leading-tight" verticalSpacing={4} horizontalSpacing={6} withColumnBorders>
+      <div className="max-h-[70vh] overflow-auto">
+        <Table
+          className="min-w-max border-separate border-spacing-0 text-sm leading-snug"
+          style={{ borderCollapse: "separate", borderSpacing: 0 }}
+          verticalSpacing={6}
+          horizontalSpacing={8}
+          highlightOnHover
+          withRowBorders={false}
+          withColumnBorders={false}
+        >
           <Table.Thead>
-            <Table.Tr>
-              <Table.Th colSpan={spans.identity} className="bg-gray-50 text-center text-xs font-semibold">
+            <Table.Tr ref={firstHeaderRowRef}>
+              <Table.Th
+                colSpan={2}
+                style={cellAlignStyle()}
+                className={`sticky top-0 start-0 z-50 bg-gray-50 py-3 text-center align-middle text-sm font-semibold ${cellGridClass(true)}`}
+              >
                 {translate("Contract review", "مراجعة العقد")}
               </Table.Th>
-              <Table.Th colSpan={spans.products} className="bg-haze-50 text-center text-xs font-semibold">
+              <Table.Th
+                colSpan={spans.identity - 2}
+                style={cellAlignStyle()}
+                className={`sticky top-0 z-30 bg-gray-50 py-3 text-center align-middle ${cellGridClass(false)}`}
+              />
+              <Table.Th
+                colSpan={spans.products}
+                style={cellAlignStyle()}
+                className={`sticky top-0 z-30 bg-gray-50 py-3 text-center align-middle text-sm font-semibold ${cellGridClass(false)}`}
+              >
                 {translate("MOG products", "منتجات موج")}
               </Table.Th>
-              <Table.Th colSpan={spans.suppliedProducts} className="bg-plum-50 text-center text-xs font-semibold">
+              <Table.Th
+                colSpan={spans.suppliedProducts}
+                style={cellAlignStyle()}
+                className={`sticky top-0 z-30 bg-gray-50 py-3 text-center align-middle text-sm font-semibold ${cellGridClass(false)}`}
+              >
                 {translate("Supplied products", "منتجات موردة")}
               </Table.Th>
-              <Table.Th colSpan={spans.materials} className="bg-ochre-50 text-center text-xs font-semibold">
-                {translate("Materials", "مواد")}
+              <Table.Th
+                colSpan={spans.materials}
+                style={cellAlignStyle()}
+                className={`sticky top-0 z-30 bg-gray-50 py-3 text-center align-middle text-sm font-semibold ${cellGridClass(false)}`}
+              >
+                {translate("Materials and spare parts", "مواد وقطع غيار")}
               </Table.Th>
-              <Table.Th colSpan={spans.grand} className="bg-teal-50 text-center text-xs font-semibold">
+              <Table.Th
+                colSpan={spans.grand}
+                style={cellAlignStyle()}
+                className={`sticky top-0 z-30 bg-gray-50 py-3 text-center align-middle text-sm font-semibold ${cellGridClass(false)}`}
+              >
                 {translate("Grand totals", "الاجماليات")}
               </Table.Th>
             </Table.Tr>
@@ -116,7 +210,10 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
               {columns.map((column, index) => (
                 <Table.Th
                   key={index}
-                  className={`whitespace-normal text-center text-xs font-semibold text-gray-700 ${totalColumnClass(column)}`}
+                  style={{ top: firstHeaderRowHeight, ...headerAlignStyle() }}
+                  className={`sticky whitespace-normal bg-gray-50 py-3 text-center align-middle text-sm font-semibold text-gray-700 ${
+                    index < 2 ? "" : "z-30"
+                  } ${column.kind === "total" ? "font-bold" : ""} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "header")}`}
                 >
                   {column.kind === "identity"
                     ? identityLabel(column.key, translate)
@@ -131,31 +228,29 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
             {data.rows.map((row) => {
               const cancelled = row.cancelledAt != null;
               return (
-                <Table.Tr key={row.id} className={cancelled ? "text-gray-400" : "text-gray-700"}>
+                <Table.Tr key={row.id} className={`group ${cancelled ? "text-gray-400" : "text-gray-700"}`}>
                   {columns.map((column, index) => (
                     <Table.Td
                       key={index}
-                      className={`whitespace-nowrap text-[11px] ${cellAlignClass(column)} ${totalColumnClass(column)} ${
-                        isCustomerColumn(column) ? "max-w-40" : ""
+                      style={cellAlignStyle(column)}
+                      className={`whitespace-nowrap text-sm ${cellAlignClass(column)} ${
+                        column.kind === "total" ? "font-bold" : ""
+                      } ${cancelled ? "" : totalColumnClass(column)} ${bodyCellBgClass(column, cancelled)} ${cellGridClass(
+                        index === 0,
+                      )} ${stickyColumnClass(index, "body")} ${isCustomerColumn(column) ? "max-w-56" : ""} ${
+                        column.kind === "identity" && column.key === "workOrderNumber" ? "font-mono" : ""
                       }`}
                     >
                       {column.kind === "identity" && column.key === "reviewNumber" ? (
-                        <div className="flex items-center justify-center gap-1">
-                          <ProtectedLink
-                            permission={PERMISSIONS.READ_CONTRACTS}
-                            href={`/sales/contracts/${row.id}`}
-                            className={`font-mono hover:underline ${cancelled ? "text-gray-400" : "text-gray-800"}`}
-                          >
-                            {row.reviewNumber}
-                          </ProtectedLink>
-                          {cancelled ? (
-                            <Badge size="xs" variant="light" color="clay" radius="md">
-                              {translate("Cancelled", "ملغي")}
-                            </Badge>
-                          ) : null}
-                        </div>
+                        <ProtectedLink
+                          permission={PERMISSIONS.READ_CONTRACTS}
+                          href={`/sales/contracts/${row.id}`}
+                          className={`font-mono hover:underline ${cancelled ? "text-gray-400" : "text-gray-800"}`}
+                        >
+                          {row.reviewNumber}
+                        </ProtectedLink>
                       ) : column.kind === "identity" && column.key === "customerName" ? (
-                        <div className="max-w-40">
+                        <div className="max-w-full">
                           <ProtectedLink
                             permission={PERMISSIONS.READ_CUSTOMERS}
                             href={`/sales/customers/${row.customerId}`}
@@ -175,17 +270,14 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
             })}
           </Table.Tbody>
           <Table.Tfoot>
-            <Table.Tr className="border-t-2 border-gray-400 bg-gray-200 text-xs font-bold text-gray-900">
+            <Table.Tr className="border-t-2 border-gray-400 bg-gray-200 text-sm font-bold text-gray-900">
               {columns.map((column, index) => (
                 <Table.Td
                   key={index}
-                  className={`whitespace-nowrap text-xs font-bold ${cellAlignClass(column)} ${
-                    column.kind === "total"
-                      ? column.key === "grandTotal" || column.key === "grandReceived"
-                        ? "bg-teal-100"
-                        : "bg-gray-300"
-                      : ""
-                  }`}
+                  style={cellAlignStyle(column)}
+                  className={`whitespace-nowrap py-3 text-sm font-bold ${cellAlignClass(column)} ${footerCellBgClass(
+                    column,
+                  )} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")}`}
                 >
                   {column.kind === "identity" && column.key === "reviewNumber"
                     ? translate("Total", "الاجمالي")

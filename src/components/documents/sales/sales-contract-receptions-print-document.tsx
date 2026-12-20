@@ -53,7 +53,7 @@ function headerLabel(column: MatrixColumn, translate: (en: string, ar: string) =
     case "grandTotal":
       return translate("Grand total", "الاجمالي الكلي");
     case "grandReceived":
-      return translate("Grand received", "اجمالي تم التسليم");
+      return translate("Grand received", "اجمالي مٌستلم");
   }
 }
 
@@ -119,14 +119,7 @@ export default function SalesContractReceptionsPrintDocument({
       if (column.kind === "identity" && column.key === "reviewNumber") {
         return alignedCell(
           column,
-          <span className={`inline-flex items-center justify-center gap-1 ${cancelledClass}`}>
-            <span>{row.reviewNumber}</span>
-            {cancelled ? (
-              <span className="rounded bg-clay-100 px-1 text-[8px] font-semibold text-clay-700">
-                {translate("Cancelled", "ملغي")}
-              </span>
-            ) : null}
-          </span>,
+          <span className={cancelledClass}>{row.reviewNumber}</span>,
         );
       }
 
@@ -174,7 +167,7 @@ export default function SalesContractReceptionsPrintDocument({
         emptyLabel={translate("No contract reviews in this range.", "لا توجد مراجعات عقود في هذا النطاق.")}
         footerRow={footerRow}
         wrapHeaders
-        tableClassName="text-[9px]"
+        tableClassName="text-[10px] [&_th]:text-center [&_th]:align-middle [&_td]:align-middle"
         monoColumnIndexes={[0, 2]}
       />
     </div>

@@ -17,9 +17,10 @@ import RefetchButton from "@/components/ui/refetch-button";
 import PrintDocument from "@/components/ui/print-document";
 import ReportPageHeader from "@/components/ui/report-page-header";
 import SalesContractReceptionsPrintDocument from "@/components/documents/sales/sales-contract-receptions-print-document";
-import ReportSkeleton from "../components/report-skeleton";
 import ReportFilters from "./components/report-filters";
 import ReceptionsMatrixTable from "./components/receptions-matrix-table";
+import ReportNotes from "./components/report-notes";
+import ReportSkeleton from "./components/report-skeleton";
 
 const PAGE_TITLE = {
   en: "Contract Review Follow-up",
@@ -27,8 +28,8 @@ const PAGE_TITLE = {
 };
 
 const PAGE_SUBTITLE = {
-  en: "Ordered and customer-received quantities for each contract review by created date, grouped by product, supplied-product, and material categories.",
-  ar: "الكميات المطلوبة والمستلمة من العميل لكل مراجعة عقد حسب تاريخ الإنشاء، مجمّعة حسب فئات المنتجات والمنتجات الموردة والمواد.",
+  en: "Ordered and customer-received quantities for each contract review by created date, grouped by product, supplied-product, and materials and spare parts categories.",
+  ar: "الكميات المطلوبة والمستلمة من العميل لكل مراجعة عقد حسب تاريخ الإنشاء، مجمّعة حسب فئات المنتجات والمنتجات الموردة والمواد وقطع الغيار.",
 };
 
 export default function Page() {
@@ -129,7 +130,12 @@ export default function Page() {
             className="bg-white"
           />
         ) : (
-          data && <ReceptionsMatrixTable data={data} />
+          data && (
+            <div className="flex flex-col gap-6">
+              <ReceptionsMatrixTable data={data} />
+              <ReportNotes />
+            </div>
+          )
         )}
       </main>
     </div>
