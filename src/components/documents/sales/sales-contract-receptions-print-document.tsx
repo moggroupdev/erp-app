@@ -15,6 +15,11 @@ import {
   reportIdentityCounts,
   type MatrixColumn,
 } from "@/app/[locale]/(inner)/reports/sales/contract-receptions/components/matrix-columns";
+import {
+  CONTRACT_RECEPTIONS_SORT_DEFAULT,
+  getContractReceptionsSortLabel,
+  type ContractReceptionsSort,
+} from "@/app/[locale]/(inner)/reports/sales/contract-receptions/components/sort";
 
 function identityLabel(
   key: Extract<MatrixColumn, { kind: "identity" }>["key"],
@@ -30,7 +35,7 @@ function identityLabel(
     case "startedAt":
       return translate("Work order date", "تاريخ أمر الشغل");
     case "deliveryTime":
-      return translate("Planned delivery", "تاريخ تسليم المخطط");
+      return translate("Planned delivery", "تاريخ التسليم المخطط");
   }
 }
 
@@ -61,6 +66,23 @@ function formatNumericDate(date: number | string | Date, locale: Locale) {
 
 function isCustomerColumn(column: MatrixColumn) {
   return column.kind === "identity" && column.key === "customerName";
+}
+
+function isHorizontalHeaderColumn(column: MatrixColumn) {
+  return (
+    column.kind === "identity" &&
+    (column.key === "customerName" ||
+      column.key === "workOrderNumber" ||
+      column.key === "startedAt" ||
+      column.key === "deliveryTime")
+  );
+}
+
+function isCompactIdentityColumn(column: MatrixColumn) {
+  return (
+    column.kind === "identity" &&
+    (column.key === "workOrderNumber" || column.key === "startedAt" || column.key === "deliveryTime")
+  );
 }
 
 function isGrandTotalColumn(column: MatrixColumn) {
@@ -145,17 +167,24 @@ function headerLabel(column: MatrixColumn, translate: (en: string, ar: string) =
 }
 
 const cellBorderClass = "border border-gray-300 px-1 py-1 align-middle";
+const compactIdentityCellClass = "border border-gray-300 px-2 py-1 align-middle";
+
+function printCellClass(column: MatrixColumn) {
+  return isCompactIdentityColumn(column) ? compactIdentityCellClass : cellBorderClass;
+}
 
 export default function SalesContractReceptionsPrintDocument({
   title,
   data,
   from,
   to,
+  sort,
 }: {
   title: string;
   data: SalesContractReceptions;
   from: string | null;
   to: string | null;
+  sort: ContractReceptionsSort;
 }) {
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
@@ -185,8 +214,16 @@ export default function SalesContractReceptionsPrintDocument({
                   : translate(`To ${formatNumericDate(to!, locale)}`, `إلى ${formatNumericDate(to!, locale)}`)}
             </p>
           )}
+          {sort !== CONTRACT_RECEPTIONS_SORT_DEFAULT && (
+            <p className="text-[9px] text-gray-500">
+              {translate(
+                `Sorted by ${getContractReceptionsSortLabel(sort, translate)}`,
+                `مرتب حسب ${getContractReceptionsSortLabel(sort, translate)}`,
+              )}
+            </p>
+          )}
         </div>
-        <img src={logoSrc} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded object-contain" />
+        <img src={logoSrc} alt="" width={60} height={60} className="h-[60px] w-[60px] shrink-0 rounded object-contain" />
       </header>
 
       {data.rows.length === 0 ? (
@@ -221,12 +258,20 @@ export default function SalesContractReceptionsPrintDocument({
               {columns.map((column, index) => (
                 <th
                   key={index}
-                  className={`${cellBorderClass} bg-gray-50 text-center font-semibold text-gray-700 ${
+                  className={`${printCellClass(column)} bg-gray-50 text-center font-semibold text-gray-700 ${
                     column.kind === "total" ? "font-bold" : ""
-                  } ${isCustomerColumn(column) ? "" : "w-6 px-0.5"}`}
+                  } ${isCompactIdentityColumn(column) ? "w-px" : isHorizontalHeaderColumn(column) ? "" : "w-6 px-0.5"}`}
                 >
-                  {isCustomerColumn(column) ? (
-                    <span className="whitespace-nowrap">{headerLabel(column, translate)}</span>
+                  {isHorizontalHeaderColumn(column) ? (
+                    <span
+                      className={
+                        isCompactIdentityColumn(column)
+                          ? "inline-block w-full leading-normal whitespace-normal"
+                          : "whitespace-nowrap"
+                      }
+                    >
+                      {headerLabel(column, translate)}
+                    </span>
                   ) : (
                     <span
                       className="mx-auto inline-block whitespace-nowrap"
@@ -248,10 +293,10 @@ export default function SalesContractReceptionsPrintDocument({
                   {columns.map((column, index) => (
                     <td
                       key={index}
-                      className={`${cellBorderClass} ${
+                      className={`${printCellClass(column)} ${
                         isCustomerColumn(column)
                           ? "w-44 max-w-44 text-start wrap-break-word whitespace-normal"
-                          : "text-center whitespace-nowrap"
+                          : `text-center whitespace-nowrap ${isCompactIdentityColumn(column) ? "w-px" : ""}`
                       } ${column.kind === "total" ? "font-bold" : ""} ${
                         cancelled || fullyReceived ? "" : totalColumnClass(column)
                       } ${bodyCellBgClass(column, cancelled, fullyReceived)} ${
@@ -272,9 +317,9 @@ export default function SalesContractReceptionsPrintDocument({
               {columns.map((column, index) => (
                 <td
                   key={index}
-                  className={`${cellBorderClass} py-1.5 font-bold ${
+                  className={`${printCellClass(column)} py-1.5 font-bold ${
                     isCustomerColumn(column) ? "text-start" : "text-center"
-                  } ${footerCellBgClass(column)}`}
+                  } ${isCompactIdentityColumn(column) ? "w-px whitespace-nowrap" : ""} ${footerCellBgClass(column)}`}
                 >
                   {isCustomerColumn(column) ? (
                     <div className="flex flex-col items-start gap-0.5 leading-snug">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList } from "lucide-react";
@@ -21,6 +22,12 @@ import ReportFilters from "./components/report-filters";
 import ReceptionsMatrixTable from "./components/receptions-matrix-table";
 import ReportNotes from "./components/report-notes";
 import ReportSkeleton from "./components/report-skeleton";
+import {
+  CONTRACT_RECEPTIONS_SORT_DEFAULT,
+  parseContractReceptionsSort,
+  sortContractReceptions,
+  type ContractReceptionsSort,
+} from "./components/sort";
 
 const PAGE_TITLE = {
   en: "Contract Review Follow-up",
@@ -28,8 +35,8 @@ const PAGE_TITLE = {
 };
 
 const PAGE_SUBTITLE = {
-  en: "Ordered and customer-received quantities for each contract review by created date, grouped by product, supplied-product, and materials and spare parts categories.",
-  ar: "الكميات المطلوبة والمستلمة من العميل لكل مراجعة عقد حسب تاريخ الإنشاء، مجمّعة حسب فئات المنتجات والمنتجات الموردة والمواد وقطع الغيار.",
+  en: "Ordered and customer-received quantities for each contract review by contract review date, grouped by product, supplied-product, and materials and spare parts categories.",
+  ar: "الكميات المطلوبة والمستلمة من العميل لكل مراجعة عقد حسب تاريخ مراجعة العقد، مجمّعة حسب فئات المنتجات والمنتجات الموردة والمواد وقطع الغيار.",
 };
 
 export default function Page() {
@@ -42,8 +49,13 @@ export default function Page() {
 
   const from = searchParams.get("from");
   const to = searchParams.get("to");
+  const sort = parseContractReceptionsSort(searchParams.get("sort"));
 
-  function updateQuery(patch: { from?: string | null; to?: string | null }) {
+  function updateQuery(patch: {
+    from?: string | null;
+    to?: string | null;
+    sort?: ContractReceptionsSort | null;
+  }) {
     const params = new URLSearchParams(searchParams.toString());
 
     if ("from" in patch) {
@@ -53,6 +65,10 @@ export default function Page() {
     if ("to" in patch) {
       if (patch.to) params.set("to", patch.to);
       else params.delete("to");
+    }
+    if ("sort" in patch) {
+      if (patch.sort && patch.sort !== CONTRACT_RECEPTIONS_SORT_DEFAULT) params.set("sort", patch.sort);
+      else params.delete("sort");
     }
 
     const query = params.toString();
@@ -71,6 +87,10 @@ export default function Page() {
   });
 
   const errorMessage = error ? getErrorMessage(locale, error) : "";
+  const sortedData = useMemo(() => {
+    if (!data) return data;
+    return { ...data, rows: sortContractReceptions(data.rows, sort, locale) };
+  }, [data, sort, locale]);
   const reportTitle = translate(PAGE_TITLE.en, PAGE_TITLE.ar);
   const printDate = new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "long" });
   const printDateSuffix =
@@ -97,9 +117,15 @@ export default function Page() {
         sideElement={
           <div className="flex items-center gap-3 sm:gap-4">
             <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
-            {data && !isFetching && !errorMessage && data.rows.length > 0 && (
+            {sortedData && !isFetching && !errorMessage && sortedData.rows.length > 0 && (
               <PrintDocument title={printTitle} buttonType="icon" paperWidth={420} paperHeight={297}>
-                <SalesContractReceptionsPrintDocument title={reportTitle} data={data} from={from} to={to} />
+                <SalesContractReceptionsPrintDocument
+                  title={reportTitle}
+                  data={sortedData}
+                  from={from}
+                  to={to}
+                  sort={sort}
+                />
               </PrintDocument>
             )}
           </div>
@@ -109,8 +135,10 @@ export default function Page() {
       <ReportFilters
         from={from}
         to={to}
+        sort={sort}
         onFromChange={(value) => updateQuery({ from: value })}
         onToChange={(value) => updateQuery({ to: value })}
+        onSortChange={(value) => updateQuery({ sort: value })}
       />
 
       <main>
@@ -123,16 +151,16 @@ export default function Page() {
             button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
             className="bg-white"
           />
-        ) : data && data.rows.length === 0 ? (
+        ) : sortedData && sortedData.rows.length === 0 ? (
           <EmptySection
             useDefaultImg
             message={translate("No contract reviews in this range.", "لا توجد مراجعات عقود في هذا النطاق.")}
             className="bg-white"
           />
         ) : (
-          data && (
+          sortedData && (
             <div className="flex flex-col gap-6">
-              <ReceptionsMatrixTable data={data} title={reportTitle} />
+              <ReceptionsMatrixTable data={sortedData} title={reportTitle} />
               <ReportNotes />
             </div>
           )

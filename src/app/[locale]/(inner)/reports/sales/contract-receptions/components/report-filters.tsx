@@ -1,18 +1,29 @@
 "use client";
 
+import { Select } from "@mantine/core";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import { useI18n } from "@/lib/i18n/hooks";
+import {
+  CONTRACT_RECEPTIONS_SORT_VALUES,
+  getContractReceptionsSortLabel,
+  isContractReceptionsSort,
+  type ContractReceptionsSort,
+} from "./sort";
 
 export default function ReportFilters({
   from,
   to,
+  sort,
   onFromChange,
   onToChange,
+  onSortChange,
 }: {
   from: string | null;
   to: string | null;
+  sort: ContractReceptionsSort;
   onFromChange: (value: string | null) => void;
   onToChange: (value: string | null) => void;
+  onSortChange: (value: ContractReceptionsSort) => void;
 }) {
   const { translate } = useI18n();
 
@@ -37,6 +48,21 @@ export default function ReportFilters({
             placeholder={translate("Select end date", "اختر تاريخ النهاية")}
             clearable
             minDate={from ?? undefined}
+          />
+        </div>
+        <div className="flex-1">
+          <Select
+            value={sort}
+            onChange={(value) => {
+              if (isContractReceptionsSort(value)) onSortChange(value);
+            }}
+            label={translate("Sort by", "ترتيب حسب")}
+            data={CONTRACT_RECEPTIONS_SORT_VALUES.map((value) => ({
+              value,
+              label: getContractReceptionsSortLabel(value, translate),
+            }))}
+            allowDeselect={false}
+            radius="md"
           />
         </div>
       </div>
