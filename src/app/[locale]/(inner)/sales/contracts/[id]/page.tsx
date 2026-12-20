@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, CloseButton, Menu, Table, Tabs, TextInput } from "@mantine/core";
-import { ArrowLeft, Pencil, Plus, Search } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDisclosure } from "@mantine/hooks";
+import { Button, Checkbox, CloseButton, Menu, Table, Tabs, Textarea, TextInput } from "@mantine/core";
+import { ArrowLeft, Ban, Pencil, Plus, Search } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -15,6 +16,7 @@ import RefetchButton from "@/components/ui/refetch-button";
 import PrintDocument from "@/components/ui/print-document";
 import CopyButton from "@/components/ui/copy-button";
 import ProtectedLink from "@/components/ui/protected-link";
+import DeleteModal from "@/components/ui/delete-modal";
 import { EmptyValue } from "@/components/ui/entity-details";
 import ContractReviewPrintDocument from "@/components/documents/sales/contract-review-print-document";
 import useDocumentTitle from "@/hooks/use-document-title";
@@ -98,10 +100,14 @@ export default function Page() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
+  const canCancelContract = useHasPermission(PERMISSIONS.CANCEL_CONTRACT);
   const canReadReceptions = useHasPermission(PERMISSIONS.READ_CUSTOMER_RECEPTIONS);
   const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
+  const [cancelOpened, { open: openCancel, close: closeCancelModal }] = useDisclosure(false);
+  const [cancellationReason, setCancellationReason] = useState("");
+  const [cancelUnitsAndPlans, setCancelUnitsAndPlans] = useState(false);
 
   const {
     data: contract,
@@ -149,6 +155,36 @@ export default function Page() {
     }
   }
 
+  useEffect(() => {
+    if (!cancelOpened) {
+      setCancellationReason("");
+      setCancelUnitsAndPlans(false);
+    }
+  }, [cancelOpened]);
+
+  const cancelMutation = useMutation({
+    mutationFn: () =>
+      contractsApi.cancel({
+        privateRequest,
+        id,
+        dto: {
+          cancellationReason: cancellationReason.trim(),
+          cancelUnitsAndPlans,
+        },
+      }),
+    onSuccess: async () => {
+      closeCancelModal();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.contracts.all });
+    },
+  });
+
+  const canSubmitCancel = cancellationReason.trim().length > 0;
+  const isOpenContract = !!contract && !contract.cancelledAt && !contract.completedAt;
+  const canEditLegacyContract = !!contract && canUpdateLegacyContract && isOpenLegacyContract(contract);
+  const canCreateReception = !!contract && canAddReception && !contract.cancelledAt;
+  const canCancelOpenContract = isOpenContract && canCancelContract;
+  const hasWorkflowActions = canEditLegacyContract || canCreateReception;
+
   useDocumentTitle(
     contract
       ? translate(`${PAGE_TITLE.en} ${contract.code}`, `${PAGE_TITLE.ar} ${contract.code}`)
@@ -176,24 +212,6 @@ export default function Page() {
         <div className="flex items-center gap-3">
           <RefetchButton isFetching={isFetching} onRefetch={handleRetry} />
           <ActionsMenu>
-            {contract && canUpdateLegacyContract && isOpenLegacyContract(contract) && (
-              <Menu.Item
-                component={Link}
-                href={href(`/sales/contracts/legacy/${contract.id}/edit`)}
-                leftSection={<Pencil size={14} />}
-              >
-                {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
-              </Menu.Item>
-            )}
-            {contract && canAddReception && !contract.cancelledAt && (
-              <Menu.Item
-                component={Link}
-                href={href(`/fulfillment/receptions/create?contractId=${contract.id}`)}
-                leftSection={<Plus size={14} />}
-              >
-                {translate("Create reception voucher", "إنشاء سند استلام")}
-              </Menu.Item>
-            )}
             {contract && (
               <PrintDocument
                 title={translate(
@@ -227,6 +245,31 @@ export default function Page() {
               >
                 <ContractReviewPrintDocument contract={contract} variant="units" />
               </PrintDocument>
+            )}
+            {contract && (hasWorkflowActions || canCancelOpenContract) && <Menu.Divider />}
+            {canEditLegacyContract && contract && (
+              <Menu.Item
+                component={Link}
+                href={href(`/sales/contracts/legacy/${contract.id}/edit`)}
+                leftSection={<Pencil size={14} />}
+              >
+                {translate("Edit legacy contract review", "تعديل مراجعة العقد المرحلية")}
+              </Menu.Item>
+            )}
+            {canCreateReception && contract && (
+              <Menu.Item
+                component={Link}
+                href={href(`/fulfillment/receptions/create?contractId=${contract.id}`)}
+                leftSection={<Plus size={14} />}
+              >
+                {translate("Create reception voucher", "إنشاء سند استلام")}
+              </Menu.Item>
+            )}
+            {canCancelOpenContract && hasWorkflowActions && <Menu.Divider />}
+            {canCancelOpenContract && (
+              <Menu.Item color="clay" leftSection={<Ban size={14} />} onClick={openCancel}>
+                {translate("Cancel contract review", "إلغاء مراجعة العقد")}
+              </Menu.Item>
             )}
           </ActionsMenu>
         </div>
@@ -284,6 +327,46 @@ export default function Page() {
           </div>
         )
       )}
+
+      <DeleteModal
+        opened={cancelOpened}
+        onClose={() => {
+          closeCancelModal();
+          cancelMutation.reset();
+        }}
+        title={translate("Cancel this contract review?", "إلغاء مراجعة العقد؟")}
+        subTitle={translate(
+          "The review and its lines will be marked as cancelled. Other documents stay in place.",
+          "سيتم تعيين مراجعة العقد وبنودها كملغاة. تبقى المستندات الأخرى كما هي.",
+        )}
+        action={() => {
+          if (!canSubmitCancel) return;
+          cancelMutation.mutate();
+        }}
+        loading={cancelMutation.isPending}
+        disabled={!canSubmitCancel}
+        error={cancelMutation.error ? getErrorMessage(locale, cancelMutation.error) : ""}
+      >
+        <Textarea
+          label={translate("Cancellation reason", "سبب الإلغاء")}
+          placeholder={translate("Enter the reason for cancellation", "أدخل سبب الإلغاء")}
+          value={cancellationReason}
+          onChange={(event) => setCancellationReason(event.currentTarget.value)}
+          required
+          minRows={3}
+          radius="md"
+          autosize
+        />
+        <Checkbox
+          checked={cancelUnitsAndPlans}
+          onChange={(event) => setCancelUnitsAndPlans(event.currentTarget.checked)}
+          label={translate(
+            "Also cancel product units and open production plan items",
+            "إلغاء وحدات المنتج وبنود خطة الإنتاج المفتوحة أيضاً",
+          )}
+          radius="md"
+        />
+      </DeleteModal>
     </div>
   );
 }

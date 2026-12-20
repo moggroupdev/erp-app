@@ -22,6 +22,7 @@ export const SALES_DOMAIN = {
         read_contracts: { en: "View contract reviews", ar: "عرض مراجعات العقود" },
         add_legacy_contract: { en: "Add legacy contract review", ar: "إضافة مراجعة عقد مرحلية" },
         update_legacy_contract: { en: "Update legacy contract review", ar: "تحديث مراجعة عقد مرحلية" },
+        cancel_contract: { en: "Cancel contract review", ar: "إلغاء مراجعة العقد" },
       },
     },
     {

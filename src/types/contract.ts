@@ -174,6 +174,11 @@ export type CreatedLegacyContract = {
   code: string;
 };
 
+export type CancelContractDto = {
+  cancellationReason: string;
+  cancelUnitsAndPlans: boolean;
+};
+
 export type ContractDetailed = {
   id: string;
   code: string;
