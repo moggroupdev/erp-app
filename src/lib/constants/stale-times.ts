@@ -45,6 +45,7 @@ export const staleTimes = {
     salesItemSales: 5 * MINUTE,
     salesProductHistory: 5 * MINUTE,
     salesCustomerSales: 5 * MINUTE,
+    salesContractReceptions: 5 * MINUTE,
   },
   locations: Infinity,
   departments: Infinity,

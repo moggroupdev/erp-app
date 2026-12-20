@@ -1,6 +1,7 @@
 import type { SalesContractsSummarySort } from "@/lib/constants/enums/derived/sales-contracts-summary-sort";
 import type { SalesItemSalesScope } from "@/lib/constants/enums/derived/sales-item-sales-scope";
 import type { MaterialType } from "@/lib/constants/enums/material-types";
+import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductSourceType } from "@/lib/constants/enums/product-source-types";
 
 export type SalesContractsSummaryOrigin = "offer" | "preview" | "inquiry_only" | "legacy";
@@ -260,5 +261,69 @@ export type SalesCustomerSales = {
   suppliedProducts: SalesItemSalesMaterialRow[];
   materials: SalesItemSalesMaterialRow[];
   sort: SalesContractsSummarySort;
+};
+
+export type SalesContractReceptionQtyPart = {
+  unit: MaterialUnit;
+  quantity: number;
+};
+
+export type SalesContractReceptionQty = {
+  quantity: number | null;
+  unit: MaterialUnit | null;
+  parts: SalesContractReceptionQtyPart[] | null;
+};
+
+export type SalesContractReceptionColumn = {
+  id: string;
+  title: string;
+  legacyCode: string;
+};
+
+export type SalesContractReceptionRow = {
+  id: string;
+  code: string;
+  reviewNumber: string;
+  legacyNumber: string | null;
+  workOrderNumber: string | null;
+  customerId: string;
+  customerName: string;
+  createdAt: string;
+  startedAt: string | null;
+  deliveryTime: string | null;
+  cancelledAt: string | null;
+  products: Record<string, SalesContractReceptionQty>;
+  productsTotal: SalesContractReceptionQty;
+  productsReceived: SalesContractReceptionQty;
+  suppliedProducts: Record<string, SalesContractReceptionQty>;
+  suppliedTotal: SalesContractReceptionQty;
+  suppliedReceived: SalesContractReceptionQty;
+  materials: Record<string, SalesContractReceptionQty>;
+  materialsTotal: SalesContractReceptionQty;
+  materialsReceived: SalesContractReceptionQty;
+  grandTotal: SalesContractReceptionQty;
+  grandReceived: SalesContractReceptionQty;
+};
+
+export type SalesContractReceptions = {
+  columns: {
+    products: SalesContractReceptionColumn[];
+    suppliedProducts: SalesContractReceptionColumn[];
+    materials: SalesContractReceptionColumn[];
+  };
+  rows: SalesContractReceptionRow[];
+  totals: {
+    products: Record<string, SalesContractReceptionQty>;
+    productsTotal: SalesContractReceptionQty;
+    productsReceived: SalesContractReceptionQty;
+    suppliedProducts: Record<string, SalesContractReceptionQty>;
+    suppliedTotal: SalesContractReceptionQty;
+    suppliedReceived: SalesContractReceptionQty;
+    materials: Record<string, SalesContractReceptionQty>;
+    materialsTotal: SalesContractReceptionQty;
+    materialsReceived: SalesContractReceptionQty;
+    grandTotal: SalesContractReceptionQty;
+    grandReceived: SalesContractReceptionQty;
+  };
 };
 

@@ -6,6 +6,19 @@ Path alias: `@/*` → `./src/*`.
 
 ---
 
+## Browser verification
+
+Do **not** open the browser to verify work on every task. Browser checks use extra tokens.
+
+Before starting a task that would change UI, layout, styling, routing, client state, or rendered data, ask the developer whether to verify in the browser. Wait for **yes** or **no**. Do not assume a default.
+
+- **Yes:** after the change, verify the affected flow in the browser.
+- **No:** skip browser verification and finish without opening the browser.
+
+Ask again on every new task. A previous yes or no does not carry over.
+
+---
+
 ## File encoding (Windows)
 
 All source files must be **UTF-8** (no BOM). Never leave UTF-16 / UTF-16 LE files in the repo — they break Next.js with `Unexpected character '\0'`.

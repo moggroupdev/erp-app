@@ -33,6 +33,8 @@ export type SelectMaterialProps = Omit<GenericDataSelectProps, "data" | "value" 
   materialTypes?: MaterialType[];
   /** Show a button that opens a detail-browse modal for picking a material. */
   withBrowseModal?: boolean;
+  /** Inside the browse modal, show Add Material when the user has `ADD_MATERIAL`. */
+  withCreateInBrowse?: boolean;
 };
 
 export default function SelectMaterial({
@@ -42,6 +44,7 @@ export default function SelectMaterial({
   excludeCodes = [],
   materialTypes,
   withBrowseModal = false,
+  withCreateInBrowse = false,
   searchable = true,
   clearable = true,
   ...props
@@ -280,6 +283,7 @@ export default function SelectMaterial({
         excludeCodes={excludeCodes}
         materialTypes={materialTypes}
         initialKeyword={browseKeyword}
+        withCreate={withCreateInBrowse}
       />
     </>
   );

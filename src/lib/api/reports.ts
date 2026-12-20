@@ -18,6 +18,7 @@ import type {
   PurchasingMaterialsAveragePriceGaps,
   ProductionBomFollowUpReport,
   SalesContractsSummary,
+  SalesContractReceptions,
   SalesCustomerSales,
   SalesItemSales,
   SalesProductHistory,
@@ -483,6 +484,24 @@ const reportsApi = {
       return await privateRequest<SalesCustomerSales>({
         url: "reports/sales/customer-sales",
         params: { customerId, from, to, sort },
+        signal,
+      });
+    },
+
+    async getContractReceptions({
+      privateRequest,
+      from,
+      to,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      from?: string;
+      to?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<SalesContractReceptions>({
+        url: "reports/sales/contract-receptions",
+        params: { from, to },
         signal,
       });
     },

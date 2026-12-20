@@ -5,6 +5,7 @@ import type {
   ContractListItem,
   ProductContractReviewListItem,
   CreatedLegacyContract,
+  CancelContractDto,
   CreateLegacyContractDto,
   UpdateLegacyContractDto,
   ValidateLegacyContractDto,
@@ -111,6 +112,18 @@ const contractsApi = {
     dto: UpdateLegacyContractDto;
   }) {
     return await privateRequest<CreatedLegacyContract>({ method: "PATCH", url: `contracts/legacy/${id}`, data: dto });
+  },
+
+  async cancel({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: CancelContractDto;
+  }) {
+    return await privateRequest<{ id: string }>({ method: "POST", url: `contracts/${id}/cancel`, data: dto });
   },
 };
 

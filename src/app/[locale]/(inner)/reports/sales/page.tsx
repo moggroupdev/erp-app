@@ -89,6 +89,19 @@ export default function Page() {
               }}
             />
           </PermissionGuard>
+
+          <PermissionGuard permission={PERMISSIONS.READ_SALES_CONTRACT_RECEPTION_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Contract Review Follow-up", ar: "متابعة مراجعات العقود" },
+                description: {
+                  en: "Ordered and received quantities for every contract review, grouped by product, supplied-product, and material categories.",
+                  ar: "الكميات المطلوبة والمستلمة لكل مراجعة عقد، مجمّعة حسب فئات المنتجات والمنتجات الموردة والمواد.",
+                },
+                href: "/reports/sales/contract-receptions",
+              }}
+            />
+          </PermissionGuard>
         </div>
       </main>
     </div>

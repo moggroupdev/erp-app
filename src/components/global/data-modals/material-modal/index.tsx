@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { Material, MaterialWithCreatorAndUnitConversions } from "@/types/material";
@@ -22,12 +22,21 @@ import SelectMaterialUnit from "@/components/global/selections/enum-based/select
 
 type MaterialFormEntity = Material | MaterialWithCreatorAndUnitConversions;
 
+export type MaterialModalInitialValues = {
+  title?: string;
+  mainCategoryId?: string | null;
+  subCategoryId?: string | null;
+  materialType?: string | null;
+};
+
 export default function MaterialModal({
   opened,
   close,
   materialToUpdate,
   setMaterialToUpdate,
   isForList = false,
+  initialValues,
+  allowedTypes,
   onSuccess,
 }: {
   opened: boolean;
@@ -35,7 +44,9 @@ export default function MaterialModal({
   materialToUpdate: MaterialFormEntity | null;
   setMaterialToUpdate: React.Dispatch<React.SetStateAction<Material | null>>;
   isForList?: boolean;
-  onSuccess?: () => void;
+  initialValues?: MaterialModalInitialValues;
+  allowedTypes?: MaterialType[];
+  onSuccess?: (material: Material) => void;
 }) {
   const { locale, translate, translation } = useI18n();
   const { helpers } = useMaterialCategories();
@@ -51,6 +62,8 @@ export default function MaterialModal({
   const [materialType, setMaterialType] = useState<string | null>(null);
   const [unitOfMeasurement, setUnitOfMeasurement] = useState<string | null>(null);
   const [minimumStock, setMinimumStock] = useState<number | string>("");
+  const wasOpenRef = useRef(opened);
+  const typeLockedToSingle = !materialToUpdate && allowedTypes?.length === 1;
 
   function reset() {
     setTitle("");
@@ -63,6 +76,9 @@ export default function MaterialModal({
   }
 
   useEffect(() => {
+    const justOpened = opened && !wasOpenRef.current;
+    wasOpenRef.current = opened;
+
     if (materialToUpdate) {
       setTitle(materialToUpdate.title);
       setDescription(materialToUpdate.description || "");
@@ -72,8 +88,32 @@ export default function MaterialModal({
       setMaterialType(materialToUpdate.materialType);
       setUnitOfMeasurement(materialToUpdate.unitOfMeasurement);
       setMinimumStock(materialToUpdate.minimumStock ?? "");
-    } else reset();
-  }, [materialToUpdate, helpers]);
+      return;
+    }
+
+    if (!justOpened) return;
+
+    const nextSub = initialValues?.subCategoryId ?? null;
+    let nextMain = initialValues?.mainCategoryId ?? null;
+    if (nextSub && !nextMain) {
+      nextMain = helpers.getMaterialCategorySubById(nextSub)?.mainCategoryId ?? null;
+    }
+
+    const prefilledType = initialValues?.materialType ?? (allowedTypes?.length === 1 ? allowedTypes[0] : null);
+    const nextType =
+      prefilledType && (!allowedTypes || allowedTypes.includes(prefilledType as MaterialType)) ? prefilledType : null;
+
+    setTitle(initialValues?.title?.trim() ?? "");
+    setDescription("");
+    setMainCategoryId(nextMain);
+    setSubCategoryId(nextSub);
+    setMaterialType(nextType);
+    setUnitOfMeasurement(null);
+    setMinimumStock("");
+    // Apply prefill only when the create modal opens; omit initialValues from deps so
+    // later parent re-renders do not overwrite fields the user has started editing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened, materialToUpdate, helpers]);
 
   // Count-locked types always use count. Manufactured materials default to count but can use any unit.
   useEffect(() => {
@@ -130,9 +170,9 @@ export default function MaterialModal({
         },
       });
     },
-    onSuccess: async () => {
+    onSuccess: async (material) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.materials.all });
-      onSuccess?.();
+      onSuccess?.(material);
       handleClose();
     },
   });
@@ -148,6 +188,8 @@ export default function MaterialModal({
       return setValidationError(translate("Please select a main category.", "يرجى اختيار الفئة الرئيسية."));
     if (!subCategoryId) return setValidationError(translate("Please select a subcategory.", "يرجى اختيار الفئة الفرعية."));
     if (!materialToUpdate && !materialType)
+      return setValidationError(translate("Please select a material type.", "يرجى اختيار نوع المادة."));
+    if (!materialToUpdate && allowedTypes && materialType && !allowedTypes.includes(materialType as MaterialType))
       return setValidationError(translate("Please select a material type.", "يرجى اختيار نوع المادة."));
     if (!unitOfMeasurement)
       return setValidationError(translate("Please select a unit of measurement.", "يرجى اختيار وحدة القياس."));
@@ -278,9 +320,11 @@ export default function MaterialModal({
           <SelectMaterialType
             value={materialType}
             setValue={setMaterialType}
+            allowedTypes={allowedTypes}
             label={translate("Material Type", "نوع المادة")}
             placeholder={translate("Select material type", "اختر نوع المادة")}
             required
+            disabled={typeLockedToSingle}
           />
         )}
 

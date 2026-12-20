@@ -231,6 +231,7 @@ export default function LinesStep({
                             : translate("Search materials and spare parts", "ابحث عن مواد وقطع غيار")
                         }
                         withBrowseModal
+                        withCreateInBrowse
                         required
                       />
                       {isSuppliedProductDraft(item) ? null : (
