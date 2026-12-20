@@ -120,6 +120,10 @@ export const REPORTS_DOMAIN = {
           en: "View sales customer report",
           ar: "عرض تقرير مبيعات العميل",
         },
+        read_sales_contract_reception_report: {
+          en: "View sales contract review follow-up report",
+          ar: "عرض تقرير متابعة مراجعات العقود",
+        },
       },
     },
   ],
