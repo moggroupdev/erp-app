@@ -1,7 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { Table } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import ProtectedLink from "@/components/ui/protected-link";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDate } from "@/lib/helpers/date-formaters";
@@ -28,10 +30,7 @@ function identityLabel(
   }
 }
 
-function totalLabel(
-  key: Extract<MatrixColumn, { kind: "total" }>["key"],
-  translate: (en: string, ar: string) => string,
-) {
+function totalLabel(key: Extract<MatrixColumn, { kind: "total" }>["key"], translate: (en: string, ar: string) => string) {
   switch (key) {
     case "productsTotal":
     case "suppliedTotal":
@@ -125,19 +124,41 @@ function cellValue(
 
   if (column.kind === "category") {
     const cells =
-      column.group === "products" ? row.products : column.group === "suppliedProducts" ? row.suppliedProducts : row.materials;
+      column.group === "products"
+        ? row.products
+        : column.group === "suppliedProducts"
+          ? row.suppliedProducts
+          : row.materials;
     return formatReceptionQty(cells[column.column.id], locale, { blankZero: options?.identity === true });
   }
 
   return formatReceptionQty(row[column.key], locale);
 }
 
-export default function ReceptionsMatrixTable({ data }: { data: SalesContractReceptions }) {
+export default function ReceptionsMatrixTable({ data, title }: { data: SalesContractReceptions; title: string }) {
   const { locale, translate } = useI18n();
   const columns = buildMatrixColumns(data);
   const spans = matrixGroupSpans(data);
   const firstHeaderRowRef = useRef<HTMLTableRowElement>(null);
   const [firstHeaderRowHeight, setFirstHeaderRowHeight] = useState(0);
+  const [expanded, { open: openExpanded, close: closeExpanded }] = useDisclosure(false);
+
+  useEffect(() => {
+    if (!expanded) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeExpanded();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [expanded, closeExpanded]);
 
   useLayoutEffect(() => {
     const row = firstHeaderRowRef.current;
@@ -149,11 +170,37 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
     const observer = new ResizeObserver(updateHeight);
     observer.observe(row);
     return () => observer.disconnect();
-  }, [data]);
+  }, [data, expanded]);
 
-  return (
-    <section className="overflow-hidden rounded-3xl bg-white">
-      <div className="max-h-[70vh] overflow-auto">
+  const fullscreenLabel = expanded
+    ? translate("Exit full screen", "الخروج من ملء الشاشة")
+    : translate("Full screen", "ملء الشاشة");
+
+  const matrix = (
+    <section
+      className={
+        expanded
+          ? "fixed inset-0 z-100 flex h-dvh flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          : "overflow-hidden rounded-3xl bg-white"
+      }
+    >
+      <div
+        className={
+          expanded
+            ? "flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 sm:px-6"
+            : "flex items-center justify-end px-5 py-3"
+        }
+      >
+        {expanded ? <h2 className="truncate text-sm font-semibold text-gray-800 sm:text-base">{title}</h2> : null}
+        <button
+          type="button"
+          onClick={expanded ? closeExpanded : openExpanded}
+          className="text-haze-600 hover:text-haze-800 text-xs! hover:underline"
+        >
+          {fullscreenLabel}
+        </button>
+      </div>
+      <div className={expanded ? "min-h-0 flex-1 overflow-auto" : "max-h-[70vh] overflow-auto"}>
         <Table
           className="min-w-max border-separate border-spacing-0 text-sm leading-snug"
           style={{ borderCollapse: "separate", borderSpacing: 0 }}
@@ -168,7 +215,7 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
               <Table.Th
                 colSpan={2}
                 style={cellAlignStyle()}
-                className={`sticky top-0 start-0 z-50 bg-gray-50 py-3 text-center align-middle text-sm font-semibold ${cellGridClass(true)}`}
+                className={`sticky start-0 top-0 z-50 bg-gray-50 py-3 text-center align-middle text-sm font-semibold ${cellGridClass(true)}`}
               >
                 {translate("Contract review", "مراجعة العقد")}
               </Table.Th>
@@ -211,7 +258,7 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
                 <Table.Th
                   key={index}
                   style={{ top: firstHeaderRowHeight, ...headerAlignStyle() }}
-                  className={`sticky whitespace-normal bg-gray-50 py-3 text-center align-middle text-sm font-semibold text-gray-700 ${
+                  className={`sticky bg-gray-50 py-3 text-center align-middle text-sm font-semibold whitespace-normal text-gray-700 ${
                     index < 2 ? "" : "z-30"
                   } ${column.kind === "total" ? "font-bold" : ""} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "header")}`}
                 >
@@ -233,7 +280,7 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
                     <Table.Td
                       key={index}
                       style={cellAlignStyle(column)}
-                      className={`whitespace-nowrap text-sm ${cellAlignClass(column)} ${
+                      className={`text-sm whitespace-nowrap ${cellAlignClass(column)} ${
                         column.kind === "total" ? "font-bold" : ""
                       } ${cancelled ? "" : totalColumnClass(column)} ${bodyCellBgClass(column, cancelled)} ${cellGridClass(
                         index === 0,
@@ -275,7 +322,7 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
                 <Table.Td
                   key={index}
                   style={cellAlignStyle(column)}
-                  className={`whitespace-nowrap py-3 text-sm font-bold ${cellAlignClass(column)} ${footerCellBgClass(
+                  className={`py-3 text-sm font-bold whitespace-nowrap ${cellAlignClass(column)} ${footerCellBgClass(
                     column,
                   )} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")}`}
                 >
@@ -292,4 +339,10 @@ export default function ReceptionsMatrixTable({ data }: { data: SalesContractRec
       </div>
     </section>
   );
+
+  if (expanded && typeof document !== "undefined") {
+    return createPortal(matrix, document.body);
+  }
+
+  return matrix;
 }

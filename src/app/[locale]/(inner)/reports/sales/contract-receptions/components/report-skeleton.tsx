@@ -24,6 +24,9 @@ export default function ReportSkeleton() {
 
   return (
     <section className="overflow-hidden rounded-3xl bg-white">
+      <div className="flex items-center justify-end px-5 py-3">
+        <Skeleton height={12} width={72} radius="md" />
+      </div>
       <div className="max-h-[70vh] overflow-hidden">
         <div className="min-w-max">
           <div className="flex bg-gray-50">
@@ -33,7 +36,7 @@ export default function ReportSkeleton() {
               return (
                 <div
                   key={index}
-                  className="flex h-12 items-center justify-center border-b border-e border-gray-200 px-3"
+                  className="flex h-12 items-center justify-center border-e border-b border-gray-200 px-3"
                   style={{ width: `${width}rem`, minWidth: `${width}rem` }}
                 >
                   <Skeleton height={12} width="55%" radius="md" />
@@ -46,7 +49,7 @@ export default function ReportSkeleton() {
             {Array.from({ length: COLUMN_COUNT }).map((_, index) => (
               <div
                 key={index}
-                className="flex h-12 items-center justify-center border-b border-e border-gray-200 px-2"
+                className="flex h-12 items-center justify-center border-e border-b border-gray-200 px-2"
                 style={{ width: `${columnWidthRem(index)}rem`, minWidth: `${columnWidthRem(index)}rem` }}
               >
                 <Skeleton height={12} width={index === 1 ? "70%" : "55%"} radius="md" />
@@ -59,7 +62,7 @@ export default function ReportSkeleton() {
               {Array.from({ length: COLUMN_COUNT }).map((_, index) => (
                 <div
                   key={index}
-                  className={`flex h-10 items-center border-b border-e border-gray-200 px-2 ${
+                  className={`flex h-10 items-center border-e border-b border-gray-200 px-2 ${
                     index === 1 ? "justify-start" : "justify-center"
                   }`}
                   style={{ width: `${columnWidthRem(index)}rem`, minWidth: `${columnWidthRem(index)}rem` }}

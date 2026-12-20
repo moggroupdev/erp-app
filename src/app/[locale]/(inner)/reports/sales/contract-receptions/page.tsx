@@ -132,7 +132,7 @@ export default function Page() {
         ) : (
           data && (
             <div className="flex flex-col gap-6">
-              <ReceptionsMatrixTable data={data} />
+              <ReceptionsMatrixTable data={data} title={reportTitle} />
               <ReportNotes />
             </div>
           )
