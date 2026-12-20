@@ -12,6 +12,7 @@ import {
 import {
   buildMatrixColumns,
   matrixGroupSpans,
+  reportIdentityCounts,
   type MatrixColumn,
 } from "@/app/[locale]/(inner)/reports/sales/contract-receptions/components/matrix-columns";
 
@@ -161,6 +162,7 @@ export default function SalesContractReceptionsPrintDocument({
   const printedAt = formatDateAndTime(new Date(), locale);
   const columns = buildMatrixColumns(data);
   const spans = matrixGroupSpans(data);
+  const counts = reportIdentityCounts(data.rows);
 
   return (
     <div className="flex flex-col gap-4 text-[9px] text-gray-900">
@@ -274,11 +276,21 @@ export default function SalesContractReceptionsPrintDocument({
                     isCustomerColumn(column) ? "text-start" : "text-center"
                   } ${footerCellBgClass(column)}`}
                 >
-                  {column.kind === "identity" && column.key === "reviewNumber"
-                    ? translate("Total", "الاجمالي")
-                    : column.kind === "identity"
-                      ? ""
-                      : cellValue(data.totals, column, locale)}
+                  {isCustomerColumn(column) ? (
+                    <div className="flex flex-col items-start gap-0.5 leading-snug">
+                      <span>{translate("Total", "الاجمالي")}</span>
+                      <span>
+                        {translate(
+                          `${counts.contracts} contracts, ${counts.customers} customers`,
+                          `${counts.contracts} عقود، ${counts.customers} عملاء`,
+                        )}
+                      </span>
+                    </div>
+                  ) : column.kind === "identity" ? (
+                    ""
+                  ) : (
+                    cellValue(data.totals, column, locale)
+                  )}
                 </td>
               ))}
             </tr>

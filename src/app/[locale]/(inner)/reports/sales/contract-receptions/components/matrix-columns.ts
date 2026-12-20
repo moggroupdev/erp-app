@@ -1,4 +1,4 @@
-import type { SalesContractReceptionColumn, SalesContractReceptions } from "@/types/reports";
+import type { SalesContractReceptionColumn, SalesContractReceptionRow, SalesContractReceptions } from "@/types/reports";
 
 export type MatrixColumn =
   | { kind: "identity"; key: "reviewNumber" | "customerName" | "workOrderNumber" | "startedAt" | "deliveryTime" }
@@ -39,6 +39,13 @@ export function buildMatrixColumns(data: SalesContractReceptions): MatrixColumn[
     { kind: "total", key: "grandTotal" },
     { kind: "total", key: "grandReceived" },
   ];
+}
+
+export function reportIdentityCounts(rows: SalesContractReceptionRow[]) {
+  return {
+    contracts: rows.length,
+    customers: new Set(rows.map((row) => row.customerId)).size,
+  };
 }
 
 export function matrixGroupSpans(data: SalesContractReceptions) {

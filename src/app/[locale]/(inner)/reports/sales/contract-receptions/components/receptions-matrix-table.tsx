@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/helpers/date-formaters";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { SalesContractReceptionRow, SalesContractReceptions } from "@/types/reports";
 import { formatReceptionQty, isContractReviewFullyReceived } from "./format-reception-qty";
-import { buildMatrixColumns, matrixGroupSpans, type MatrixColumn } from "./matrix-columns";
+import { buildMatrixColumns, matrixGroupSpans, reportIdentityCounts, type MatrixColumn } from "./matrix-columns";
 
 function identityLabel(
   key: Extract<MatrixColumn, { kind: "identity" }>["key"],
@@ -140,6 +140,7 @@ export default function ReceptionsMatrixTable({ data, title }: { data: SalesCont
   const { locale, translate } = useI18n();
   const columns = buildMatrixColumns(data);
   const spans = matrixGroupSpans(data);
+  const counts = reportIdentityCounts(data.rows);
   const firstHeaderRowRef = useRef<HTMLTableRowElement>(null);
   const [firstHeaderRowHeight, setFirstHeaderRowHeight] = useState(0);
   const [expanded, { open: openExpanded, close: closeExpanded }] = useDisclosure(false);
@@ -326,15 +327,28 @@ export default function ReceptionsMatrixTable({ data, title }: { data: SalesCont
                 <Table.Td
                   key={index}
                   style={cellAlignStyle(column)}
-                  className={`py-3 text-sm font-bold whitespace-nowrap ${cellAlignClass(column)} ${footerCellBgClass(
-                    column,
-                  )} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")}`}
+                  className={`py-3 text-sm font-bold ${
+                    isCustomerColumn(column) ? "whitespace-normal" : "whitespace-nowrap"
+                  } ${cellAlignClass(column)} ${footerCellBgClass(column)} ${cellGridClass(index === 0)} ${stickyColumnClass(
+                    index,
+                    "body",
+                  )}`}
                 >
-                  {column.kind === "identity" && column.key === "reviewNumber"
-                    ? translate("Total", "الاجمالي")
-                    : column.kind === "identity"
-                      ? ""
-                      : cellValue(data.totals, column, locale)}
+                  {isCustomerColumn(column) ? (
+                    <div className="flex flex-col items-start gap-0.5 leading-snug">
+                      <span>{translate("Total", "الاجمالي")}</span>
+                      <span className="text-xs font-semibold text-gray-700">
+                        {translate(
+                          `${counts.contracts} contracts, ${counts.customers} customers`,
+                          `${counts.contracts} عقود، ${counts.customers} عملاء`,
+                        )}
+                      </span>
+                    </div>
+                  ) : column.kind === "identity" ? (
+                    ""
+                  ) : (
+                    cellValue(data.totals, column, locale)
+                  )}
                 </Table.Td>
               ))}
             </Table.Tr>
