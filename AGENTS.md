@@ -8,14 +8,9 @@ Path alias: `@/*` → `./src/*`.
 
 ## Browser verification
 
-Do **not** open the browser to verify work on every task. Browser checks use extra tokens.
+Do **not** open the browser to verify work unless the developer explicitly asks. Browser checks use extra tokens.
 
-Before starting a task that would change UI, layout, styling, routing, client state, or rendered data, ask the developer whether to verify in the browser. Wait for **yes** or **no**. Do not assume a default.
-
-- **Yes:** after the change, verify the affected flow in the browser.
-- **No:** skip browser verification and finish without opening the browser.
-
-Ask again on every new task. A previous yes or no does not carry over.
+If the developer explicitly asks for browser verification, verify the affected flow after the change. A previous request does not carry over to a new task.
 
 ---
 
@@ -314,11 +309,11 @@ Use **`color="haze"`** for primary actions and **`color="teal"`** (etc.) for oth
 
 Installable **online-only** PWA. Do not add Serwist, `next-pwa`, Workbox precaching, or Cache Storage for HTML/API responses.
 
-| Piece | Path |
-| ----- | ---- |
-| Manifest | `public/manifest.webmanifest` (`theme_color` synced by `generate:theme`) |
-| Service worker | `public/sw.js` (pass-through fetch; bump `SW_VERSION` when changing it) |
-| Client UI | `src/components/pwa/` + `src/contexts/pwa/` + `src/hooks/use-pwa.ts` |
+| Piece          | Path                                                                     |
+| -------------- | ------------------------------------------------------------------------ |
+| Manifest       | `public/manifest.webmanifest` (`theme_color` synced by `generate:theme`) |
+| Service worker | `public/sw.js` (pass-through fetch; bump `SW_VERSION` when changing it)  |
+| Client UI      | `src/components/pwa/` + `src/contexts/pwa/` + `src/hooks/use-pwa.ts`     |
 
 - Register the service worker only in production.
 - Update banner lives under `components/pwa`; Install stays on the sidebar user menu while `canInstall`.
