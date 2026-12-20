@@ -52,9 +52,9 @@ export function getContractReceptionsSortLabel(
     case "started-at-desc":
       return translate("Work order date (newest)", "تاريخ أمر الشغل (الأحدث)");
     case "delivery-time-asc":
-      return translate("Planned delivery (oldest)", "تاريخ تسليم المخطط (الأقدم)");
+      return translate("Planned delivery (oldest)", "تاريخ التسليم المخطط (الأقدم)");
     case "delivery-time-desc":
-      return translate("Planned delivery (newest)", "تاريخ تسليم المخطط (الأحدث)");
+      return translate("Planned delivery (newest)", "تاريخ التسليم المخطط (الأحدث)");
     case "review-number-asc":
     default:
       return translate("Review number (low to high)", "رقم المراجعة (من الأصغر للأكبر)");

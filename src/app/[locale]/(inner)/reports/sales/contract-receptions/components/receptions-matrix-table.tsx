@@ -26,7 +26,7 @@ function identityLabel(
     case "startedAt":
       return translate("Work order date", "تاريخ أمر الشغل");
     case "deliveryTime":
-      return translate("Planned delivery", "تاريخ تسليم المخطط");
+      return translate("Planned delivery", "تاريخ التسليم المخطط");
   }
 }
 
