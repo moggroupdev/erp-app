@@ -105,7 +105,7 @@ export default function MaterialsReportPrintDocument({
           rows={byMaterialType.map((row) => [
             getMaterialTypeLabel(row.materialType, locale),
             String(row.count),
-            String(row.totalQuantity),
+            formatQuantity(row.totalQuantity),
             formatMoney(row.totalValue),
           ])}
           emptyLabel={translate("No data available", "لا توجد بيانات")}

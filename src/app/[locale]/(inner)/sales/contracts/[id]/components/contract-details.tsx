@@ -25,6 +25,7 @@ import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ContractDetailed } from "@/types/contract";
+import { getContractKindQuantityTotals } from "../../helpers";
 
 type Tone = "haze" | "teal" | "ochre" | "clay" | "plum";
 
@@ -220,6 +221,7 @@ export default function ContractDetails({ contract }: { contract: ContractDetail
   const statusColors = getSemanticStatusColors(status.semantic);
   const cancelled = !!contract.cancelledAt;
   const hasPipeline = !!(contract.inquiry || contract.preview || contract.offer);
+  const quantityTotals = getContractKindQuantityTotals(contract.items, contract.cancelledAt, locale);
 
   return (
     <section className="flex flex-col gap-3">
@@ -283,22 +285,30 @@ export default function ContractDetails({ contract }: { contract: ContractDetail
       </header>
 
       {cancelled ? (
-        <article className="bg-clay-50 flex flex-col gap-2 rounded-xl p-4">
-          <div className="flex items-center gap-2">
-            <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${TONE_CLASS.clay.icon}`}>
-              <Ban size={16} strokeWidth={1.75} />
-            </span>
-            <span className={`text-xs font-semibold ${TONE_CLASS.clay.label}`}>{translate("Cancellation", "الإلغاء")}</span>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <MetaLine label={translate("Cancelled at", "تاريخ الإلغاء")}>
-              {formatDateAndTime(contract.cancelledAt!, locale)}
-            </MetaLine>
-            <MetaLine label={translate("Cancelled by", "ألغاه")}>
-              <CreatorLink creator={contract.cancelledByUser} />
-            </MetaLine>
+        <article className="overflow-hidden rounded-xl border border-clay-100 bg-clay-50">
+          <div className="flex flex-col gap-2.5 p-4">
+            <div className="flex items-center gap-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-clay-600 ring-1 ring-clay-100 ring-inset">
+                <Ban size={16} strokeWidth={1.75} />
+              </span>
+              <span className="text-sm font-semibold text-clay-700">{translate("Cancellation", "الإلغاء")}</span>
+            </div>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-x-6">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
+                <span className="text-xs font-medium text-clay-700">{translate("Cancelled at", "تاريخ الإلغاء")}</span>
+                <span className="font-medium text-clay-700 tabular-nums">
+                  {formatDateAndTime(contract.cancelledAt!, locale)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
+                <span className="text-xs font-medium text-clay-700">{translate("Cancelled by", "ألغاه")}</span>
+                <CreatorLink creator={contract.cancelledByUser} />
+              </div>
+            </div>
             {contract.cancellationReason ? (
-              <p className="text-sm leading-relaxed whitespace-pre-wrap text-gray-800">{contract.cancellationReason}</p>
+              <p className="rounded-lg bg-white px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap text-gray-800 ring-1 ring-clay-100 ring-inset">
+                {contract.cancellationReason}
+              </p>
             ) : null}
           </div>
         </article>
@@ -321,6 +331,11 @@ export default function ContractDetails({ contract }: { contract: ContractDetail
           meta={
             <>
               <MetaLine label={translate("Number of lines", "عدد البنود")}>{contract.items.length}</MetaLine>
+              {quantityTotals.map((total) => (
+                <MetaLine key={total.kind} label={total.label}>
+                  <span className="tabular-nums">{total.quantityLabel}</span>
+                </MetaLine>
+              ))}
               {contract.discountPct != null ? (
                 <MetaLine label={translate("Discount", "الخصم")}>{`${contract.discountPct}%`}</MetaLine>
               ) : null}

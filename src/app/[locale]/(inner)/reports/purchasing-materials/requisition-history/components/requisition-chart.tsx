@@ -5,8 +5,7 @@ import { TrendingUp } from "lucide-react";
 import { localeDirections } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/hooks";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
-import { formatCompactNumber } from "@/lib/helpers/format-compact-number";
-import { formatQuantity } from "@/lib/helpers/format-quantity";
+import { formatQuantity, formatQuantityChartTick } from "@/lib/helpers/format-quantity";
 import type { PurchasingMaterialsRequisitionHistoryEntry } from "@/types/reports";
 import ReportCard from "../../components/report-card";
 import { reportTheme } from "../../components/report-theme";
@@ -80,7 +79,7 @@ export default function RequisitionChart({
             <YAxis
               tick={{ fontSize: 11 }}
               orientation={isRtl ? "right" : "left"}
-              tickFormatter={formatCompactNumber}
+              tickFormatter={formatQuantityChartTick}
               width={48}
             />
             <Tooltip

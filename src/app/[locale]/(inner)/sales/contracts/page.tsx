@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Menu, Table, TextInput } from "@mantine/core";
+import { Badge, Menu, Table, TextInput } from "@mantine/core";
 import { Plus, Search, X } from "lucide-react";
 import LayoutBox from "@/components/ui/layout-box";
 import LoadingSection from "@/components/ui/sections/loading";
@@ -195,6 +195,11 @@ export default function Page() {
                             {contract.code}
                           </ProtectedLink>
                           <CopyButton text={contract.code} />
+                          {contract.cancelledAt ? (
+                            <Badge size="sm" variant="light" color="clay" radius="md">
+                              {translate("Cancelled", "ملغي")}
+                            </Badge>
+                          ) : null}
                         </div>
                       </Table.Td>
                       <Table.Td>

@@ -418,6 +418,7 @@ function ContractItemSections({
   const visibleGroups = scopedGroups.filter((group) => group.entries.length > 0);
   const showHeadings = showKindFilter && activeFilter === "all";
   const matchedTotal = groups.reduce((sum, group) => sum + group.entries.length, 0);
+  const visibleResultCount = visibleGroups.reduce((sum, group) => sum + group.entries.length, 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -449,9 +450,16 @@ function ContractItemSections({
           }
           radius="md"
           styles={{ input: { "--input-bd": "transparent" } }}
-          className="w-full sm:ms-auto sm:w-80"
+          className={showKindFilter ? "w-full sm:ms-auto sm:w-80" : "w-full"}
         />
       </div>
+      {isSearching ? (
+        <span className="text-sm text-gray-500 tabular-nums">
+          {visibleResultCount === 1
+            ? translate("1 result", "نتيجة واحدة")
+            : translate(`${visibleResultCount} results`, `${visibleResultCount} نتائج`)}
+        </span>
+      ) : null}
       {isSearching && visibleGroups.length === 0 ? (
         <NoResultsSection
           keyword={search.trim()}
@@ -563,11 +571,16 @@ function ContractItemCard({
   const quantityLabel = isMaterial ? formatQuantity(item.quantity) : String(item.quantity);
 
   return (
-    <article className={["overflow-hidden rounded-xl", cancelled ? "bg-gray-50/60" : "bg-white"].join(" ")}>
+    <article
+      className={[
+        "overflow-hidden rounded-xl",
+        cancelled ? "bg-white ring-1 ring-clay-100 ring-inset" : "bg-white",
+      ].join(" ")}
+    >
       <header
         className={[
           "flex flex-wrap items-center justify-between gap-2 px-4 py-2.5",
-          cancelled ? "bg-gray-100/80" : "bg-gray-50",
+          cancelled ? "bg-clay-50" : "bg-gray-50",
         ].join(" ")}
       >
         <h3
@@ -579,18 +592,28 @@ function ContractItemCard({
           <span
             className={[
               "inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-semibold tabular-nums",
-              cancelled ? "bg-gray-200 text-gray-600" : "bg-haze-100 text-haze-700",
+              cancelled ? "bg-white text-clay-700" : "bg-haze-100 text-haze-700",
             ].join(" ")}
           >
             {index + 1}
           </span>
-          <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-600">
+          <span
+            className={[
+              "rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-gray-600",
+              cancelled ? "bg-white" : "bg-gray-100",
+            ].join(" ")}
+          >
             {getSalesLineKindLabel(lineKind, locale)}
           </span>
           <ProtectedLink permission={entityPermission} href={entityHref} className="min-w-0 leading-relaxed hover:underline">
             {entityTitle}
           </ProtectedLink>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-gray-100 px-1.5 py-0.5">
+          <span
+            className={[
+              "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5",
+              cancelled ? "bg-white" : "bg-gray-100",
+            ].join(" ")}
+          >
             <ProtectedLink
               permission={entityPermission}
               href={entityHref}
