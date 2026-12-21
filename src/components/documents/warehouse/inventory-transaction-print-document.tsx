@@ -146,7 +146,7 @@ export default function InventoryTransactionPrintDocument({
       item.material.title,
       item.material.code,
       getMainCategoryTitle(item.material.subCategoryId) || "",
-      getMaterialUnitLabel(item.material.unitOfMeasurement, locale),
+      getMaterialUnitLabel(item.unitOfMeasurementSelected, locale),
       formatQuantity(item.quantity),
       formatMoney(item.unitPrice),
       formatMoney(lineSubtotal),

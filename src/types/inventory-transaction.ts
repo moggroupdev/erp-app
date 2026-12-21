@@ -22,6 +22,7 @@ export type InventoryTransactionItem = {
   id: string;
   transactionId: string;
   materialCode: string;
+  unitOfMeasurementSelected: MaterialUnit;
   quantity: number;
   unitPrice: number;
   material: {

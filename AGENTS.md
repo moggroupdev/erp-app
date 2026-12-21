@@ -383,8 +383,8 @@ Typical list/detail body: `isFetching` → `LoadingSection` → else `ErrorSecti
 - **Repeated same-format tables:** When a page or printable document renders **more than one** table of the same format (same columns / same entity shape — e.g. category-grouped BOM rows), give columns **fixed widths** (`table-fixed` / `w-full` plus shared `%` or pixel widths on headers) so columns align across tables. Not required when the page has only one such table.
 - **Printable documents (page breaks):** Never let a heading (section title, category label, sub-label) land at the bottom of a page with its content on the next. Use `PrintSectionHeading` for section titles (it already has `break-after-avoid`); for any other label placed above a `PrintTable`, add `break-after-avoid` to it. Do not use `text-nowrap` header cells that collide in narrow fixed columns; pass `wrapHeaders` to `PrintTable`.
 - **Material units:** Two storage conventions coexist:
-  - **Entered-unit storage** (BOMs, requisitions, legacy issue permits): `quantity` is stored in `unitOfMeasurementSelected` as entered. Use `formatEnteredQuantityForDisplay` when toggling display units.
-  - **Base-unit storage** (`materials.quantity`, inventory, purchasing reports): quantities are in the material's base unit. Use `UnitToggle` with `formatBaseQuantityForDisplay` / `toDisplayUnitPrice` for display-only conversion.
+  - **Entered-unit storage** (BOMs, requisitions, legacy issue permits, material purchase order/receipt items, inventory transaction items): `quantity` is stored in `unitOfMeasurementSelected` as entered. Use `formatEnteredQuantityForDisplay` when toggling display units.
+  - **Base-unit storage** (`materials.quantity`, purchasing reports): quantities are in the material's base unit. Use `UnitToggle` with `formatBaseQuantityForDisplay` / `toDisplayUnitPrice` for display-only conversion.
   - Build unit select options with `getMaterialUnitSelectOptions(baseUnit, unitConversions, locale)`.
   - Reuse `UnitToggle` (`src/components/ui/unit-toggle.tsx`); do not reimplement per table.
 
