@@ -24,6 +24,7 @@ type UnitsStepProps = {
   items: ItemDraft[];
   setItems: Dispatch<SetStateAction<ItemDraft[]>>;
   clearStepError: () => void;
+  lockExistingSerials?: boolean;
 };
 
 function createRandomSerial(used: Set<string>) {
@@ -34,7 +35,11 @@ function createRandomSerial(used: Set<string>) {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => String(byte % 10)).join("");
 }
 
-export default function UnitsStep({ items, setItems, clearStepError }: UnitsStepProps) {
+function serialLocked(unit: UnitDraft, lockExistingSerials: boolean) {
+  return lockExistingSerials && !!unit.id;
+}
+
+export default function UnitsStep({ items, setItems, clearStepError, lockExistingSerials = false }: UnitsStepProps) {
   const { translate, translation } = useI18n();
   const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
   const dimensionUnit = translation.productDimensionUnit;
@@ -43,11 +48,11 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
     (sum, item) => sum + item.units.filter((unit) => unit.serialNumber.trim().length === 12).length,
     0,
   );
-  const existingTotal = items.reduce(
-    (sum, item) => sum + item.units.filter((unit) => unit.serialNumber.trim() !== "").length,
-    0,
-  );
+  const fillableUnits = items.flatMap((item) => item.units.filter((unit) => !serialLocked(unit, lockExistingSerials)));
+  const fillableTotal = fillableUnits.length;
+  const existingTotal = fillableUnits.filter((unit) => unit.serialNumber.trim() !== "").length;
   const allFilled = unitTotal > 0 && filledTotal === unitTotal;
+  const showFillAll = fillableTotal > 0;
 
   function patchUnit(itemKey: string, unitKey: string, patch: Partial<UnitDraft>) {
     setItems((current) =>
@@ -78,9 +83,19 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
   function fillAllSerialNumbers() {
     setItems((current) => {
       const used = new Set<string>();
+      if (lockExistingSerials) {
+        for (const item of current) {
+          for (const unit of item.units) {
+            if (!serialLocked(unit, lockExistingSerials)) continue;
+            const serial = unit.serialNumber.trim();
+            if (serial) used.add(serial);
+          }
+        }
+      }
       return current.map((item) => ({
         ...item,
         units: item.units.map((unit) => {
+          if (serialLocked(unit, lockExistingSerials)) return unit;
           const serialNumber = createRandomSerial(used);
           used.add(serialNumber);
           return { ...unit, serialNumber };
@@ -93,40 +108,47 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            className={[
-              "shrink-0 rounded-md px-2 py-1 text-xs font-semibold tabular-nums",
-              allFilled ? "bg-teal-100 text-teal-700" : "bg-ochre-100 text-ochre-800",
-            ].join(" ")}
-          >
-            {filledTotal}/{unitTotal}
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-900">
-              {translate("Fill all serial numbers", "تعبئة جميع الأرقام التسلسلية")}
-            </p>
-            <p className="text-xs text-gray-500">
-              {translate(
-                "Assigns a unique 12-digit serial to every unit. Existing values are replaced.",
-                "يعين رقمًا تسلسليًا فريدًا من 12 رقمًا لكل وحدة. تُستبدل القيم الحالية.",
-              )}
-            </p>
+      {showFillAll ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={[
+                "shrink-0 rounded-md px-2 py-1 text-xs font-semibold tabular-nums",
+                allFilled ? "bg-teal-100 text-teal-700" : "bg-ochre-100 text-ochre-800",
+              ].join(" ")}
+            >
+              {filledTotal}/{unitTotal}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-900">
+                {translate("Fill all serial numbers", "تعبئة جميع الأرقام التسلسلية")}
+              </p>
+              <p className="text-xs text-gray-500">
+                {lockExistingSerials
+                  ? translate(
+                      "Assigns a unique 12-digit serial to every new unit. Saved serials stay unchanged.",
+                      "يعين رقمًا تسلسليًا فريدًا من 12 رقمًا لكل وحدة جديدة. تبقى الأرقام التسلسلية المحفوظة دون تغيير.",
+                    )
+                  : translate(
+                      "Assigns a unique 12-digit serial to every unit. Existing values are replaced.",
+                      "يعين رقمًا تسلسليًا فريدًا من 12 رقمًا لكل وحدة. تُستبدل القيم الحالية.",
+                    )}
+              </p>
+            </div>
           </div>
+          <Button
+            type="button"
+            variant="light"
+            color="haze"
+            leftSection={<Dices size={16} />}
+            onClick={openConfirm}
+            disabled={fillableTotal === 0}
+            className="shrink-0"
+          >
+            {translate("Fill all", "تعبئة الكل")}
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="light"
-          color="haze"
-          leftSection={<Dices size={16} />}
-          onClick={openConfirm}
-          disabled={unitTotal === 0}
-          className="shrink-0"
-        >
-          {translate("Fill all", "تعبئة الكل")}
-        </Button>
-      </div>
+      ) : null}
 
       <Modal
         opened={confirmOpened}
@@ -136,10 +158,15 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
       >
         <div className="flex flex-col gap-3">
           <p className="text-sm text-gray-600">
-            {translate(
-              "A random 12-digit serial will be assigned to every unit.",
-              "سيتم تعيين رقم تسلسلي عشوائي من 12 رقمًا لكل وحدة.",
-            )}
+            {lockExistingSerials
+              ? translate(
+                  "A random 12-digit serial will be assigned to every new unit. Saved serials stay unchanged.",
+                  "سيتم تعيين رقم تسلسلي عشوائي من 12 رقمًا لكل وحدة جديدة. تبقى الأرقام التسلسلية المحفوظة دون تغيير.",
+                )
+              : translate(
+                  "A random 12-digit serial will be assigned to every unit.",
+                  "سيتم تعيين رقم تسلسلي عشوائي من 12 رقمًا لكل وحدة.",
+                )}
           </p>
 
           <div className="rounded-lg bg-gray-50 px-3 py-2.5">
@@ -147,7 +174,10 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
               {translate("Units to fill", "الوحدات المراد تعبئتها")}
             </p>
             <p className="mt-1 text-sm font-medium text-gray-800">
-              {translate(`${unitTotal} units across ${items.length} lines`, `${unitTotal} وحدة عبر ${items.length} بند`)}
+              {translate(
+                `${fillableTotal} units across ${items.length} lines`,
+                `${fillableTotal} وحدة عبر ${items.length} بند`,
+              )}
             </p>
           </div>
 
@@ -212,6 +242,7 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
               {item.units.map((unit, unitIndex) => {
                 const serialLen = unit.serialNumber.length;
                 const serialComplete = serialLen === 12;
+                const locked = serialLocked(unit, lockExistingSerials);
 
                 return (
                   <div key={unit.key} className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-12">
@@ -229,79 +260,98 @@ export default function UnitsStep({ items, setItems, clearStepError }: UnitsStep
                       </span>
                     </div>
 
-                    <label className={imported ? "xl:col-span-4" : "sm:col-span-1 xl:col-span-6"}>
-                      <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-gray-600">
-                        <span>
+                    {locked ? (
+                      <div className={imported ? "xl:col-span-4" : "sm:col-span-1 xl:col-span-6"}>
+                        <span className="mb-1.5 block text-xs font-medium text-gray-600">
                           {translate("Serial number", "الرقم التسلسلي")}
-                          <span className="text-clay-600"> *</span>
                         </span>
-                        <span
-                          className={["tabular-nums", serialComplete ? "font-semibold text-teal-700" : "text-gray-400"].join(
-                            " ",
-                          )}
-                        >
-                          {serialLen}/12
+                        <p className="py-2 text-sm font-medium text-gray-900 tabular-nums">{unit.serialNumber}</p>
+                      </div>
+                    ) : (
+                      <label className={imported ? "xl:col-span-4" : "sm:col-span-1 xl:col-span-6"}>
+                        <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-gray-600">
+                          <span>
+                            {translate("Serial number", "الرقم التسلسلي")}
+                            <span className="text-clay-600"> *</span>
+                          </span>
+                          <span
+                            className={[
+                              "tabular-nums",
+                              serialComplete ? "font-semibold text-teal-700" : "text-gray-400",
+                            ].join(" ")}
+                          >
+                            {serialLen}/12
+                          </span>
                         </span>
-                      </span>
-                      <div className="flex items-stretch gap-2">
-                        <div
-                          className={[
-                            "focus-within:border-haze-600 focus-within:ring-haze-200 min-w-0 flex-1 rounded-lg border bg-white px-3 transition-colors focus-within:ring-1",
-                            serialComplete ? "border-teal-200" : "border-gray-200",
-                          ].join(" ")}
-                        >
-                          <TextInput
-                            value={unit.serialNumber}
-                            onChange={(event) => {
-                              const serialNumber = normalizeSerialDigits(event.currentTarget.value).slice(0, 12);
+                        <div className="flex items-stretch gap-2">
+                          <div
+                            className={[
+                              "focus-within:border-haze-600 focus-within:ring-haze-200 min-w-0 flex-1 rounded-lg border bg-white px-3 transition-colors focus-within:ring-1",
+                              serialComplete ? "border-teal-200" : "border-gray-200",
+                            ].join(" ")}
+                          >
+                            <TextInput
+                              value={unit.serialNumber}
+                              onChange={(event) => {
+                                const serialNumber = normalizeSerialDigits(event.currentTarget.value).slice(0, 12);
+                                patchUnit(item.key, unit.key, { serialNumber });
+                              }}
+                              placeholder={translate("12-digit unit serial", "رقم تسلسلي من 12 رقمًا")}
+                              maxLength={12}
+                              inputMode="numeric"
+                              variant="unstyled"
+                              required
+                              classNames={{ input: FIELD_INPUT }}
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="light"
+                            color="haze"
+                            className="shrink-0 self-stretch"
+                            onClick={() => {
+                              const serialNumber = createRandomSerial(usedSerials(unit.key));
                               patchUnit(item.key, unit.key, { serialNumber });
                             }}
-                            placeholder={translate("12-digit unit serial", "رقم تسلسلي من 12 رقمًا")}
-                            maxLength={12}
-                            inputMode="numeric"
-                            variant="unstyled"
-                            required
-                            classNames={{ input: FIELD_INPUT }}
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="light"
-                          color="haze"
-                          className="shrink-0 self-stretch"
-                          onClick={() => {
-                            const serialNumber = createRandomSerial(usedSerials(unit.key));
-                            patchUnit(item.key, unit.key, { serialNumber });
-                          }}
-                          aria-label={translate("Generate serial number", "توليد رقم تسلسلي")}
-                          title={translate("Generate serial number", "توليد رقم تسلسلي")}
-                          px="sm"
-                        >
-                          <Dices size={14} />
-                        </Button>
-                      </div>
-                    </label>
-
-                    {imported ? (
-                      <label className="xl:col-span-4">
-                        <span className="mb-1.5 block text-xs font-medium text-gray-600">
-                          {translate("Supplier serial", "مسلسل المورد")}
-                          <span className="text-clay-600"> *</span>
-                        </span>
-                        <div className="focus-within:border-haze-600 focus-within:ring-haze-200 rounded-lg border border-gray-200 bg-white px-3 transition-colors focus-within:ring-1">
-                          <TextInput
-                            value={unit.supplierSerialNumber}
-                            onChange={(event) => {
-                              const supplierSerialNumber = event.currentTarget.value;
-                              patchUnit(item.key, unit.key, { supplierSerialNumber });
-                            }}
-                            placeholder={translate("Serial number from the supplier", "الرقم التسلسلي كما هو لدى المورد")}
-                            variant="unstyled"
-                            required
-                            classNames={{ input: FIELD_INPUT }}
-                          />
+                            aria-label={translate("Generate serial number", "توليد رقم تسلسلي")}
+                            title={translate("Generate serial number", "توليد رقم تسلسلي")}
+                            px="sm"
+                          >
+                            <Dices size={14} />
+                          </Button>
                         </div>
                       </label>
+                    )}
+
+                    {imported ? (
+                      locked ? (
+                        <div className="xl:col-span-4">
+                          <span className="mb-1.5 block text-xs font-medium text-gray-600">
+                            {translate("Supplier serial", "مسلسل المورد")}
+                          </span>
+                          <p className="py-2 text-sm font-medium text-gray-900">{unit.supplierSerialNumber}</p>
+                        </div>
+                      ) : (
+                        <label className="xl:col-span-4">
+                          <span className="mb-1.5 block text-xs font-medium text-gray-600">
+                            {translate("Supplier serial", "مسلسل المورد")}
+                            <span className="text-clay-600"> *</span>
+                          </span>
+                          <div className="focus-within:border-haze-600 focus-within:ring-haze-200 rounded-lg border border-gray-200 bg-white px-3 transition-colors focus-within:ring-1">
+                            <TextInput
+                              value={unit.supplierSerialNumber}
+                              onChange={(event) => {
+                                const supplierSerialNumber = event.currentTarget.value;
+                                patchUnit(item.key, unit.key, { supplierSerialNumber });
+                              }}
+                              placeholder={translate("Serial number from the supplier", "الرقم التسلسلي كما هو لدى المورد")}
+                              variant="unstyled"
+                              required
+                              classNames={{ input: FIELD_INPUT }}
+                            />
+                          </div>
+                        </label>
+                      )
                     ) : null}
 
                     <label className={imported ? "xl:col-span-3" : "xl:col-span-5"}>
