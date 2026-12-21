@@ -25,6 +25,7 @@ import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatMoney } from "@/lib/helpers/format-money";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ContractDetailed } from "@/types/contract";
+import { getContractKindQuantityTotals } from "../../helpers";
 
 type Tone = "haze" | "teal" | "ochre" | "clay" | "plum";
 
@@ -220,6 +221,7 @@ export default function ContractDetails({ contract }: { contract: ContractDetail
   const statusColors = getSemanticStatusColors(status.semantic);
   const cancelled = !!contract.cancelledAt;
   const hasPipeline = !!(contract.inquiry || contract.preview || contract.offer);
+  const quantityTotals = getContractKindQuantityTotals(contract.items, contract.cancelledAt, locale);
 
   return (
     <section className="flex flex-col gap-3">
@@ -321,6 +323,11 @@ export default function ContractDetails({ contract }: { contract: ContractDetail
           meta={
             <>
               <MetaLine label={translate("Number of lines", "عدد البنود")}>{contract.items.length}</MetaLine>
+              {quantityTotals.map((total) => (
+                <MetaLine key={total.kind} label={total.label}>
+                  <span className="tabular-nums">{total.quantityLabel}</span>
+                </MetaLine>
+              ))}
               {contract.discountPct != null ? (
                 <MetaLine label={translate("Discount", "الخصم")}>{`${contract.discountPct}%`}</MetaLine>
               ) : null}

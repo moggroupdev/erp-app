@@ -418,6 +418,7 @@ function ContractItemSections({
   const visibleGroups = scopedGroups.filter((group) => group.entries.length > 0);
   const showHeadings = showKindFilter && activeFilter === "all";
   const matchedTotal = groups.reduce((sum, group) => sum + group.entries.length, 0);
+  const visibleResultCount = visibleGroups.reduce((sum, group) => sum + group.entries.length, 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -449,9 +450,16 @@ function ContractItemSections({
           }
           radius="md"
           styles={{ input: { "--input-bd": "transparent" } }}
-          className="w-full sm:ms-auto sm:w-80"
+          className={showKindFilter ? "w-full sm:ms-auto sm:w-80" : "w-full"}
         />
       </div>
+      {isSearching ? (
+        <span className="text-sm text-gray-500 tabular-nums">
+          {visibleResultCount === 1
+            ? translate("1 result", "نتيجة واحدة")
+            : translate(`${visibleResultCount} results`, `${visibleResultCount} نتائج`)}
+        </span>
+      ) : null}
       {isSearching && visibleGroups.length === 0 ? (
         <NoResultsSection
           keyword={search.trim()}
