@@ -9,6 +9,8 @@ import { useI18n } from "@/lib/i18n/hooks";
 import usePrivateRequest from "@/hooks/use-private-request";
 import materialsApi from "@/lib/api/materials";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getMaterialTypeLabel } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
@@ -27,27 +29,34 @@ function SummaryRow({ label, value }: { label: string; value: React.ReactNode })
   );
 }
 
-function formatFigure(value: number | null | undefined) {
+function formatMergeQuantity(value: number | null | undefined) {
   if (value == null) return "-";
-  return value.toLocaleString(undefined, { maximumFractionDigits: 6 });
+  return formatQuantity(value);
+}
+
+function formatMergeMoney(value: number | null | undefined, currency: string) {
+  if (value == null) return "-";
+  return formatMoney(value, currency);
 }
 
 function FigureChangeRow({
   label,
   before,
   after,
+  format,
 }: {
   label: string;
   before: number | null | undefined;
   after: number | null | undefined;
+  format: (value: number | null | undefined) => string;
 }) {
-  const changed = formatFigure(before) !== formatFigure(after);
+  const changed = before !== after;
   return (
     <div className="flex items-start justify-between gap-4 border-b border-gray-100 py-2 text-sm last:border-b-0">
       <span className="text-gray-500">{label}</span>
       <span className={`text-end font-medium ${changed ? "text-gray-900" : "text-gray-600"}`}>
-        {formatFigure(before)}
-        {changed ? ` → ${formatFigure(after)}` : ""}
+        {format(before)}
+        {changed ? ` → ${format(after)}` : ""}
       </span>
     </div>
   );
@@ -269,6 +278,7 @@ export default function MergeMaterialModal({
                 before={figuresBefore}
                 after={figuresAfter}
                 translate={translate}
+                currency={translation.currency}
               />
             </div>
 
@@ -370,39 +380,58 @@ function FigureRows({
   before,
   after,
   translate,
+  currency,
 }: {
   before: MaterialMergeFigures | null | undefined;
   after: MaterialMergeFigures | null | undefined;
   translate: (en: string, ar: string) => string;
+  currency: string;
 }) {
+  const formatMoneyValue = (value: number | null | undefined) => formatMergeMoney(value, currency);
+
   return (
     <>
-      <FigureChangeRow label={translate("Quantity", "الكمية")} before={before?.quantity} after={after?.quantity} />
-      <FigureChangeRow label={translate("Unit price", "سعر الوحدة")} before={before?.unitPrice} after={after?.unitPrice} />
+      <FigureChangeRow
+        label={translate("Quantity", "الكمية")}
+        before={before?.quantity}
+        after={after?.quantity}
+        format={formatMergeQuantity}
+      />
+      <FigureChangeRow
+        label={translate("Unit price", "سعر الوحدة")}
+        before={before?.unitPrice}
+        after={after?.unitPrice}
+        format={formatMoneyValue}
+      />
       <FigureChangeRow
         label={translate("Opening quantity", "الكمية الافتتاحية")}
         before={before?.openingQuantity}
         after={after?.openingQuantity}
+        format={formatMergeQuantity}
       />
       <FigureChangeRow
         label={translate("Opening unit price", "سعر الوحدة الافتتاحي")}
         before={before?.openingUnitPrice}
         after={after?.openingUnitPrice}
+        format={formatMoneyValue}
       />
       <FigureChangeRow
         label={translate("Minimum stock", "حد المخزون الأدنى")}
         before={before?.minimumStock}
         after={after?.minimumStock}
+        format={formatMergeQuantity}
       />
       <FigureChangeRow
         label={translate("Market unit price", "سعر السوق")}
         before={before?.marketUnitPrice}
         after={after?.marketUnitPrice}
+        format={formatMoneyValue}
       />
       <FigureChangeRow
         label={translate("Market manufacturing cost", "تكلفة التصنيع السوقية")}
         before={before?.marketManufacturingCost}
         after={after?.marketManufacturingCost}
+        format={formatMoneyValue}
       />
     </>
   );

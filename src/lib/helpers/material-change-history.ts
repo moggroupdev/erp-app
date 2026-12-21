@@ -2,6 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { getMaterialTypeLabel, isValidMaterialType } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel, isValidMaterialUnit } from "@/lib/constants/enums/material-units";
 import { formatMoney } from "@/lib/helpers/format-money";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import type { MaterialChangeHistoryChange, MaterialChangeHistorySource } from "@/types/audit-log";
 
 const FIELD_LABELS: Record<string, { en: string; ar: string }> = {
@@ -26,6 +27,7 @@ const FIELD_LABELS: Record<string, { en: string; ar: string }> = {
 };
 
 const MONEY_FIELDS = new Set(["openingUnitPrice", "marketUnitPrice", "marketManufacturingCost"]);
+const QUANTITY_FIELDS = new Set(["quantity", "openingQuantity", "minimumStock", "quantityRequired"]);
 const UNIT_FIELDS = new Set(["unitOfMeasurement", "unit", "unitOfMeasurementSelected"]);
 
 export function getMaterialChangeFieldLabel(field: string, locale: Locale): string {
@@ -70,6 +72,11 @@ export function formatMaterialChangeValue({
   if (MONEY_FIELDS.has(field)) {
     const amount = Number(value);
     if (!Number.isNaN(amount)) return formatMoney(amount, currency);
+  }
+
+  if (QUANTITY_FIELDS.has(field)) {
+    const quantity = Number(value);
+    if (!Number.isNaN(quantity)) return formatQuantity(quantity);
   }
 
   if (typeof value === "object") return JSON.stringify(value);

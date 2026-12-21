@@ -1,4 +1,5 @@
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
+import { formatCompactNumber } from "@/lib/helpers/format-compact-number";
 import { getEnteredQuantityInBaseUnit, resolveDisplayUnit, toDisplayQuantity } from "@/lib/helpers/unit-conversion";
 
 const QUANTITY_MAX_FRACTION_DIGITS = 5;
@@ -37,6 +38,13 @@ export function formatQuantity(value: number | string): string {
   }
 
   return displayed;
+}
+
+/** Chart axis tick: compact k/M for large quantities, otherwise the shared quantity display. */
+export function formatQuantityChartTick(value: number): string {
+  if (!Number.isFinite(value)) return String(value);
+  if (Math.abs(value) >= 1000) return formatCompactNumber(value);
+  return formatQuantity(value);
 }
 
 /** Format a base-unit quantity after converting it to the target display unit. */

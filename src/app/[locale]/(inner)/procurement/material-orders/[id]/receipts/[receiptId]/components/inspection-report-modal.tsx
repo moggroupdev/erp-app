@@ -55,7 +55,7 @@ export default function InspectionReportModal({ opened, onClose, items }: Inspec
             <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
               <p className="text-sm text-gray-500">{translate("Total rejected quantity", "إجمالي الكمية المرفوضة")}</p>
               <p className={`text-lg font-semibold ${summary.totalRejected > 0 ? "text-clay-600" : "text-gray-900"}`}>
-                {summary.totalRejected}
+                {formatQuantity(summary.totalRejected)}
               </p>
             </div>
           </div>
