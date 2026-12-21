@@ -21,6 +21,8 @@ export default function MmComponentsSection({
     materialCode: string;
     materialTitle: string;
     unitOfMeasurement: MaterialUnit | null;
+    unit: MaterialUnit | null;
+    unitConversions: { unit: MaterialUnit; conversionFactorToBase: number }[];
     quantityRequired: number | "";
   }[];
 }) {
@@ -51,6 +53,8 @@ export default function MmComponentsSection({
             materialCode: row.materialCode,
             materialTitle: row.materialTitle,
             unitOfMeasurement: row.unitOfMeasurement,
+            unitOfMeasurementSelected: row.unit,
+            unitConversions: row.unitConversions,
             quantityRequired: typeof row.quantityRequired === "number" ? row.quantityRequired : null,
             mmBom: mmBomQueries[queryIndex]?.data,
           };
@@ -94,7 +98,9 @@ export default function MmComponentsSection({
 
       <div className="grid gap-2 p-2 lg:grid-cols-2">
         {componentGroups.map((group) => {
-          const unitLabel = group.unitOfMeasurement ? getMaterialUnitLabel(group.unitOfMeasurement, locale) : "";
+          const unitLabel = group.unitOfMeasurementSelected
+            ? getMaterialUnitLabel(group.unitOfMeasurementSelected, locale)
+            : "";
 
           return (
             <div key={group.key} className="overflow-hidden rounded-lg border border-gray-200 bg-white">

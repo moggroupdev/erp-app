@@ -134,6 +134,34 @@ type UnitConvertibleMaterial = {
   unitConversions: { unit: MaterialUnit; conversionFactorToBase: number }[];
 };
 
+function getBomLineBaseQuantity(quantity: number, item: BomItemWithMaterial): number {
+  return getEnteredQuantityInBaseUnit(
+    quantity,
+    item.unitOfMeasurementSelected ?? item.material.unitOfMeasurement,
+    item.material,
+  );
+}
+
+/** MM recipe quantities are per one base unit of the manufactured material. */
+function getMmRecipeMultiplier(args: {
+  quantityRequired: number | null;
+  unitOfMeasurement: MaterialUnit | null;
+  unitOfMeasurementSelected: MaterialUnit | null;
+  unitConversions: { unit: MaterialUnit; conversionFactorToBase: number }[];
+}): number {
+  if (typeof args.quantityRequired !== "number" || args.quantityRequired <= 0) return 1;
+  if (!args.unitOfMeasurement) return 1;
+
+  return getEnteredQuantityInBaseUnit(
+    args.quantityRequired,
+    args.unitOfMeasurementSelected ?? args.unitOfMeasurement,
+    {
+      unitOfMeasurement: args.unitOfMeasurement,
+      unitConversions: args.unitConversions,
+    },
+  );
+}
+
 export function getMaterialLineCost(
   quantity: number,
   unitOfMeasurementSelected: MaterialUnit | null | undefined,
@@ -171,13 +199,15 @@ export function getFlattenedMaterialRows(
       for (const component of item.material.manufacturedMaterialBoms ?? []) {
         const componentUnit = component.unitOfMeasurementSelected ?? component.material.unitOfMeasurement;
         const compQty = component.quantityRequired;
-        // MM recipes have no legacy quantity; scale the parent line, or stay null when the parent has none.
-        const scaledLegacyQuantity = item.legacyQuantity == null ? null : item.legacyQuantity * compQty;
+        const parentBaseQty = getBomLineBaseQuantity(parentQty, item);
+        // MM recipes have no legacy quantity; scale the parent line in base units, or stay null when the parent has none.
+        const scaledLegacyQuantity =
+          item.legacyQuantity == null ? null : getBomLineBaseQuantity(item.legacyQuantity, item) * compQty;
 
         rows.push({
           id: `${item.id}:${component.id}`,
           materialCode: component.materialCode,
-          quantityRequired: parentQty * compQty,
+          quantityRequired: parentBaseQty * compQty,
           legacyQuantity: scaledLegacyQuantity,
           unitOfMeasurementSelected: componentUnit,
           notes: component.notes,
@@ -355,12 +385,13 @@ export function getQuantityComparisonMaterialRows(items: BomItemWithMaterial[]):
       for (const component of item.material.manufacturedMaterialBoms ?? []) {
         const componentUnit = component.unitOfMeasurementSelected ?? component.material.unitOfMeasurement;
         const compQty = component.quantityRequired;
-        const scaledLegacyQuantity = item.legacyQuantity == null ? null : item.legacyQuantity * compQty;
+        const scaledLegacyQuantity =
+          item.legacyQuantity == null ? null : getBomLineBaseQuantity(item.legacyQuantity, item) * compQty;
 
         rows.push({
           id: `${item.id}:${component.id}`,
           materialCode: component.materialCode,
-          newQuantity: item.quantityRequired * compQty,
+          newQuantity: getBomLineBaseQuantity(item.quantityRequired, item) * compQty,
           oldQuantity: scaledLegacyQuantity,
           unitOfMeasurementSelected: componentUnit,
           notes: component.notes,
@@ -508,7 +539,7 @@ export type MmComponentGroup = {
   key: string;
   materialCode: string;
   materialTitle: string;
-  unitOfMeasurement: MaterialUnit | null;
+  unitOfMeasurementSelected: MaterialUnit | null;
   quantityRequired: number | null;
   components: AggregatedComponentRequirement[];
 };
@@ -519,19 +550,20 @@ export function groupMmComponentRequirements(
     materialCode: string;
     materialTitle: string;
     unitOfMeasurement: MaterialUnit | null;
+    unitOfMeasurementSelected: MaterialUnit | null;
+    unitConversions: { unit: MaterialUnit; conversionFactorToBase: number }[];
     quantityRequired: number | null;
     mmBom: MmBom | undefined;
   }[],
 ): MmComponentGroup[] {
   return selections.map((selection) => {
-    const multiplier =
-      typeof selection.quantityRequired === "number" && selection.quantityRequired > 0 ? selection.quantityRequired : 1;
+    const multiplier = getMmRecipeMultiplier(selection);
 
     return {
       key: selection.key,
       materialCode: selection.materialCode,
       materialTitle: selection.materialTitle,
-      unitOfMeasurement: selection.unitOfMeasurement,
+      unitOfMeasurementSelected: selection.unitOfMeasurementSelected ?? selection.unitOfMeasurement,
       quantityRequired: selection.quantityRequired,
       components: aggregateMmComponentRequirements([{ mmBom: selection.mmBom, multiplier }]),
     };
