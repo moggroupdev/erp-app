@@ -2,25 +2,41 @@ import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 import { getEnteredQuantityInBaseUnit, resolveDisplayUnit, toDisplayQuantity } from "@/lib/helpers/unit-conversion";
 
 const QUANTITY_MAX_FRACTION_DIGITS = 5;
+const QUANTITY_ABOVE_ONE_MAX_FRACTION_DIGITS = 3;
 
 function trimTrailingZeros(fixed: string): string {
   const trimmed = fixed.replace(/\.?0+$/, "");
   return trimmed === "-0" ? "0" : trimmed;
 }
 
-/** Format a quantity for display: cap at 6 decimal places only when the value has more. */
+function fractionDigitCount(formatted: string): number {
+  return formatted.split(".")[1]?.length ?? 0;
+}
+
+/**
+ * Format a quantity for display.
+ * Below 1: keep the current cap of 5 decimal places.
+ * 1 or more: cap at 3 decimal places after that normalization.
+ * Trailing zeros are trimmed.
+ */
 export function formatQuantity(value: number | string): string {
   const num = Number(value);
   if (!Number.isFinite(num)) return String(value);
 
   const normalized = trimTrailingZeros(num.toFixed(10));
-  const decimalPart = normalized.split(".")[1];
+  let displayed = normalized;
 
-  if ((decimalPart?.length ?? 0) > QUANTITY_MAX_FRACTION_DIGITS) {
-    return trimTrailingZeros(num.toFixed(QUANTITY_MAX_FRACTION_DIGITS));
+  if (fractionDigitCount(normalized) > QUANTITY_MAX_FRACTION_DIGITS) {
+    displayed = trimTrailingZeros(num.toFixed(QUANTITY_MAX_FRACTION_DIGITS));
   }
 
-  return normalized;
+  if (Math.abs(Number(displayed)) < 1) return displayed;
+
+  if (fractionDigitCount(displayed) > QUANTITY_ABOVE_ONE_MAX_FRACTION_DIGITS) {
+    return trimTrailingZeros(Number(displayed).toFixed(QUANTITY_ABOVE_ONE_MAX_FRACTION_DIGITS));
+  }
+
+  return displayed;
 }
 
 /** Format a base-unit quantity after converting it to the target display unit. */
