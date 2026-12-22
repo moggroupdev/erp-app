@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Button, TextInput } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { Dices } from "lucide-react";
+import { Dices, Trash2 } from "lucide-react";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import Modal from "@/components/ui/modal";
 import { formatDimensionLabelText } from "@/lib/helpers/format-dimension-label";
@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n/hooks";
 import {
   isImportedSource,
   lineTitle,
+  minProductQuantity,
   normalizeSerialDigits,
   selectedDimension,
   type ItemDraft,
@@ -78,6 +79,20 @@ export default function UnitsStep({ items, setItems, clearStepError, lockExistin
       }
     }
     return used;
+  }
+
+  function removeUnusedUnit(itemKey: string, unitKey: string) {
+    setItems((current) =>
+      current.map((row) => {
+        if (row.key !== itemKey) return row;
+        const unit = row.units.find((entry) => entry.key === unitKey);
+        if (!unit || unit.isInUse) return row;
+        if (row.units.length <= minProductQuantity(row)) return row;
+        const units = row.units.filter((entry) => entry.key !== unitKey);
+        return { ...row, units, quantity: units.length };
+      }),
+    );
+    clearStepError();
   }
 
   function fillAllSerialNumbers() {
@@ -208,6 +223,7 @@ export default function UnitsStep({ items, setItems, clearStepError, lockExistin
         const filledCount = item.units.filter((unit) => unit.serialNumber.trim().length === 12).length;
         const unitCount = item.units.length;
         const allFilled = unitCount > 0 && filledCount === unitCount;
+        const canRemoveUnused = lockExistingSerials && item.units.length > minProductQuantity(item);
 
         return (
           <article key={item.key} className="overflow-hidden rounded-xl bg-white">
@@ -243,6 +259,7 @@ export default function UnitsStep({ items, setItems, clearStepError, lockExistin
                 const serialLen = unit.serialNumber.length;
                 const serialComplete = serialLen === 12;
                 const locked = serialLocked(unit, lockExistingSerials);
+                const inUse = !!unit.isInUse;
 
                 return (
                   <div key={unit.key} className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-12">
@@ -258,14 +275,38 @@ export default function UnitsStep({ items, setItems, clearStepError, lockExistin
                       <span className="text-xs font-medium text-gray-500 xl:hidden">
                         {translate("Unit", "وحدة")} {unitIndex + 1}
                       </span>
+                      {inUse ? (
+                        <span className="bg-ochre-100 text-ochre-800 rounded-md px-1.5 py-0.5 text-[11px] font-medium xl:hidden">
+                          {translate("In use", "مستخدمة")}
+                        </span>
+                      ) : null}
                     </div>
 
                     {locked ? (
                       <div className={imported ? "xl:col-span-4" : "sm:col-span-1 xl:col-span-6"}>
-                        <span className="mb-1.5 block text-xs font-medium text-gray-600">
+                        <span className="mb-1.5 flex items-center gap-2 text-xs font-medium text-gray-600">
                           {translate("Serial number", "الرقم التسلسلي")}
+                          {inUse ? (
+                            <span className="bg-ochre-100 text-ochre-800 hidden rounded-md px-1.5 py-0.5 text-[11px] font-medium xl:inline">
+                              {translate("In use", "مستخدمة")}
+                            </span>
+                          ) : null}
                         </span>
-                        <p className="py-2 text-sm font-medium text-gray-900 tabular-nums">{unit.serialNumber}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="py-2 text-sm font-medium text-gray-900 tabular-nums">{unit.serialNumber}</p>
+                          {!inUse && !!unit.id && canRemoveUnused ? (
+                            <Button
+                              type="button"
+                              variant="white"
+                              color="clay"
+                              size="compact-sm"
+                              leftSection={<Trash2 size={14} />}
+                              onClick={() => removeUnusedUnit(item.key, unit.key)}
+                            >
+                              {translate("Remove", "حذف")}
+                            </Button>
+                          ) : null}
+                        </div>
                       </div>
                     ) : (
                       <label className={imported ? "xl:col-span-4" : "sm:col-span-1 xl:col-span-6"}>

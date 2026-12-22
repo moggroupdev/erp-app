@@ -26,6 +26,7 @@ export type UnitDraft = {
   serialNumber: string;
   supplierSerialNumber: string;
   producedAt: string | null;
+  isInUse?: boolean;
 };
 
 export type ItemDraft = {
@@ -49,6 +50,7 @@ export type ItemDraft = {
   quantity: number | "";
   notes: string;
   units: UnitDraft[];
+  isInUse?: boolean;
 };
 
 export type LegacyFormInitial = {
@@ -167,9 +169,22 @@ export function selectedDimension(item: ItemDraft) {
   return item.dimensions.find((dimension) => dimension.id === item.productDimensionId) ?? null;
 }
 
+export function inUseUnitCount(item: Pick<ItemDraft, "units">) {
+  return item.units.filter((unit) => unit.isInUse).length;
+}
+
+export function minProductQuantity(item: Pick<ItemDraft, "units">) {
+  return Math.max(1, inUseUnitCount(item));
+}
+
+export function lineIdentityLocked(item: ItemDraft) {
+  return !!item.isInUse || inUseUnitCount(item) > 0;
+}
+
 export function droppedUnitsHaveContent(units: UnitDraft[], nextQuantity: number) {
   if (nextQuantity >= units.length) return false;
-  return units.slice(nextQuantity).some(unitHasContent);
+  const keptKeys = new Set(unitsForQuantity(units, nextQuantity).map((unit) => unit.key));
+  return units.some((unit) => !keptKeys.has(unit.key) && unitHasContent(unit));
 }
 
 export function unitsForQuantity(units: UnitDraft[], quantity: number): UnitDraft[] {
@@ -178,7 +193,15 @@ export function unitsForQuantity(units: UnitDraft[], quantity: number): UnitDraf
   if (units.length < quantity) {
     return [...units, ...Array.from({ length: quantity - units.length }, () => createEmptyUnit())];
   }
-  return units.slice(0, quantity);
+
+  let toDrop = units.length - quantity;
+  const kept = [...units];
+  for (let index = kept.length - 1; index >= 0 && toDrop > 0; index--) {
+    if (kept[index].isInUse) continue;
+    kept.splice(index, 1);
+    toDrop--;
+  }
+  return kept;
 }
 
 export function lineTitle(item: ItemDraft) {
@@ -285,6 +308,13 @@ export function validateItemsStep(items: ItemDraft[], translate: Translate) {
     if (!item.productDimensionId) return translate(`Line ${line}: choose a dimension.`, `البند ${line}: اختر مقاسًا.`);
     if (item.quantity === "" || !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1) {
       return translate(`Line ${line}: enter a quantity of at least 1.`, `البند ${line}: أدخل كمية لا تقل عن 1.`);
+    }
+    const minQuantity = minProductQuantity(item);
+    if (Number(item.quantity) < minQuantity) {
+      return translate(
+        `Line ${line}: quantity cannot go below the ${minQuantity} units already used in a later workflow.`,
+        `البند ${line}: لا يمكن أن تقل الكمية عن ${minQuantity} وحدة مستخدمة في إجراء لاحق.`,
+      );
     }
     if (item.units.length !== Number(item.quantity)) {
       return translate(
@@ -521,6 +551,7 @@ function toItemDraftFromContract(
       quantity: item.quantity,
       notes: item.notes ?? "",
       units: [],
+      isInUse: item.isInUse,
     };
   }
 
@@ -570,7 +601,9 @@ function toItemDraftFromContract(
             serialNumber: unit.serialNumber,
             supplierSerialNumber: unit.supplierSerialNumber ?? "",
             producedAt: unit.producedAt ? toDatePickerValue(unit.producedAt) : null,
+            isInUse: unit.isInUse,
           }))
         : unitsForQuantity([], item.quantity),
+    isInUse: item.isInUse,
   };
 }

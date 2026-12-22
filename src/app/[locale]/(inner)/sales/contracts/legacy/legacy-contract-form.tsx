@@ -35,6 +35,8 @@ import {
   isMaterialDraft,
   isProductDraft,
   legacyFormSnapshot,
+  lineIdentityLocked,
+  minProductQuantity,
   productItems,
   type ItemDraft,
   type LegacyFormInitial,
@@ -366,7 +368,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
   function applyProduct(key: string, product: SelectableProduct | null) {
     setItems((current) =>
       current.map((item) => {
-        if (item.key !== key || !isProductDraft(item)) return item;
+        if (item.key !== key || !isProductDraft(item) || lineIdentityLocked(item)) return item;
         if (!product) {
           return {
             ...createEmptyItem(SALES_LINE_KINDS.PRODUCT),
@@ -399,7 +401,7 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
   function applyMaterial(key: string, material: MaterialWithUnitConversionsSelection | null) {
     setItems((current) =>
       current.map((item) => {
-        if (item.key !== key || !isMaterialDraft(item)) return item;
+        if (item.key !== key || !isMaterialDraft(item) || lineIdentityLocked(item)) return item;
         if (!material) {
           return {
             ...createEmptyItem(item.lineKind),
@@ -436,13 +438,12 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
   function updateQuantity(key: string, raw: number | string) {
     const item = items.find((row) => row.key === key);
     if (!item) return;
-    if (raw === "") {
-      setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
-      clearStepError();
-      return;
-    }
-
     if (isMaterialDraft(item)) {
+      if (raw === "") {
+        setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
+        clearStepError();
+        return;
+      }
       const quantity = Number(raw);
       if (!Number.isFinite(quantity) || quantity <= 0) {
         setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
@@ -454,17 +455,14 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
       return;
     }
 
-    const quantity = Math.trunc(Number(raw));
-    if (!Number.isFinite(quantity) || quantity < 1) {
-      setItems((current) => current.map((row) => (row.key === key ? { ...row, quantity: "" } : row)));
-      clearStepError();
-      return;
-    }
+    const minQuantity = minProductQuantity(item);
+    const parsed = raw === "" ? minQuantity : Math.trunc(Number(raw));
+    const quantity = !Number.isFinite(parsed) || parsed < minQuantity ? minQuantity : parsed;
     if (droppedUnitsHaveContent(item.units, quantity)) {
       const confirmed = window.confirm(
         translate(
-          "Reducing the quantity will discard serial numbers already entered. Continue?",
-          "تقليل الكمية سيحذف الأرقام التسلسلية المدخلة. هل تريد المتابعة؟",
+          "Reducing the quantity will discard unused serial numbers. Units already used in a later workflow will be kept. Continue?",
+          "تقليل الكمية سيحذف الأرقام التسلسلية غير المستخدمة. ستبقى الوحدات المستخدمة في إجراء لاحق. هل تريد المتابعة؟",
         ),
       );
       if (!confirmed) return;
