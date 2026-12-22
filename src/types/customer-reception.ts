@@ -62,6 +62,7 @@ export type CustomerReceptionProductItem = {
     diameter: number | null;
     height: number;
   };
+  returned: boolean;
 };
 
 export type CustomerReceptionMaterialItem = {
@@ -77,6 +78,7 @@ export type CustomerReceptionMaterialItem = {
     unitOfMeasurement: MaterialUnit;
     materialType: MaterialType;
   };
+  quantityReturned: number;
 };
 
 export type CustomerReceptionDetailed = {

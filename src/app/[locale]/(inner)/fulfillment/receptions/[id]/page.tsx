@@ -358,7 +358,8 @@ function ProductLineCard({
   const lineTitle = line.title?.trim() || "";
   const units = line.units;
   const columns = visibleReceptionUnitColumns(units);
-  const serialWidth = columns.length === 0 ? "100%" : "30%";
+  const showReturned = units.some((unit) => unit.returned);
+  const serialWidth = showReturned ? "22%" : columns.length === 0 ? "100%" : "30%";
 
   return (
     <article className="overflow-hidden rounded-xl bg-white">
@@ -407,6 +408,7 @@ function ProductLineCard({
               <Table.Thead>
                 <Table.Tr className="bg-gray-50">
                   <Table.Th w={serialWidth}>{translate("Serial", "الرقم المسلسل")}</Table.Th>
+                  {showReturned ? <Table.Th w="16%">{translate("Status", "الحالة")}</Table.Th> : null}
                   {columns.map((column) => (
                     <Table.Th key={column.key} w={column.width}>
                       {translate(column.label.en, column.label.ar)}
@@ -416,7 +418,12 @@ function ProductLineCard({
               </Table.Thead>
               <Table.Tbody>
                 {units.map((unit) => (
-                  <ReceptionUnitRow key={unit.id} unit={unit} columns={columns} />
+                  <ReceptionUnitRow
+                    key={unit.id}
+                    unit={unit}
+                    columns={columns}
+                    showReturned={showReturned}
+                  />
                 ))}
               </Table.Tbody>
             </Table>
@@ -430,13 +437,19 @@ function ProductLineCard({
 function ReceptionUnitRow({
   unit,
   columns,
+  showReturned,
 }: {
   unit: CustomerReceptionProductItem;
   columns: typeof RECEPTION_UNIT_COLUMNS;
+  showReturned: boolean;
 }) {
+  const { translate } = useI18n();
   return (
     <Table.Tr className="text-gray-600">
       <Table.Td className="font-mono font-semibold text-gray-800">{unit.serialNumber}</Table.Td>
+      {showReturned ? (
+        <Table.Td>{unit.returned ? translate("Returned", "مرتجع") : <EmptyValue />}</Table.Td>
+      ) : null}
       {columns.map((column) => (
         <Table.Td
           key={column.key}
@@ -450,6 +463,15 @@ function ReceptionUnitRow({
         </Table.Td>
       ))}
     </Table.Tr>
+  );
+}
+
+function ReturnedQuantity({ quantity }: { quantity: number }) {
+  const { translate } = useI18n();
+  return (
+    <span className="text-xs font-medium text-ochre-700">
+      {translate(`Returned ${formatQuantity(quantity)}`, `مرتجع ${formatQuantity(quantity)}`)}
+    </span>
   );
 }
 
@@ -502,6 +524,9 @@ function MaterialItemCard({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600">
           {showUnit ? <span>{getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}</span> : null}
           <span className="tabular-nums">{formatQuantity(item.quantity)}</span>
+          {item.quantityReturned > 0 ? (
+            <ReturnedQuantity quantity={item.quantityReturned} />
+          ) : null}
         </div>
 
         {item.notes?.trim() ? <p className="text-sm whitespace-pre-wrap text-gray-700">{item.notes.trim()}</p> : null}

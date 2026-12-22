@@ -46,6 +46,7 @@ type ProductUnitDraft = {
   selected: boolean;
   notes: string;
   takenByOther: boolean;
+  lockedByReturn: boolean;
 };
 
 type ProductLineDraft = {
@@ -68,6 +69,7 @@ type MaterialLineDraft = {
   unitConversions: MaterialUnitConversionSummary[];
   lineUnit: MaterialUnit;
   remainingInLineUnit: number;
+  minQuantityInLineUnit: number;
   unitOfMeasurementSelected: MaterialUnit;
   quantity: number | "";
   notes: string;
@@ -106,6 +108,7 @@ function buildProductLines(
   items: ContractProductItem[],
   receptionUnitIds: Set<string>,
   receptionNotesByUnitId: Map<string, string | null>,
+  returnedUnitIds: Set<string>,
 ): ProductLineDraft[] {
   return items
     .filter((item) => !item.cancelledAt)
@@ -115,12 +118,14 @@ function buildProductLines(
         .map((unit: ContractProductUnit) => {
           const onThisReception = receptionUnitIds.has(unit.id);
           const takenByOther = !!unit.customerReceivedAt && !onThisReception;
+          const lockedByReturn = returnedUnitIds.has(unit.id);
           return {
             productUnitId: unit.id,
             serialNumber: unit.serialNumber,
             selected: onThisReception,
             notes: receptionNotesByUnitId.get(unit.id) ?? "",
             takenByOther,
+            lockedByReturn,
           };
         });
 
@@ -141,7 +146,7 @@ function buildMaterialLines(
   items: ContractMaterialItem[],
   receptionByContractItemId: Map<
     string,
-    { quantity: number; unitOfMeasurementSelected: MaterialUnit; notes: string | null }
+    { quantity: number; unitOfMeasurementSelected: MaterialUnit; notes: string | null; quantityReturned: number }
   >,
 ): MaterialLineDraft[] {
   return items
@@ -159,6 +164,12 @@ function buildMaterialLines(
           })
         : 0;
       const remainingInLineUnit = Math.max(0, Number(item.quantityRemaining ?? item.quantity) + existingInLineUnit);
+      const minQuantityInLineUnit = existing
+        ? quantityInLineUnit(existing.quantityReturned, existing.unitOfMeasurementSelected, item.unitOfMeasurementSelected, {
+            baseUnit: item.material.unitOfMeasurement,
+            unitConversions: conversions,
+          })
+        : 0;
       const fullyReceived = remainingInLineUnit <= REMAINING_EPSILON && !existing;
 
       return {
@@ -172,6 +183,7 @@ function buildMaterialLines(
         unitConversions: conversions,
         lineUnit: item.unitOfMeasurementSelected,
         remainingInLineUnit,
+        minQuantityInLineUnit,
         unitOfMeasurementSelected: existing?.unitOfMeasurementSelected ?? item.unitOfMeasurementSelected,
         quantity: existing ? existing.quantity : ("" as const),
         notes: existing?.notes ?? "",
@@ -253,6 +265,9 @@ export default function ReceptionForm({
     const receptionNotesByUnitId = new Map(
       (reception?.items ?? []).map((item) => [item.productUnitId, item.notes] as const),
     );
+    const returnedUnitIds = new Set(
+      (reception?.items ?? []).filter((item) => item.returned).map((item) => item.productUnitId),
+    );
     const receptionByContractItemId = new Map(
       (reception?.materialItems ?? []).map((item) => [
         item.contractItemId,
@@ -260,6 +275,7 @@ export default function ReceptionForm({
           quantity: item.quantity,
           unitOfMeasurementSelected: item.unitOfMeasurementSelected,
           notes: item.notes,
+          quantityReturned: item.quantityReturned ?? 0,
         },
       ]),
     );
@@ -271,7 +287,7 @@ export default function ReceptionForm({
       (item): item is ContractMaterialItem => item.itemType === LINE_ITEM_TYPES.MATERIAL,
     );
 
-    const nextProductLines = buildProductLines(productItems, receptionUnitIds, receptionNotesByUnitId);
+    const nextProductLines = buildProductLines(productItems, receptionUnitIds, receptionNotesByUnitId, returnedUnitIds);
     const nextMaterialLines = buildMaterialLines(materialItems, receptionByContractItemId);
 
     setProductLines(nextProductLines);
@@ -303,7 +319,7 @@ export default function ReceptionForm({
     mutationFn: async () => {
       const items = productLines.flatMap((line) =>
         line.units
-          .filter((unit) => unit.selected && !unit.takenByOther)
+          .filter((unit) => (unit.selected || unit.lockedByReturn) && !unit.takenByOther)
           .map((unit) => ({
             productUnitId: unit.productUnitId,
             notes: unit.notes.trim() || null,
@@ -343,6 +359,7 @@ export default function ReceptionForm({
       setSubmitted(true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.customerReceptions.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.customerReturns.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.contracts.detail(saved.contractId) }),
       ]);
       router.push(getLocalizedHref(`/fulfillment/receptions/${saved.id}`));
@@ -438,7 +455,7 @@ export default function ReceptionForm({
     let selectedUnitCount = 0;
     for (const line of productLines) {
       for (const unit of line.units) {
-        if (unit.selected && !unit.takenByOther) selectedUnitCount += 1;
+        if ((unit.selected || unit.lockedByReturn) && !unit.takenByOther) selectedUnitCount += 1;
       }
     }
 
@@ -455,6 +472,15 @@ export default function ReceptionForm({
         );
       }
       const remaining = remainingInUnit(line.remainingInLineUnit, line.lineUnit, line.unitOfMeasurementSelected, line);
+      const minQuantity = remainingInUnit(line.minQuantityInLineUnit, line.lineUnit, line.unitOfMeasurementSelected, line);
+      if (qty + REMAINING_EPSILON < minQuantity) {
+        return setValidationError(
+          translate(
+            `Quantity for ${line.materialTitle} cannot be below the quantity already returned.`,
+            `كمية ${line.materialTitle} لا يمكن أن تقل عن الكمية المرتجعة.`,
+          ),
+        );
+      }
       if (qty > remaining + REMAINING_EPSILON) {
         return setValidationError(
           translate(
@@ -842,7 +868,7 @@ function ReceptionProductSection({
                   </Table.Thead>
                   <Table.Tbody>
                     {line.units.map((unit) => {
-                      const disabled = line.fullyReceived || unit.takenByOther;
+                      const disabled = line.fullyReceived || unit.takenByOther || unit.lockedByReturn;
                       return (
                         <Table.Tr
                           key={unit.productUnitId}
@@ -850,7 +876,7 @@ function ReceptionProductSection({
                         >
                           <Table.Td className="text-center">
                             <Checkbox
-                              checked={unit.selected || unit.takenByOther}
+                              checked={unit.selected || unit.takenByOther || unit.lockedByReturn}
                               disabled={disabled}
                               onChange={(event) =>
                                 updateUnit(line.contractItemId, unit.productUnitId, {
@@ -860,9 +886,18 @@ function ReceptionProductSection({
                               color="haze"
                             />
                           </Table.Td>
-                          <Table.Td className="font-mono tabular-nums">{unit.serialNumber}</Table.Td>
+                          <Table.Td className="font-mono tabular-nums">
+                            <span className="inline-flex items-center gap-2">
+                              {unit.serialNumber}
+                              {unit.lockedByReturn ? (
+                                <Badge size="xs" variant="light" color="ochre" className="normal-case">
+                                  {translate("Returned", "مرتجع")}
+                                </Badge>
+                              ) : null}
+                            </span>
+                          </Table.Td>
                           <Table.Td>
-                            {disabled ? (
+                            {unit.takenByOther || (disabled && !unit.lockedByReturn) ? (
                               <span className="text-sm text-gray-400">{unit.notes || "-"}</span>
                             ) : (
                               <TextInput
@@ -972,6 +1007,12 @@ function ReceptionMaterialSection({
                 line.unitOfMeasurementSelected,
                 line,
               );
+              const minQuantity = remainingInUnit(
+                line.minQuantityInLineUnit,
+                line.lineUnit,
+                line.unitOfMeasurementSelected,
+                line,
+              );
               const unitOptions = getMaterialUnitSelectOptions(line.baseUnit, line.unitConversions, locale);
               const showUnitSelect = !line.fullyReceived && unitOptions.length > 1;
               const contractTitle = line.title?.trim() || "";
@@ -1067,7 +1108,7 @@ function ReceptionMaterialSection({
                             quantity: typeof value === "number" ? value : "",
                           })
                         }
-                        min={0}
+                        min={minQuantity}
                         max={remaining}
                         decimalScale={6}
                         hideControls

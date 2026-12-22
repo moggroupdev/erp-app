@@ -66,6 +66,9 @@ export const AUDITED_TABLE_VALUES = [
   "customer_receptions",
   "customer_reception_items",
   "customer_reception_material_items",
+  "customer_returns",
+  "customer_return_items",
+  "customer_return_material_items",
   "service_agreements",
   "maintenance_orders",
   "maintenance_order_items",
@@ -167,6 +170,12 @@ const AUDITED_TABLE_LABELS: Record<AuditedTable, TableLabel> = {
   customer_reception_material_items: {
     en: "Reception Material Items",
     ar: "بنود مواد الاستلام",
+  },
+  customer_returns: { en: "Customer Returns", ar: "مرتجعات العملاء" },
+  customer_return_items: { en: "Return Items", ar: "بنود المرتجع" },
+  customer_return_material_items: {
+    en: "Return Material Items",
+    ar: "بنود مواد المرتجع",
   },
   service_agreements: { en: "Service Agreements", ar: "عقود الصيانة" },
   maintenance_orders: { en: "Maintenance Orders", ar: "أوامر الصيانة" },

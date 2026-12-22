@@ -27,6 +27,7 @@ import {
   PackagePlus,
   PackageSearch,
   ReceiptText,
+  Undo2,
   Refrigerator,
   Ruler,
   Shield,
@@ -147,6 +148,12 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         href: "/fulfillment/receptions",
         icon: ReceiptText,
         requiredPermission: PERMISSIONS.READ_CUSTOMER_RECEPTIONS,
+      },
+      {
+        label: { en: "Return vouchers", ar: "سندات المرتجع" },
+        href: "/fulfillment/returns",
+        icon: Undo2,
+        requiredPermission: PERMISSIONS.READ_CUSTOMER_RETURNS,
       },
       {
         label: { en: "Complaints", ar: "الشكاوي" },

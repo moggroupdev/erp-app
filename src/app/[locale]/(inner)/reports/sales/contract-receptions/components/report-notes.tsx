@@ -20,8 +20,8 @@ const NOTES = [
     ar: "خلية الفئة تعرض الكمية المطلوبة. الكمية المستلمة تظهر في أعمدة المستلم لكل مجموعة وفي اجمالي المستلم.",
   },
   {
-    en: "Ordered quantity is the contract line quantity. Received quantity is what the customer actually received.",
-    ar: "الكمية المطلوبة هي كمية بنود المراجعة. الكمية المستلمة هي ما استلمه العميل فعلياً.",
+    en: "Ordered quantity is the contract line quantity. Received quantity is net of customer returns, so a returned unit or quantity is no longer counted as received.",
+    ar: "الكمية المطلوبة هي كمية بنود المراجعة. الكمية المستلمة صافية بعد مرتجعات العميل، فلا تُحسب الوحدة أو الكمية المرتجعة ضمن المستلم.",
   },
   {
     en: "If a cell mixes units, quantities are listed separately for each unit.",

@@ -46,9 +46,10 @@ import type { ContractItem, ContractProductUnit } from "@/types/contract";
 import { isOpenLegacyContract, matchContractItemSearch, partitionContractItemsByKind } from "../helpers";
 import ContractDetails from "./components/contract-details";
 import ContractReceptionsSection from "./components/contract-receptions-section";
+import ContractReturnsSection from "./components/contract-returns-section";
 
 const PAGE_TITLE = { en: "Contract Review Details", ar: "تفاصيل مراجعة العقد" };
-const CONTRACT_TABS = ["items", "receptions"] as const;
+const CONTRACT_TABS = ["items", "receptions", "returns"] as const;
 type ContractTab = (typeof CONTRACT_TABS)[number];
 
 function isContractTab(value: string | null): value is ContractTab {
@@ -103,6 +104,8 @@ export default function Page() {
   const canCancelContract = useHasPermission(PERMISSIONS.CANCEL_CONTRACT);
   const canReadReceptions = useHasPermission(PERMISSIONS.READ_CUSTOMER_RECEPTIONS);
   const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
+  const canReadReturns = useHasPermission(PERMISSIONS.READ_CUSTOMER_RETURNS);
+  const canAddReturn = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RETURN);
   const { id } = useParams<{ id: string }>();
   const privateRequest = usePrivateRequest();
   const [cancelOpened, { open: openCancel, close: closeCancelModal }] = useDisclosure(false);
@@ -123,12 +126,17 @@ export default function Page() {
   const requestedTab = searchParams.get("tab");
   const activeTab: ContractTab = useMemo(() => {
     if (requestedTab === "receptions" && canReadReceptions) return "receptions";
+    if (requestedTab === "returns" && canReadReturns) return "returns";
     return "items";
-  }, [canReadReceptions, requestedTab]);
+  }, [canReadReceptions, canReadReturns, requestedTab]);
 
   useEffect(() => {
     if (!requestedTab) return;
-    if (isContractTab(requestedTab) && !(requestedTab === "receptions" && !canReadReceptions)) {
+    if (
+      isContractTab(requestedTab) &&
+      !(requestedTab === "receptions" && !canReadReceptions) &&
+      !(requestedTab === "returns" && !canReadReturns)
+    ) {
       if (requestedTab === "items") {
         const params = new URLSearchParams(searchParams.toString());
         params.delete("tab");
@@ -139,7 +147,7 @@ export default function Page() {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("tab");
     router.replace(`?${params.toString()}`, { scroll: false });
-  }, [canReadReceptions, requestedTab, router, searchParams]);
+  }, [canReadReceptions, canReadReturns, requestedTab, router, searchParams]);
 
   function setTab(tab: ContractTab) {
     const params = new URLSearchParams(searchParams.toString());
@@ -152,6 +160,9 @@ export default function Page() {
     refetch();
     if (canReadReceptions) {
       queryClient.invalidateQueries({ queryKey: queryKeys.customerReceptions.lists() });
+    }
+    if (canReadReturns) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerReturns.lists() });
     }
   }
 
@@ -182,8 +193,9 @@ export default function Page() {
   const isOpenContract = !!contract && !contract.cancelledAt && !contract.completedAt;
   const canEditLegacyContract = !!contract && canUpdateLegacyContract && isOpenLegacyContract(contract);
   const canCreateReception = !!contract && canAddReception && !contract.cancelledAt;
+  const canCreateReturn = !!contract && canAddReturn;
   const canCancelOpenContract = isOpenContract && canCancelContract;
-  const hasWorkflowActions = canEditLegacyContract || canCreateReception;
+  const hasWorkflowActions = canEditLegacyContract || canCreateReception || canCreateReturn;
 
   useDocumentTitle(
     contract
@@ -265,6 +277,15 @@ export default function Page() {
                 {translate("Create reception voucher", "إنشاء سند استلام")}
               </Menu.Item>
             )}
+            {canCreateReturn && contract && (
+              <Menu.Item
+                component={Link}
+                href={href(`/fulfillment/returns/create?contractId=${contract.id}`)}
+                leftSection={<Plus size={14} />}
+              >
+                {translate("Create return voucher", "إنشاء سند مرتجع")}
+              </Menu.Item>
+            )}
             {canCancelOpenContract && hasWorkflowActions && <Menu.Divider />}
             {canCancelOpenContract && (
               <Menu.Item color="clay" leftSection={<Ban size={14} />} onClick={openCancel}>
@@ -299,6 +320,9 @@ export default function Page() {
                 {canReadReceptions ? (
                   <Tabs.Tab value="receptions">{translate("Reception vouchers", "سندات الاستلام")}</Tabs.Tab>
                 ) : null}
+                {canReadReturns ? (
+                  <Tabs.Tab value="returns">{translate("Return vouchers", "سندات المرتجع")}</Tabs.Tab>
+                ) : null}
               </Tabs.List>
 
               <Tabs.Panel value="items" pt="md">
@@ -321,6 +345,12 @@ export default function Page() {
               {canReadReceptions ? (
                 <Tabs.Panel value="receptions" pt="md">
                   <ContractReceptionsSection contractId={contract.id} />
+                </Tabs.Panel>
+              ) : null}
+
+              {canReadReturns ? (
+                <Tabs.Panel value="returns" pt="md">
+                  <ContractReturnsSection contractId={contract.id} />
                 </Tabs.Panel>
               ) : null}
             </Tabs>
