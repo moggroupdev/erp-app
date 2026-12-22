@@ -50,7 +50,7 @@ import {
 } from "../helpers";
 import ReturnDetails from "./components/return-details";
 
-const PAGE_TITLE = { en: "Return voucher", ar: "سند مرتجع" };
+const PAGE_TITLE = { en: "Return voucher", ar: "سند ارتجاع" };
 
 export default function Page() {
   const { locale, translate, translation } = useI18n();
@@ -123,7 +123,7 @@ export default function Page() {
                 href={href(`/fulfillment/returns/${customerReturn.id}/edit`)}
                 leftSection={<Pencil size={14} />}
               >
-                {translate("Edit return voucher", "تعديل سند المرتجع")}
+                {translate("Edit return voucher", "تعديل سند الارتجاع")}
               </Menu.Item>
             )}
             {customerReturn && (
@@ -132,7 +132,7 @@ export default function Page() {
                   `${PAGE_TITLE.en} - ${customerReturn.code} - Items`,
                   `${PAGE_TITLE.ar} - ${customerReturn.code} - البنود`,
                 )}
-                buttonLabel={translate("Print return voucher", "طباعة سند المرتجع")}
+                buttonLabel={translate("Print return voucher", "طباعة سند الارتجاع")}
                 buttonType="menu"
                 paperWidth={210}
                 paperHeight={297}
@@ -165,10 +165,10 @@ export default function Page() {
       </header>
 
       {isFetching ? (
-        <LoadingSection message={translate("Loading return voucher...", "جاري تحميل سند المرتجع...")} />
+        <LoadingSection message={translate("Loading return voucher...", "جاري تحميل سند الارتجاع...")} />
       ) : error ? (
         <ErrorSection
-          errorTitle={translate("Error loading return voucher", "خطأ في تحميل سند المرتجع")}
+          errorTitle={translate("Error loading return voucher", "خطأ في تحميل سند الارتجاع")}
           errorMessage={getErrorMessage(locale, error)}
           button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
         />
@@ -180,7 +180,7 @@ export default function Page() {
             <section className="flex flex-col gap-3">
               {customerReturn.items.length === 0 && customerReturn.materialItems.length === 0 ? (
                 <EmptySection
-                  message={translate("No items on this return voucher", "لا توجد بنود في سند المرتجع هذا")}
+                  message={translate("No items on this return voucher", "لا توجد بنود في سند الارتجاع هذا")}
                 />
               ) : (
                 <ReturnItemSections

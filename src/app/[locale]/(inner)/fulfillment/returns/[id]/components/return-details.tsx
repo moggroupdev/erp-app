@@ -49,7 +49,7 @@ function EnteredByTip({
           variant="subtle"
           color="gray"
           radius="xl"
-          aria-label={translate("Return voucher details", "تفاصيل سند المرتجع")}
+          aria-label={translate("Return voucher details", "تفاصيل سند الارتجاع")}
         >
           <Info size={16} />
         </ActionIcon>
@@ -97,7 +97,7 @@ export default function ReturnDetails({ customerReturn }: { customerReturn: Cust
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <MetaItem label={translate("Return code", "كود المرتجع")}>
+              <MetaItem label={translate("Return code", "كود الارتجاع")}>
                 <span className="inline-flex items-center gap-1 font-mono">
                   {customerReturn.code}
                   <CopyButton text={customerReturn.code} />

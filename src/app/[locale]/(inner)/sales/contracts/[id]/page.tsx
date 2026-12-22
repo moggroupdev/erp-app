@@ -283,7 +283,7 @@ export default function Page() {
                 href={href(`/fulfillment/returns/create?contractId=${contract.id}`)}
                 leftSection={<Plus size={14} />}
               >
-                {translate("Create return voucher", "إنشاء سند مرتجع")}
+                {translate("Create return voucher", "إنشاء سند ارتجاع")}
               </Menu.Item>
             )}
             {canCancelOpenContract && hasWorkflowActions && <Menu.Divider />}
@@ -321,7 +321,7 @@ export default function Page() {
                   <Tabs.Tab value="receptions">{translate("Reception vouchers", "سندات الاستلام")}</Tabs.Tab>
                 ) : null}
                 {canReadReturns ? (
-                  <Tabs.Tab value="returns">{translate("Return vouchers", "سندات المرتجع")}</Tabs.Tab>
+                  <Tabs.Tab value="returns">{translate("Return vouchers", "سندات الارتجاع")}</Tabs.Tab>
                 ) : null}
               </Tabs.List>
 

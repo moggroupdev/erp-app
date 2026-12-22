@@ -49,13 +49,13 @@ export default function ContractReturnsSection({ contractId }: { contractId: str
   const errorMessage = error ? getErrorMessage(locale, error) : "";
 
   if (isFetching) {
-    return <LoadingSection message={translate("Loading return vouchers...", "جاري تحميل سندات المرتجع...")} />;
+    return <LoadingSection message={translate("Loading return vouchers...", "جاري تحميل سندات الارتجاع...")} />;
   }
 
   if (errorMessage) {
     return (
       <ErrorSection
-        errorTitle={translate("Error loading return vouchers", "خطأ في تحميل سندات المرتجع")}
+        errorTitle={translate("Error loading return vouchers", "خطأ في تحميل سندات الارتجاع")}
         errorMessage={errorMessage}
         button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
       />
@@ -65,7 +65,7 @@ export default function ContractReturnsSection({ contractId }: { contractId: str
   if (!paginatedReturns || paginatedReturns.data.length === 0) {
     return (
       <EmptySection
-        message={translate("No return vouchers for this contract review", "لا توجد سندات مرتجع لمراجعة العقد هذه")}
+        message={translate("No return vouchers for this contract review", "لا توجد سندات ارتجاع لمراجعة العقد هذه")}
       />
     );
   }
@@ -76,7 +76,7 @@ export default function ContractReturnsSection({ contractId }: { contractId: str
         <Table className="text-nowrap" verticalSpacing="xs">
           <Table.Thead className="bg-gray-50">
             <Table.Tr>
-              <Table.Th>{translate("Return code", "كود المرتجع")}</Table.Th>
+              <Table.Th>{translate("Return code", "كود الارتجاع")}</Table.Th>
               <Table.Th>{translate("Customer", "العميل")}</Table.Th>
               <Table.Th>{translate("Contract review", "مراجعة العقد")}</Table.Th>
               <Table.Th>{translate("Date", "التاريخ")}</Table.Th>

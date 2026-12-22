@@ -12,6 +12,7 @@ import ErrorAlert from "@/components/ui/error-alert";
 import EmptySection from "@/components/ui/sections/empty";
 import ErrorSection from "@/components/ui/sections/error";
 import LoadingSection from "@/components/ui/sections/loading";
+import NoResultsSection from "@/components/ui/sections/no-results";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
 import useUnsavedChangesWarning from "@/hooks/use-unsaved-changes-warning";
@@ -43,12 +44,15 @@ import type { MaterialUnitConversionSummary } from "@/types/material";
 import { receptionVoucherLabel } from "../helpers";
 
 const REMAINING_EPSILON = 1e-9;
-const UNSTYLED_INPUT_STYLES = { input: { minHeight: 0, height: "auto", padding: 0 } } as const;
+const UNSTYLED_INPUT_STYLES = {
+  input: { minHeight: 20, height: 20, lineHeight: "20px", padding: 0, fontSize: 14 },
+} as const;
 
 type ProductUnitDraft = {
   customerReceptionItemId: string;
   productUnitId: string;
   serialNumber: string;
+  receptionId: string;
   receptionLabel: string;
   receivedAt: string;
   selected: boolean;
@@ -65,6 +69,7 @@ type ProductLineDraft = {
 
 type MaterialLineDraft = {
   customerReceptionMaterialItemId: string;
+  receptionId: string;
   receptionLabel: string;
   receivedAt: string;
   title: string | null;
@@ -109,6 +114,7 @@ function buildProductLines(
       customerReceptionItemId: item.customerReceptionItemId,
       productUnitId: item.productUnitId,
       serialNumber: item.serialNumber,
+      receptionId: item.reception.id,
       receptionLabel: receptionVoucherLabel(item.reception),
       receivedAt: item.reception.receivedAt,
       selected: selectedIds.has(item.customerReceptionItemId),
@@ -133,6 +139,26 @@ function buildProductLines(
   return Array.from(groups.values());
 }
 
+function collectReceptionOptions(productLines: ProductLineDraft[], materialLines: MaterialLineDraft[]) {
+  const options = new Map<string, string>();
+
+  for (const line of productLines) {
+    for (const unit of line.units) {
+      options.set(unit.receptionId, unit.receptionLabel);
+    }
+  }
+
+  for (const line of materialLines) {
+    options.set(line.receptionId, line.receptionLabel);
+  }
+
+  return Array.from(options, ([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function matchesReceptionFilter(receptionId: string, receptionFilterId: string | null) {
+  return !receptionFilterId || receptionId === receptionFilterId;
+}
+
 function buildMaterialLines(
   returnable: CustomerReturnable,
   existingByReceptionItemId: Map<
@@ -148,6 +174,7 @@ function buildMaterialLines(
       const existing = existingByReceptionItemId.get(item.customerReceptionMaterialItemId);
       return {
         customerReceptionMaterialItemId: item.customerReceptionMaterialItemId,
+        receptionId: item.reception.id,
         receptionLabel: receptionVoucherLabel(item.reception),
         receivedAt: item.reception.receivedAt,
         title: item.title,
@@ -184,8 +211,8 @@ export default function ReturnForm({
 
   const isEdit = mode === "edit";
   const pageTitle = isEdit
-    ? { en: "Edit return voucher", ar: "تعديل سند المرتجع" }
-    : { en: "Create return voucher", ar: "إنشاء سند مرتجع" };
+    ? { en: "Edit return voucher", ar: "تعديل سند الارتجاع" }
+    : { en: "Create return voucher", ar: "إنشاء سند ارتجاع" };
   const pageTitleLabel = translate(pageTitle.en, pageTitle.ar);
 
   useDocumentTitle(pageTitleLabel, "dashboard");
@@ -199,6 +226,7 @@ export default function ReturnForm({
   const [validationError, setValidationError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(null);
+  const [receptionFilterId, setReceptionFilterId] = useState<string | null>(null);
 
   const contractLocked = isEdit || !!initialContractId;
 
@@ -266,6 +294,7 @@ export default function ReturnForm({
 
     setProductLines(nextProductLines);
     setMaterialLines(nextMaterialLines);
+    setReceptionFilterId(null);
     setLinesSeededForContractId(effectiveContractId);
     setInitialSnapshot(
       JSON.stringify({
@@ -283,6 +312,7 @@ export default function ReturnForm({
     if (linesSeededForContractId && linesSeededForContractId !== contractId) {
       setProductLines([]);
       setMaterialLines([]);
+      setReceptionFilterId(null);
       setLinesSeededForContractId(null);
       setInitialSnapshot(null);
     }
@@ -354,8 +384,32 @@ export default function ReturnForm({
   const isDirty = !!initialSnapshot && currentSnapshot !== initialSnapshot;
   const [confirmNavigation, unsavedChangesModal] = useUnsavedChangesWarning(isDirty && !submitted);
 
+  const receptionOptions = useMemo(
+    () => collectReceptionOptions(productLines, materialLines),
+    [productLines, materialLines],
+  );
+  const activeReceptionFilterId =
+    receptionFilterId && receptionOptions.some((option) => option.value === receptionFilterId)
+      ? receptionFilterId
+      : null;
+  const showReceptionFilter = receptionOptions.length > 1;
+
+  const visibleProductLines = productLines
+    .map((line) => ({
+      ...line,
+      units: line.units.filter((unit) => matchesReceptionFilter(unit.receptionId, activeReceptionFilterId)),
+    }))
+    .filter((line) => line.units.length > 0);
   const suppliedLines = materialLines.filter((line) => line.kind === SALES_LINE_KINDS.SUPPLIED_PRODUCT);
   const warehouseMaterialLines = materialLines.filter((line) => line.kind === SALES_LINE_KINDS.MATERIAL);
+  const visibleSuppliedLines = suppliedLines.filter((line) =>
+    matchesReceptionFilter(line.receptionId, activeReceptionFilterId),
+  );
+  const visibleWarehouseMaterialLines = warehouseMaterialLines.filter((line) =>
+    matchesReceptionFilter(line.receptionId, activeReceptionFilterId),
+  );
+  const hasVisibleReturnable =
+    visibleProductLines.length > 0 || visibleSuppliedLines.length > 0 || visibleWarehouseMaterialLines.length > 0;
 
   const hasAnyReturnable = productLines.some((line) => line.units.length > 0) || materialLines.length > 0;
 
@@ -369,6 +423,7 @@ export default function ReturnForm({
   function handleContractChange(next: string | null) {
     setContractId(next);
     setValidationError("");
+    setReceptionFilterId(null);
     if (next !== linesSeededForContractId) {
       setProductLines([]);
       setMaterialLines([]);
@@ -386,14 +441,14 @@ export default function ReturnForm({
     }
 
     if (!returnedAt || !dateOnlyToTwoPmIso(returnedAt)) {
-      return setValidationError(translate("Select a return date.", "اختر تاريخ المرتجع."));
+      return setValidationError(translate("Select a return date.", "اختر تاريخ الارتجاع."));
     }
 
     if (!hasAnyReturnable) {
       return setValidationError(
         translate(
           "This contract review has nothing left to return.",
-          "مراجعة العقد هذه لا تحتوي على بنود متبقية للمرتجع.",
+          "مراجعة العقد هذه لا تحتوي على بنود متبقية للارتجاع.",
         ),
       );
     }
@@ -425,7 +480,7 @@ export default function ReturnForm({
         return setValidationError(
           translate(
             `Quantity for ${line.materialTitle} exceeds the returnable quantity.`,
-            `كمية ${line.materialTitle} تتجاوز الكمية القابلة للمرتجع.`,
+            `كمية ${line.materialTitle} تتجاوز الكمية القابلة للارتجاع.`,
           ),
         );
       }
@@ -453,7 +508,7 @@ export default function ReturnForm({
       return setValidationError(
         translate(
           "Return date cannot be before the parent reception date.",
-          "تاريخ المرتجع لا يمكن أن يسبق تاريخ الاستلام الأصلي.",
+          "تاريخ الارتجاع لا يمكن أن يسبق تاريخ الاستلام الأصلي.",
         ),
       );
     }
@@ -477,13 +532,13 @@ export default function ReturnForm({
         <LoadingSection
           message={
             isEdit
-              ? translate("Loading return voucher...", "جاري تحميل سند المرتجع...")
-              : translate("Loading returnable items...", "جاري تحميل البنود القابلة للمرتجع...")
+              ? translate("Loading return voucher...", "جاري تحميل سند الارتجاع...")
+              : translate("Loading returnable items...", "جاري تحميل البنود القابلة للارتجاع...")
           }
         />
       ) : isEdit && returnQuery.error ? (
         <ErrorSection
-          errorTitle={translate("Error loading return voucher", "خطأ في تحميل سند المرتجع")}
+          errorTitle={translate("Error loading return voucher", "خطأ في تحميل سند الارتجاع")}
           errorMessage={getErrorMessage(locale, returnQuery.error)}
           button={{
             text: translate("Try again", "حاول مرة أخرى"),
@@ -501,7 +556,7 @@ export default function ReturnForm({
         />
       ) : effectiveContractId && returnableQuery.error ? (
         <ErrorSection
-          errorTitle={translate("Error loading returnable items", "خطأ في تحميل البنود القابلة للمرتجع")}
+          errorTitle={translate("Error loading returnable items", "خطأ في تحميل البنود القابلة للارتجاع")}
           errorMessage={getErrorMessage(locale, returnableQuery.error)}
           button={{
             text: translate("Try again", "حاول مرة أخرى"),
@@ -510,8 +565,6 @@ export default function ReturnForm({
         />
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          {errorMessage ? <ErrorAlert error={errorMessage} /> : null}
-
           <section className="overflow-hidden rounded-2xl bg-white">
             <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
               <span className="flex size-10 items-center justify-center rounded-2xl bg-teal-800 text-white">
@@ -520,7 +573,7 @@ export default function ReturnForm({
               <div>
                 <h4 className="text-base font-semibold text-gray-950">{translate("Voucher details", "بيانات السند")}</h4>
                 <p className="text-sm text-gray-500">
-                  {translate("Contract review and return date.", "مراجعة العقد وتاريخ المرتجع.")}
+                  {translate("Contract review and return date.", "مراجعة العقد وتاريخ الارتجاع.")}
                 </p>
               </div>
             </div>
@@ -560,7 +613,7 @@ export default function ReturnForm({
                 label={translate("Notes", "الملاحظات")}
                 value={notes}
                 onChange={(event) => setNotes(event.currentTarget.value)}
-                placeholder={translate("Optional note for this return voucher", "ملاحظة اختيارية لسند المرتجع")}
+                placeholder={translate("Optional note for this return voucher", "ملاحظة اختيارية لسند الارتجاع")}
                 minRows={2}
                 autosize
                 radius="md"
@@ -573,7 +626,7 @@ export default function ReturnForm({
               <EmptySection
                 message={translate(
                   "Select a contract review to load returnable items.",
-                  "اختر مراجعة عقد لتحميل البنود القابلة للمرتجع.",
+                  "اختر مراجعة عقد لتحميل البنود القابلة للارتجاع.",
                 )}
               />
             </section>
@@ -582,50 +635,92 @@ export default function ReturnForm({
               <EmptySection
                 message={translate(
                   "This contract review has nothing left to return.",
-                  "مراجعة العقد هذه لا تحتوي على بنود متبقية للمرتجع.",
+                  "مراجعة العقد هذه لا تحتوي على بنود متبقية للارتجاع.",
                 )}
               />
             </section>
           ) : (
             <div className="flex flex-col gap-5">
-              {productLines.length > 0 ? (
-                <ReturnProductSection locale={locale} lines={productLines} onChange={setProductLines} />
+              {showReceptionFilter ? (
+                <section className="rounded-2xl bg-white px-5 py-4">
+                  <DataSelect
+                    label={translate("Reception voucher", "سند الاستلام")}
+                    placeholder={translate("Filter by reception number", "تصفية برقم سند الاستلام")}
+                    value={activeReceptionFilterId}
+                    setValue={setReceptionFilterId}
+                    data={receptionOptions}
+                    searchable
+                    clearable
+                    className="max-w-sm"
+                  />
+                </section>
               ) : null}
-              {suppliedLines.length > 0 ? (
-                <ReturnMaterialSection
-                  locale={locale}
-                  title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
-                  description={translate(
-                    "Enter quantities to return against each reception line.",
-                    "أدخل الكميات المرتجعة مقابل كل بند استلام.",
-                  )}
-                  lines={suppliedLines}
-                  showUnitColumn={false}
-                  onChange={(next) =>
-                    setMaterialLines((prev) => [
-                      ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.SUPPLIED_PRODUCT),
-                      ...next,
-                    ])
+
+              {!hasVisibleReturnable ? (
+                <NoResultsSection
+                  keyword={
+                    receptionOptions.find((option) => option.value === activeReceptionFilterId)?.label ||
+                    translate("selected reception voucher", "سند الاستلام المحدد")
                   }
+                  button={{
+                    text: translate("View all receptions", "عرض كل سندات الاستلام"),
+                    onClick: () => setReceptionFilterId(null),
+                  }}
                 />
-              ) : null}
-              {warehouseMaterialLines.length > 0 ? (
-                <ReturnMaterialSection
-                  locale={locale}
-                  title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)}
-                  description={translate(
-                    "Enter returned quantities within the remaining returnable balance.",
-                    "أدخل الكميات المرتجعة ضمن الرصيد المتبقي القابل للمرتجع.",
-                  )}
-                  lines={warehouseMaterialLines}
-                  showUnitColumn
-                  onChange={(next) =>
-                    setMaterialLines((prev) => [...prev.filter((line) => line.kind !== SALES_LINE_KINDS.MATERIAL), ...next])
-                  }
-                />
-              ) : null}
+              ) : (
+                <>
+                  {visibleProductLines.length > 0 ? (
+                    <ReturnProductSection
+                      locale={locale}
+                      lines={productLines}
+                      receptionFilterId={activeReceptionFilterId}
+                      onChange={setProductLines}
+                    />
+                  ) : null}
+                  {visibleSuppliedLines.length > 0 ? (
+                    <ReturnMaterialSection
+                      locale={locale}
+                      title={getSalesLineKindLabel(SALES_LINE_KINDS.SUPPLIED_PRODUCT, locale)}
+                      description={translate(
+                        "Enter quantities to return against each reception line.",
+                        "أدخل الكميات المرتجعة مقابل كل بند استلام.",
+                      )}
+                      lines={suppliedLines}
+                      receptionFilterId={activeReceptionFilterId}
+                      showUnitColumn={false}
+                      onChange={(next) =>
+                        setMaterialLines((prev) => [
+                          ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.SUPPLIED_PRODUCT),
+                          ...next,
+                        ])
+                      }
+                    />
+                  ) : null}
+                  {visibleWarehouseMaterialLines.length > 0 ? (
+                    <ReturnMaterialSection
+                      locale={locale}
+                      title={getSalesLineKindLabel(SALES_LINE_KINDS.MATERIAL, locale)}
+                      description={translate(
+                        "Enter returned quantities within the remaining returnable balance.",
+                        "أدخل الكميات المرتجعة ضمن الرصيد المتبقي القابل للارتجاع.",
+                      )}
+                      lines={warehouseMaterialLines}
+                      receptionFilterId={activeReceptionFilterId}
+                      showUnitColumn
+                      onChange={(next) =>
+                        setMaterialLines((prev) => [
+                          ...prev.filter((line) => line.kind !== SALES_LINE_KINDS.MATERIAL),
+                          ...next,
+                        ])
+                      }
+                    />
+                  ) : null}
+                </>
+              )}
             </div>
           )}
+
+          {errorMessage ? <ErrorAlert error={errorMessage} /> : null}
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="light" color="dark" radius="md" onClick={handleBack}>
@@ -633,8 +728,8 @@ export default function ReturnForm({
             </Button>
             <Button type="submit" color="haze" radius="md" loading={mutation.isPending}>
               {isEdit
-                ? translate("Save return voucher", "حفظ سند المرتجع")
-                : translate("Create return voucher", "إنشاء سند المرتجع")}
+                ? translate("Save return voucher", "حفظ سند الارتجاع")
+                : translate("Create return voucher", "إنشاء سند الارتجاع")}
             </Button>
           </div>
         </form>
@@ -672,13 +767,21 @@ function ReturnFormHeading({ onBack, title }: { onBack: () => void; title: { en:
 function ReturnProductSection({
   locale,
   lines,
+  receptionFilterId,
   onChange,
 }: {
   locale: Locale;
   lines: ProductLineDraft[];
+  receptionFilterId: string | null;
   onChange: (lines: ProductLineDraft[]) => void;
 }) {
   const { translate } = useI18n();
+  const visibleLines = lines
+    .map((line) => ({
+      ...line,
+      units: line.units.filter((unit) => matchesReceptionFilter(unit.receptionId, receptionFilterId)),
+    }))
+    .filter((line) => line.units.length > 0);
   const selectableCount = lines.reduce((sum, line) => sum + line.units.length, 0);
   const selectedCount = lines.reduce((sum, line) => sum + line.units.filter((unit) => unit.selected).length, 0);
 
@@ -707,7 +810,7 @@ function ReturnProductSection({
             <p className="text-sm text-gray-500">
               {translate(
                 "Select the received product units included in this return.",
-                "اختر وحدات المنتجات المستلمة المدرجة في هذا المرتجع.",
+                "اختر وحدات المنتجات المستلمة المدرجة في هذا الارتجاع.",
               )}
             </p>
           </div>
@@ -720,7 +823,7 @@ function ReturnProductSection({
       </div>
 
       <div className="flex flex-col gap-3 px-5 py-5">
-        {lines.map((line) => {
+        {visibleLines.map((line) => {
           const lineSelected = line.units.filter((unit) => unit.selected).length;
           const contractTitle = line.title?.trim() || "";
           const baseTitle = line.product.title;
@@ -749,17 +852,17 @@ function ReturnProductSection({
               <div className="overflow-x-auto bg-white">
                 <Table
                   withColumnBorders
-                  className="w-full min-w-max text-nowrap"
+                  className="w-full table-fixed"
                   horizontalSpacing="xs"
                   verticalSpacing="xs"
                 >
                   <Table.Thead className="bg-gray-50">
                     <Table.Tr className="h-9">
                       <Table.Th className="w-12 text-center! text-gray-500" />
-                      <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                      <Table.Th className="w-[28%] text-xs font-medium tracking-wide text-gray-500 uppercase">
                         {translate("Serial number", "الرقم المسلسل")}
                       </Table.Th>
-                      <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
+                      <Table.Th className="w-[22%] text-xs font-medium tracking-wide text-gray-500 uppercase">
                         {translate("Reception voucher", "سند الاستلام")}
                       </Table.Th>
                       <Table.Th className="text-xs font-medium tracking-wide text-gray-500 uppercase">
@@ -769,37 +872,44 @@ function ReturnProductSection({
                   </Table.Thead>
                   <Table.Tbody>
                     {line.units.map((unit) => (
-                      <Table.Tr key={unit.customerReceptionItemId} className="text-gray-700">
-                        <Table.Td className="text-center">
-                          <Checkbox
-                            checked={unit.selected}
-                            onChange={(event) =>
-                              updateUnit(unit.customerReceptionItemId, {
-                                selected: event.currentTarget.checked,
-                              })
-                            }
-                            color="haze"
-                          />
-                        </Table.Td>
-                        <Table.Td className="font-mono tabular-nums">{unit.serialNumber}</Table.Td>
-                        <Table.Td className="font-mono">{unit.receptionLabel}</Table.Td>
-                        <Table.Td>
-                          {unit.selected ? (
-                            <TextInput
-                              value={unit.notes}
+                      <Table.Tr key={unit.customerReceptionItemId} className="h-10 text-gray-700">
+                        <Table.Td className="w-12 text-center align-middle">
+                          <div className="flex h-5 items-center justify-center">
+                            <Checkbox
+                              checked={unit.selected}
                               onChange={(event) =>
                                 updateUnit(unit.customerReceptionItemId, {
-                                  notes: event.currentTarget.value,
+                                  selected: event.currentTarget.checked,
                                 })
                               }
-                              variant="unstyled"
-                              radius={0}
-                              styles={UNSTYLED_INPUT_STYLES}
-                              placeholder={translate("Optional", "اختياري")}
+                              color="haze"
                             />
-                          ) : (
-                            <span className="text-sm text-gray-400">{unit.notes || "-"}</span>
-                          )}
+                          </div>
+                        </Table.Td>
+                        <Table.Td className="truncate font-mono tabular-nums align-middle">{unit.serialNumber}</Table.Td>
+                        <Table.Td className="truncate font-mono align-middle">{unit.receptionLabel}</Table.Td>
+                        <Table.Td className="align-middle">
+                          <TextInput
+                            value={unit.notes}
+                            onChange={(event) => {
+                              if (!unit.selected) return;
+                              updateUnit(unit.customerReceptionItemId, {
+                                notes: event.currentTarget.value,
+                              });
+                            }}
+                            readOnly={!unit.selected}
+                            tabIndex={unit.selected ? 0 : -1}
+                            variant="unstyled"
+                            radius={0}
+                            styles={{
+                              input: {
+                                ...UNSTYLED_INPUT_STYLES.input,
+                                cursor: unit.selected ? "text" : "default",
+                                color: unit.selected ? undefined : "var(--mantine-color-gray-5)",
+                              },
+                            }}
+                            placeholder={unit.selected ? translate("Optional", "اختياري") : unit.notes || "-"}
+                          />
                         </Table.Td>
                       </Table.Tr>
                     ))}
@@ -819,6 +929,7 @@ function ReturnMaterialSection({
   title,
   description,
   lines,
+  receptionFilterId,
   showUnitColumn,
   onChange,
 }: {
@@ -826,10 +937,12 @@ function ReturnMaterialSection({
   title: string;
   description: string;
   lines: MaterialLineDraft[];
+  receptionFilterId: string | null;
   showUnitColumn: boolean;
   onChange: (lines: MaterialLineDraft[]) => void;
 }) {
   const { translate } = useI18n();
+  const visibleLines = lines.filter((line) => matchesReceptionFilter(line.receptionId, receptionFilterId));
 
   function updateLine(customerReceptionMaterialItemId: string, patch: Partial<MaterialLineDraft>) {
     onChange(
@@ -854,7 +967,12 @@ function ReturnMaterialSection({
       </div>
 
       <div className="overflow-x-auto px-5 py-5">
-        <Table withColumnBorders className="w-full min-w-max text-nowrap" horizontalSpacing="xs" verticalSpacing="xs">
+        <Table
+          withColumnBorders
+          className="w-full min-w-max text-nowrap [&_td]:align-top [&_th]:align-top"
+          horizontalSpacing="xs"
+          verticalSpacing="xs"
+        >
           <Table.Thead className="bg-gray-50">
             <Table.Tr className="h-9">
               <Table.Th className="w-[44rem] min-w-[36rem] text-xs font-medium tracking-wide text-gray-500 uppercase">
@@ -869,7 +987,7 @@ function ReturnMaterialSection({
                 </Table.Th>
               ) : null}
               <Table.Th className="w-20 max-w-24 text-xs font-medium tracking-wide text-gray-500 uppercase">
-                {translate("Returnable", "قابل للمرتجع")}
+                {translate("Returnable", "قابل للارتجاع")}
               </Table.Th>
               <Table.Th className="w-28 max-w-32 text-xs font-medium tracking-wide text-gray-500 uppercase">
                 {translate("Quantity", "الكمية")}
@@ -880,7 +998,7 @@ function ReturnMaterialSection({
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {lines.map((line) => {
+            {visibleLines.map((line) => {
               const remaining = remainingInUnit(
                 line.remainingInLineUnit,
                 line.lineUnit,
@@ -894,7 +1012,7 @@ function ReturnMaterialSection({
 
               return (
                 <Table.Tr key={line.customerReceptionMaterialItemId} className="text-gray-700">
-                  <Table.Td className="w-[44rem] min-w-[36rem] whitespace-normal">
+                  <Table.Td className="w-[44rem] min-w-[36rem] align-top whitespace-normal">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-sm leading-snug font-semibold text-gray-800">{line.materialTitle}</span>
                       <span className="font-mono text-xs font-normal text-gray-500">{line.materialCode}</span>
@@ -903,9 +1021,9 @@ function ReturnMaterialSection({
                       ) : null}
                     </div>
                   </Table.Td>
-                  <Table.Td className="font-mono text-sm">{line.receptionLabel}</Table.Td>
+                  <Table.Td className="align-top font-mono text-sm">{line.receptionLabel}</Table.Td>
                   {showUnitColumn ? (
-                    <Table.Td className="w-20 max-w-24">
+                    <Table.Td className="w-20 max-w-24 align-top">
                       {showUnitSelect ? (
                         <DataSelect
                           value={line.unitOfMeasurementSelected}
@@ -944,10 +1062,10 @@ function ReturnMaterialSection({
                       )}
                     </Table.Td>
                   ) : null}
-                  <Table.Td className="w-20 max-w-24">
+                  <Table.Td className="w-20 max-w-24 align-top">
                     <span className="text-sm font-medium text-gray-700">{formatQuantity(remaining)}</span>
                   </Table.Td>
-                  <Table.Td className="w-28 max-w-32 transition-colors focus-within:bg-teal-50/60">
+                  <Table.Td className="w-28 max-w-32 align-top transition-colors focus-within:bg-teal-50/60">
                     <NumberInput
                       value={line.quantity}
                       onChange={(value) =>
@@ -965,7 +1083,7 @@ function ReturnMaterialSection({
                       placeholder={translate("Enter quantity", "أدخل الكمية")}
                     />
                   </Table.Td>
-                  <Table.Td>
+                  <Table.Td className="align-top">
                     <TextInput
                       value={line.notes}
                       onChange={(event) =>

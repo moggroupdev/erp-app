@@ -36,11 +36,11 @@ export const SALES_DOMAIN = {
     },
     {
       key: "customer_returns",
-      label: { en: "Customer returns", ar: "مرتجعات العملاء" },
+      label: { en: "Customer returns", ar: "ارتجاعات العملاء" },
       permissions: {
-        read_customer_returns: { en: "View customer returns", ar: "عرض مرتجعات العملاء" },
-        add_customer_return: { en: "Add customer return", ar: "إضافة مرتجع عميل" },
-        update_customer_return: { en: "Update customer return", ar: "تحديث مرتجع عميل" },
+        read_customer_returns: { en: "View customer returns", ar: "عرض ارتجاعات العملاء" },
+        add_customer_return: { en: "Add customer return", ar: "إضافة ارتجاع عميل" },
+        update_customer_return: { en: "Update customer return", ar: "تحديث ارتجاع عميل" },
       },
     },
   ],

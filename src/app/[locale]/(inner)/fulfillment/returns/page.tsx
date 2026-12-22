@@ -33,7 +33,7 @@ import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { CustomerReturnListItem } from "@/types/customer-return";
 
-const PAGE_TITLE = { en: "Return vouchers", ar: "سندات المرتجع" };
+const PAGE_TITLE = { en: "Return vouchers", ar: "سندات الارتجاع" };
 const PAGE_SIZE = 25;
 
 const DEFAULT_SORT = "-returnedAt";
@@ -141,7 +141,7 @@ export default function Page() {
                   href={getLocalizedHref("/fulfillment/returns/create")}
                   leftSection={<Plus size={14} />}
                 >
-                  {translate("Create return voucher", "إنشاء سند مرتجع")}
+                  {translate("Create return voucher", "إنشاء سند ارتجاع")}
                 </Menu.Item>
               </ActionsMenu>
             ) : null}
@@ -192,10 +192,10 @@ export default function Page() {
       </div>
 
       {isFetching ? (
-        <LoadingSection message={translate("Loading return vouchers...", "جاري تحميل سندات المرتجع...")} />
+        <LoadingSection message={translate("Loading return vouchers...", "جاري تحميل سندات الارتجاع...")} />
       ) : errorMessage ? (
         <ErrorSection
-          errorTitle={translate("Error loading return vouchers", "خطأ في تحميل سندات المرتجع")}
+          errorTitle={translate("Error loading return vouchers", "خطأ في تحميل سندات الارتجاع")}
           errorMessage={errorMessage}
           button={{ text: translate("Try again", "حاول مرة أخرى"), onClick: () => refetch() }}
         />
@@ -208,7 +208,7 @@ export default function Page() {
               button={{ text: translate("View All", "عرض الكل"), onClick: resetAllFilters }}
             />
           ) : (
-            <EmptySection useDefaultImg message={translate("No return vouchers found", "لا توجد سندات مرتجع")} />
+            <EmptySection useDefaultImg message={translate("No return vouchers found", "لا توجد سندات ارتجاع")} />
           )
         ) : (
           <>
@@ -216,7 +216,7 @@ export default function Page() {
               <Table className="text-nowrap" verticalSpacing="xs" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>{translate("Return code", "كود المرتجع")}</Table.Th>
+                    <Table.Th>{translate("Return code", "كود الارتجاع")}</Table.Th>
                     <Table.Th>{translate("Customer", "العميل")}</Table.Th>
                     <Table.Th>{translate("Contract review", "مراجعة العقد")}</Table.Th>
                     <Table.Th>{translate("Date", "التاريخ")}</Table.Th>

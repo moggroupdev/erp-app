@@ -150,12 +150,6 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         requiredPermission: PERMISSIONS.READ_CUSTOMER_RECEPTIONS,
       },
       {
-        label: { en: "Return vouchers", ar: "سندات المرتجع" },
-        href: "/fulfillment/returns",
-        icon: Undo2,
-        requiredPermission: PERMISSIONS.READ_CUSTOMER_RETURNS,
-      },
-      {
         label: { en: "Complaints", ar: "الشكاوي" },
         href: "/sales/complaints",
         icon: FileSearch,
@@ -269,6 +263,12 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         href: "/fulfillment/trips",
         icon: Truck,
         requiredPermission: PERMISSIONS.READ_TRIPS,
+      },
+      {
+        label: { en: "Return vouchers", ar: "سندات الارتجاع" },
+        href: "/fulfillment/returns",
+        icon: Undo2,
+        requiredPermission: PERMISSIONS.READ_CUSTOMER_RETURNS,
       },
       {
         label: { en: "Deliveries", ar: "النقل والتشوين" },

@@ -21,7 +21,7 @@ const NOTES = [
   },
   {
     en: "Ordered quantity is the contract line quantity. Received quantity is net of customer returns, so a returned unit or quantity is no longer counted as received.",
-    ar: "الكمية المطلوبة هي كمية بنود المراجعة. الكمية المستلمة صافية بعد مرتجعات العميل، فلا تُحسب الوحدة أو الكمية المرتجعة ضمن المستلم.",
+    ar: "الكمية المطلوبة هي كمية بنود المراجعة. الكمية المستلمة صافية بعد ارتجاعات العميل، فلا تُحسب الوحدة أو الكمية المرتجعة ضمن المستلم.",
   },
   {
     en: "If a cell mixes units, quantities are listed separately for each unit.",
