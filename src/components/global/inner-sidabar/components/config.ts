@@ -20,6 +20,7 @@ import {
   FileText,
   HandCoins,
   Hammer,
+  Handshake,
   History,
   Home,
   Landmark,
@@ -30,6 +31,7 @@ import {
   Undo2,
   Refrigerator,
   Ruler,
+  ScrollText,
   Shield,
   ShoppingCart,
   Truck,
@@ -255,13 +257,13 @@ export const sidebarConfig: SidebarEntryConfig[] = [
       {
         label: { en: "Trips", ar: "المأموريات" },
         href: "/fulfillment/trips",
-        icon: Truck,
+        icon: ScrollText,
         requiredPermission: PERMISSIONS.READ_TRIPS,
       },
       {
         label: { en: "Reception vouchers", ar: "سندات الاستلام" },
         href: "/fulfillment/receptions",
-        icon: ReceiptText,
+        icon: Handshake,
         requiredPermission: PERMISSIONS.READ_CUSTOMER_RECEPTIONS,
       },
       {
@@ -273,7 +275,7 @@ export const sidebarConfig: SidebarEntryConfig[] = [
       {
         label: { en: "Deliveries", ar: "النقل والتشوين" },
         href: "/fulfillment/deliveries",
-        icon: ReceiptText,
+        icon: Truck,
         requiredPermission: PERMISSIONS.READ_DELIVERIES,
       },
       {
