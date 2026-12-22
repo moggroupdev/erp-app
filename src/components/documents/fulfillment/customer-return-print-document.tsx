@@ -1,6 +1,7 @@
 import { PrintDetail, PrintSectionHeading, PrintTable } from "../components";
 import {
   aggregateReturnProductItems,
+  type AggregatedReturnProductLine,
   partitionReturnItemsByKind,
   receptionVoucherLabel,
 } from "@/app/[locale]/(inner)/fulfillment/returns/helpers";
@@ -26,6 +27,7 @@ type CustomerReturnPrintDocumentProps = {
 
 const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "20%", "38%", "8%", "9%", "20%"] as const;
 const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "22%", "38%", "8%", "8%", "11%", "8%"] as const;
+const UNITS_SERIAL_COLUMN_WIDTHS = ["8%", "32%", "16%", "44%"] as const;
 
 function lineDescription(title: string | null | undefined) {
   const text = title
@@ -62,19 +64,16 @@ function ProductEntityCell({
   product,
   productDimension,
   dimensionUnit,
-  serialNumber,
 }: {
   product: CustomerReturnProductItem["product"];
   productDimension: CustomerReturnProductItem["productDimension"];
   dimensionUnit: string;
-  serialNumber?: string | null;
 }) {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="font-mono text-gray-600">{product.code}</span>
       <span className="leading-relaxed">{product.title}</span>
       <span className="text-gray-600">{formatDimensionLabelText(productDimension, dimensionUnit)}</span>
-      {serialNumber ? <span className="font-mono text-gray-600">{serialNumber}</span> : null}
     </span>
   );
 }
@@ -126,7 +125,72 @@ function ProductItemsSummaryPrintTable({
   );
 }
 
-function ProductItemsUnitsPrintTable({
+function ProductLineUnitsPrintBlock({
+  line,
+  index,
+  dimensionUnit,
+  translate,
+}: {
+  line: AggregatedReturnProductLine;
+  index: number;
+  dimensionUnit: string;
+  translate: (en: string, ar: string) => string;
+}) {
+  const lineTitle = lineDescription(line.title);
+  const showLineTitle = lineTitle !== "-";
+  const headers = [
+    "#",
+    translate("Serial", "الرقم المسلسل"),
+    translate("Reception", "الاستلام"),
+    translate("Notes", "الملاحظات"),
+  ];
+  const rows = line.units.map((unit, unitIndex) => [
+    String(unitIndex + 1),
+    unit.serialNumber,
+    receptionVoucherLabel(unit.reception),
+    <SpaciousTextCell key="notes">{unit.notes?.trim() || "-"}</SpaciousTextCell>,
+  ]);
+
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex break-after-avoid flex-col gap-1.5">
+        <PrintSectionHeading
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              <span>
+                {index + 1}. {line.product.title}
+              </span>
+              <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
+                {line.product.code}
+              </span>
+            </span>
+          }
+          titleClassName="text-[11px] font-semibold"
+        />
+        {showLineTitle ? <p className="text-[10px] leading-relaxed text-gray-600">{lineTitle}</p> : null}
+        <div className="grid grid-cols-2 gap-x-8 gap-y-2 [&>div>span:last-child]:text-[11px]">
+          <PrintDetail
+            label={translate("Dimension", "المقاس")}
+            value={formatDimensionLabelText(line.productDimension, dimensionUnit)}
+          />
+          <PrintDetail label={translate("Quantity", "الكمية")} value={String(line.units.length)} />
+        </div>
+      </div>
+      <PrintTable
+        headers={headers}
+        rows={rows}
+        columnWidths={[...UNITS_SERIAL_COLUMN_WIDTHS]}
+        monoColumnIndexes={[1, 2]}
+        noWrapIndexes={[0, 1, 2]}
+        tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
+        emptyLabel={translate("No units on this line", "لا توجد وحدات في هذا البند")}
+        wrapHeaders
+      />
+    </section>
+  );
+}
+
+function ProductItemsUnitsPrintSections({
   items,
   dimensionUnit,
   translate,
@@ -135,38 +199,28 @@ function ProductItemsUnitsPrintTable({
   dimensionUnit: string;
   translate: (en: string, ar: string) => string;
 }) {
-  const headers = [
-    "#",
-    translate("Product", "المنتج"),
-    translate("Description", "البيان"),
-    translate("Reception", "الاستلام"),
-    translate("Notes", "الملاحظات"),
-  ];
+  const lines = aggregateReturnProductItems(items);
 
-  const rows = items.map((item, index) => [
-    String(index + 1),
-    <ProductEntityCell
-      key="entity"
-      product={item.product}
-      productDimension={item.productDimension}
-      dimensionUnit={dimensionUnit}
-      serialNumber={item.serialNumber}
-    />,
-    <SpaciousTextCell key="description">{lineDescription(item.title)}</SpaciousTextCell>,
-    receptionVoucherLabel(item.reception),
-    <SpaciousTextCell key="notes">{item.notes?.trim() || "-"}</SpaciousTextCell>,
-  ]);
+  if (lines.length === 0) {
+    return (
+      <p className="py-2 text-[10px] text-gray-500">
+        {translate("No product units on this return voucher", "لا توجد وحدات منتجات في سند الارتجاع هذا")}
+      </p>
+    );
+  }
 
   return (
-    <PrintTable
-      headers={headers}
-      rows={rows}
-      columnWidths={["5%", "20%", "40%", "10%", "25%"]}
-      noWrapIndexes={[0, 3]}
-      tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
-      emptyLabel={translate("No product units on this return voucher", "لا توجد وحدات منتجات في سند الارتجاع هذا")}
-      wrapHeaders
-    />
+    <div className="flex flex-col gap-4">
+      {lines.map((line, index) => (
+        <ProductLineUnitsPrintBlock
+          key={line.key}
+          line={line}
+          index={index}
+          dimensionUnit={dimensionUnit}
+          translate={translate}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -303,7 +357,7 @@ export default function CustomerReturnPrintDocument({
                           translate={translate}
                         />
                       ) : (
-                        <ProductItemsUnitsPrintTable
+                        <ProductItemsUnitsPrintSections
                           items={productItems}
                           dimensionUnit={dimensionUnit}
                           translate={translate}
@@ -351,15 +405,13 @@ export default function CustomerReturnPrintDocument({
                 </div>
               )}
 
-              <hr className="mt-6 border-gray-300" />
-
-              <section className="[&>div>span]:!text-[8px]">
-                <PrintDetail
-                  label={translate("Printing date", "تاريخ الطباعة")}
-                  value={printedAt}
-                  valueClassName="!text-[8px]"
-                />
-              </section>
+              <div className="mt-6 flex flex-col gap-1">
+                <hr className="border-gray-300" />
+                <p className="text-[8px] text-gray-700">
+                  <span className="font-semibold text-gray-900">{translate("Printing date", "تاريخ الطباعة")}:</span>{" "}
+                  {printedAt}
+                </p>
+              </div>
             </div>
           </td>
         </tr>
