@@ -119,13 +119,17 @@ function ProductItemsSummaryPrintTable({
 function ProductLineUnitsPrintBlock({
   line,
   index,
+  locale,
   dimensionUnit,
   translate,
+  showKindBadge,
 }: {
   line: AggregatedReceptionProductLine;
   index: number;
+  locale: Locale;
   dimensionUnit: string;
   translate: (en: string, ar: string) => string;
+  showKindBadge: boolean;
 }) {
   const lineTitle = lineDescription(line.title);
   const showLineTitle = lineTitle !== "-";
@@ -140,17 +144,24 @@ function ProductLineUnitsPrintBlock({
     <section className="flex flex-col gap-2">
       <div className="flex break-after-avoid flex-col gap-1.5">
         <PrintSectionHeading
+          titleClassName="flex w-full items-center justify-between gap-2 text-[11px] font-semibold"
           title={
-            <span className="flex flex-wrap items-center gap-2">
-              <span>
-                {index + 1}. {line.product.title}
+            <>
+              <span className="flex min-w-0 flex-wrap items-center gap-2">
+                <span>
+                  {index + 1}. {line.product.title}
+                </span>
+                <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
+                  {line.product.code}
+                </span>
               </span>
-              <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
-                {line.product.code}
-              </span>
-            </span>
+              {showKindBadge ? (
+                <span className="shrink-0 rounded bg-gray-100 px-1 py-px text-[8px] font-semibold leading-none text-gray-600">
+                  {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
+                </span>
+              ) : null}
+            </>
           }
-          titleClassName="text-[11px] font-semibold"
         />
         {showLineTitle ? <p className="text-[10px] leading-relaxed text-gray-600">{lineTitle}</p> : null}
         <div className="grid grid-cols-2 gap-x-8 gap-y-2 [&>div>span:last-child]:text-[11px]">
@@ -177,12 +188,16 @@ function ProductLineUnitsPrintBlock({
 
 function ProductItemsUnitsPrintSections({
   items,
+  locale,
   dimensionUnit,
   translate,
+  showKindBadge,
 }: {
   items: CustomerReceptionProductItem[];
+  locale: Locale;
   dimensionUnit: string;
   translate: (en: string, ar: string) => string;
+  showKindBadge: boolean;
 }) {
   const lines = aggregateReceptionProductItems(items);
 
@@ -201,8 +216,10 @@ function ProductItemsUnitsPrintSections({
           key={line.key}
           line={line}
           index={index}
+          locale={locale}
           dimensionUnit={dimensionUnit}
           translate={translate}
+          showKindBadge={showKindBadge}
         />
       ))}
     </div>
@@ -430,8 +447,10 @@ export default function CustomerReceptionPrintDocument({
                       ) : (
                         <ProductItemsUnitsPrintSections
                           items={productItems}
+                          locale={locale}
                           dimensionUnit={dimensionUnit}
                           translate={translate}
+                          showKindBadge={showKindHeadings}
                         />
                       )}
                     </div>
