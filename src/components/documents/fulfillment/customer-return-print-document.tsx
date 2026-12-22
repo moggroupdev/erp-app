@@ -24,7 +24,7 @@ type CustomerReturnPrintDocumentProps = {
   variant?: CustomerReturnPrintVariant;
 };
 
-const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "20%", "32%", "8%", "14%", "21%"] as const;
+const ITEMS_VARIANT_COLUMN_WIDTHS = ["5%", "20%", "38%", "8%", "9%", "20%"] as const;
 const ITEMS_VARIANT_WITH_UNIT_COLUMN_WIDTHS = ["5%", "22%", "38%", "8%", "8%", "11%", "8%"] as const;
 
 function lineDescription(title: string | null | undefined) {
@@ -95,7 +95,7 @@ function ProductItemsSummaryPrintTable({
     translate("Product", "المنتج"),
     translate("Description", "البيان"),
     translate("Quantity", "الكمية"),
-    translate("Reception voucher", "سند الاستلام"),
+    translate("Reception", "الاستلام"),
     translate("Notes", "الملاحظات"),
   ];
 
@@ -118,7 +118,7 @@ function ProductItemsSummaryPrintTable({
       headers={headers}
       rows={rows}
       columnWidths={[...ITEMS_VARIANT_COLUMN_WIDTHS]}
-      noWrapIndexes={[0, 3]}
+      noWrapIndexes={[0, 3, 4]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
       emptyLabel={translate("No product lines on this return voucher", "لا توجد بنود منتجات في سند الارتجاع هذا")}
       wrapHeaders
@@ -139,7 +139,7 @@ function ProductItemsUnitsPrintTable({
     "#",
     translate("Product", "المنتج"),
     translate("Description", "البيان"),
-    translate("Reception voucher", "سند الاستلام"),
+    translate("Reception", "الاستلام"),
     translate("Notes", "الملاحظات"),
   ];
 
@@ -161,7 +161,7 @@ function ProductItemsUnitsPrintTable({
     <PrintTable
       headers={headers}
       rows={rows}
-      columnWidths={["5%", "20%", "34%", "16%", "25%"]}
+      columnWidths={["5%", "20%", "40%", "10%", "25%"]}
       noWrapIndexes={[0, 3]}
       tableClassName="text-[8px] [&_td]:align-top [&_th]:text-[8px]"
       emptyLabel={translate("No product units on this return voucher", "لا توجد وحدات منتجات في سند الارتجاع هذا")}

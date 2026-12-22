@@ -144,12 +144,6 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         requiredPermission: PERMISSIONS.READ_CONTRACTS,
       },
       {
-        label: { en: "Reception vouchers", ar: "سندات الاستلام" },
-        href: "/fulfillment/receptions",
-        icon: ReceiptText,
-        requiredPermission: PERMISSIONS.READ_CUSTOMER_RECEPTIONS,
-      },
-      {
         label: { en: "Complaints", ar: "الشكاوي" },
         href: "/sales/complaints",
         icon: FileSearch,
@@ -263,6 +257,12 @@ export const sidebarConfig: SidebarEntryConfig[] = [
         href: "/fulfillment/trips",
         icon: Truck,
         requiredPermission: PERMISSIONS.READ_TRIPS,
+      },
+      {
+        label: { en: "Reception vouchers", ar: "سندات الاستلام" },
+        href: "/fulfillment/receptions",
+        icon: ReceiptText,
+        requiredPermission: PERMISSIONS.READ_CUSTOMER_RECEPTIONS,
       },
       {
         label: { en: "Return vouchers", ar: "سندات الارتجاع" },
