@@ -91,6 +91,7 @@ function ProductItemPrintBlock({
   dimensionUnit,
   unitColumns,
   translate,
+  showKindBadge,
 }: {
   item: ContractProductItem;
   index: number;
@@ -99,6 +100,7 @@ function ProductItemPrintBlock({
   dimensionUnit: string;
   unitColumns: typeof UNIT_COLUMNS;
   translate: (en: string, ar: string) => string;
+  showKindBadge: boolean;
 }) {
   const lineTitle = item.title?.trim() || "";
   const cancelled = !!item.cancelledAt;
@@ -122,23 +124,28 @@ function ProductItemPrintBlock({
     <section className="flex break-inside-avoid flex-col gap-2.5">
       <div className="flex flex-col gap-1">
         <PrintSectionHeading
+          titleClassName="flex w-full items-center justify-between gap-2 text-base font-semibold"
           title={
-            <span className="flex flex-wrap items-center gap-2">
-              <span>
-                {index + 1}. {item.product.title}
+            <>
+              <span className="flex min-w-0 flex-wrap items-center gap-2">
+                <span>
+                  {index + 1}. {item.product.title}
+                </span>
+                <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
+                  {item.product.code}
+                </span>
+                {cancelled ? (
+                  <span className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase">
+                    {translate("Cancelled", "ملغي")}
+                  </span>
+                ) : null}
               </span>
-              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
-                {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
-              </span>
-              <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700">
-                {item.product.code}
-              </span>
-              {cancelled ? (
-                <span className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase">
-                  {translate("Cancelled", "ملغي")}
+              {showKindBadge ? (
+                <span className="shrink-0 rounded bg-gray-100 px-1 py-px text-[8px] font-semibold leading-none text-gray-600">
+                  {getSalesLineKindLabel(SALES_LINE_KINDS.PRODUCT, locale)}
                 </span>
               ) : null}
-            </span>
+            </>
           }
         />
         {lineTitle ? <p className="py-1 text-[11px] leading-relaxed text-gray-600">{lineTitle}</p> : null}
@@ -537,6 +544,7 @@ export default function ContractReviewPrintDocument({ contract, variant = "units
                   dimensionUnit={dimensionUnit}
                   unitColumns={sharedUnitColumns}
                   translate={translate}
+                  showKindBadge={showProductHeading}
                 />
               ))}
             </div>

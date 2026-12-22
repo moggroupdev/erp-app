@@ -2,7 +2,7 @@
 
 /**
  * Searches contract reviews via contractsApi.list (`read_contracts`).
- * Cancelled contracts are omitted from options.
+ * Cancelled contracts are omitted from options unless `includeCancelled` is set.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -34,12 +34,14 @@ export type SelectContractProps = Omit<
   value: string | null;
   setValue: React.Dispatch<React.SetStateAction<string | null>>;
   onContractSelect?: (contract: SelectableContract | null) => void;
+  includeCancelled?: boolean;
 };
 
 export default function SelectContract({
   value,
   setValue,
   onContractSelect,
+  includeCancelled = false,
   searchable = true,
   clearable = true,
   ...props
@@ -61,7 +63,7 @@ export default function SelectContract({
   });
 
   const contracts = (trimmedSearch.length > 0 ? (contractsQuery.data?.data ?? []) : []).filter(
-    (contract) => !contract.cancelledAt,
+    (contract) => includeCancelled || !contract.cancelledAt,
   );
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function SelectContract({
       .get({ privateRequest, id: value })
       .then((contract) => {
         if (cancelled) return;
-        if (contract.cancelledAt) {
+        if (contract.cancelledAt && !includeCancelled) {
           setSelectedContract(null);
           setValue(null);
           onContractSelect?.(null);
@@ -105,17 +107,19 @@ export default function SelectContract({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, contracts]);
+  }, [value, contracts, includeCancelled]);
 
   const data = useMemo(() => {
     const byId = new Map<string, SelectableContract>();
     for (const contract of contracts) byId.set(contract.id, contract);
-    if (selectedContract && !selectedContract.cancelledAt) byId.set(selectedContract.id, selectedContract);
+    if (selectedContract && (includeCancelled || !selectedContract.cancelledAt)) {
+      byId.set(selectedContract.id, selectedContract);
+    }
     return Array.from(byId.values()).map((contract) => ({
       value: contract.id,
       label: formatContractLabel(contract),
     }));
-  }, [contracts, selectedContract]);
+  }, [contracts, includeCancelled, selectedContract]);
 
   function handleChange(next: string | null) {
     setValue(next);

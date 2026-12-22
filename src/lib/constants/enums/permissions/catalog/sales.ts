@@ -34,5 +34,14 @@ export const SALES_DOMAIN = {
         update_customer_reception: { en: "Update customer reception", ar: "تحديث استلام عميل" },
       },
     },
+    {
+      key: "customer_returns",
+      label: { en: "Customer returns", ar: "ارتجاعات العملاء" },
+      permissions: {
+        read_customer_returns: { en: "View customer returns", ar: "عرض ارتجاعات العملاء" },
+        add_customer_return: { en: "Add customer return", ar: "إضافة ارتجاع عميل" },
+        update_customer_return: { en: "Update customer return", ar: "تحديث ارتجاع عميل" },
+      },
+    },
   ],
 } as const satisfies PermissionDomainDefinition;

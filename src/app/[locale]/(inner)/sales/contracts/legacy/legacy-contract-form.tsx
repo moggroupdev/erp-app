@@ -527,7 +527,14 @@ export default function LegacyContractForm(props: LegacyContractFormProps) {
           />
         ) : null}
 
-        {step === 2 ? <UnitsStep items={productItems(items)} setItems={setItems} clearStepError={clearStepError} /> : null}
+        {step === 2 ? (
+          <UnitsStep
+            items={productItems(items)}
+            setItems={setItems}
+            clearStepError={clearStepError}
+            lockExistingSerials={isEdit}
+          />
+        ) : null}
 
         {step === 3 ? (
           <ReviewStep
