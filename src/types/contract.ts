@@ -43,6 +43,7 @@ export type ContractProductUnit = {
   warrantyStartedAt: string | null;
   notes: string | null;
   cancelledAt: string | null;
+  isInUse: boolean;
 };
 
 type ContractItemBase = {
@@ -53,6 +54,7 @@ type ContractItemBase = {
   quantity: number;
   cancelledAt: string | null;
   cancellationReason: string | null;
+  isInUse: boolean;
 };
 
 export type ContractProductItem = ContractItemBase & {

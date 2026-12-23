@@ -28,6 +28,8 @@ import {
   isProductDraft,
   isSuppliedProductDraft,
   isWarehouseMaterialDraft,
+  lineIdentityLocked,
+  minProductQuantity,
   type ItemDraft,
 } from "../form-state";
 
@@ -110,6 +112,9 @@ export default function LinesStep({
             ? item.materialTitle || translate("Line", "البند")
             : item.productTitle || translate("Line", "البند");
           const typeLocked = !!item.id;
+          const identityLocked = lineIdentityLocked(item);
+          const minQuantity = isProductDraft(item) ? minProductQuantity(item) : 1;
+          const removeLocked = identityLocked;
 
           return (
             <article key={item.key} className="overflow-hidden rounded-xl bg-white">
@@ -126,8 +131,17 @@ export default function LinesStep({
                   color="clay"
                   size="sm"
                   leftSection={<Trash2 size={14} />}
+                  disabled={removeLocked}
                   onClick={() => setItems((current) => current.filter((row) => row.key !== item.key))}
                   className="shrink-0"
+                  title={
+                    removeLocked
+                      ? translate(
+                          "This line is used in a later workflow and cannot be removed.",
+                          "هذا البند مستخدم في إجراء لاحق ولا يمكن حذفه.",
+                        )
+                      : undefined
+                  }
                 >
                   {translate("Remove", "حذف")}
                 </Button>
@@ -167,6 +181,7 @@ export default function LinesStep({
                         placeholder={translate("Search products", "ابحث عن المنتجات")}
                         withBrowseModal
                         withCreateInBrowse
+                        disabled={identityLocked}
                         required
                       />
                       <div className="flex w-full min-w-0 items-end gap-2">
@@ -174,6 +189,7 @@ export default function LinesStep({
                           <DataSelect
                             value={item.productDimensionId}
                             setValue={(next) => {
+                              if (identityLocked) return;
                               const resolved = typeof next === "function" ? next(item.productDimensionId) : next;
                               setItems((current) =>
                                 current.map((row) =>
@@ -192,11 +208,11 @@ export default function LinesStep({
                                 ? translate("Choose a dimension", "اختر مقاسًا")
                                 : translate("Choose a product first", "اختر منتجًا أولاً")
                             }
-                            disabled={!item.productCode || item.dimensions.length === 0}
+                            disabled={!item.productCode || item.dimensions.length === 0 || identityLocked}
                             required
                           />
                         </div>
-                        {canAddDimension && item.productCode && (
+                        {canAddDimension && item.productCode && !identityLocked && (
                           <Tooltip label={translate("Add dimension", "إضافة مقاس")} withArrow>
                             <ActionIcon
                               type="button"
@@ -232,6 +248,7 @@ export default function LinesStep({
                         }
                         withBrowseModal
                         withCreateInBrowse
+                        disabled={identityLocked}
                         required
                       />
                       {isSuppliedProductDraft(item) ? null : (
@@ -259,7 +276,7 @@ export default function LinesStep({
                               ? translate("Choose a unit", "اختر وحدة")
                               : translate("Choose a material first", "اختر مادة أولاً")
                           }
-                          disabled={!item.materialBaseUnit}
+                          disabled={!item.materialBaseUnit || identityLocked}
                           required
                         />
                       )}
@@ -342,6 +359,10 @@ export default function LinesStep({
                           <span className="font-normal text-gray-400">
                             {getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}
                           </span>
+                        ) : minQuantity > 1 ? (
+                          <span className="font-normal text-gray-400">
+                            {translate(`Min ${minQuantity} in use`, `الحد الأدنى ${minQuantity} مستخدمة`)}
+                          </span>
                         ) : null}
                       </span>
                       {isMaterialDraft(item) ? (
@@ -364,10 +385,10 @@ export default function LinesStep({
                           <button
                             type="button"
                             aria-label={translate("Decrease quantity", "إنقاص الكمية")}
-                            disabled={item.quantity !== "" && Number(item.quantity) <= 1}
+                            disabled={item.quantity !== "" && Number(item.quantity) <= minQuantity}
                             onClick={() => {
-                              const current = item.quantity === "" ? 1 : Number(item.quantity);
-                              updateQuantity(item.key, Math.max(1, current - 1));
+                              const current = item.quantity === "" ? minQuantity : Number(item.quantity);
+                              updateQuantity(item.key, Math.max(minQuantity, current - 1));
                             }}
                             className="flex w-10 shrink-0 items-center justify-center border-e border-gray-200 text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                           >
@@ -376,8 +397,14 @@ export default function LinesStep({
                           <NumberInput
                             value={item.quantity}
                             onChange={(value) => updateQuantity(item.key, value)}
+                            onBlur={() => {
+                              if (item.quantity === "" || Number(item.quantity) < minQuantity) {
+                                updateQuantity(item.key, minQuantity);
+                              }
+                            }}
                             placeholder="1"
-                            min={1}
+                            min={minQuantity}
+                            clampBehavior="strict"
                             allowDecimal={false}
                             allowNegative={false}
                             hideControls

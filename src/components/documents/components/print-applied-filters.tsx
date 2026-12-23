@@ -9,9 +9,11 @@ export type PrintAppliedFilter = {
 export default function PrintAppliedFilters({
   filters,
   hideHeading = false,
+  compact = false,
 }: {
   filters: PrintAppliedFilter[];
   hideHeading?: boolean;
+  compact?: boolean;
 }) {
   const { translate } = useI18n();
 
@@ -21,7 +23,7 @@ export default function PrintAppliedFilters({
     <>
       <section className="flex break-inside-avoid flex-col gap-2.5">
         {!hideHeading && (
-          <p className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase">
+          <p className={`${compact ? "text-[8px]" : "text-[10px]"} font-semibold tracking-wide text-gray-500 uppercase`}>
             {translate("Applied filters", "الفلاتر المطبقة")}
           </p>
         )}
@@ -31,7 +33,13 @@ export default function PrintAppliedFilters({
           }`}
         >
           {filters.map((filter) => (
-            <PrintDetail key={`${filter.label}-${filter.value}`} label={filter.label} value={filter.value} />
+            <PrintDetail
+              key={`${filter.label}-${filter.value}`}
+              label={filter.label}
+              value={filter.value}
+              valueClassName={compact ? "text-[9px]" : undefined}
+              labelClassName={compact ? "text-[8px]" : undefined}
+            />
           ))}
         </div>
       </section>

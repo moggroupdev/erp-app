@@ -62,6 +62,60 @@ export default function Page() {
               }}
             />
           </PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.READ_MATERIAL_CURRENT_QUANTITIES_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Current Quantities", ar: "الكميات الحالية للمواد" },
+                description: {
+                  en: "On-hand quantity of every material, built from opening stock and inventory movements.",
+                  ar: "الرصيد المتوفر لكل مادة، محسوباً من الرصيد الافتتاحي وحركات المخزون.",
+                },
+                href: "/reports/materials/current-quantities",
+              }}
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.READ_MATERIAL_STOCK_CARD_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: { en: "Material Stock Card", ar: "بطاقة مخزون المادة" },
+                description: {
+                  en: "Movement ledger for one material with receipts, issues, returns, and the running balance.",
+                  ar: "سجل حركة مادة واحدة يشمل الوارد والمنصرف والمرتجع والرصيد التراكمي.",
+                },
+                href: "/reports/materials/stock-card",
+              }}
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.READ_MATERIAL_CURRENT_QUANTITIES_LEGACY_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: {
+                  en: "Current Quantities (Legacy Permits)",
+                  ar: "الكميات الحالية للمواد (أذونات الصرف المرحلية)",
+                },
+                description: {
+                  en: "On-hand quantity of every material, built from opening stock, inventory movements, and legacy issue permits.",
+                  ar: "الرصيد المتوفر لكل مادة، محسوباً من الرصيد الافتتاحي وحركات المخزون وأذونات الصرف المرحلية.",
+                },
+                href: "/reports/materials/current-quantities-legacy",
+              }}
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.READ_MATERIAL_STOCK_CARD_LEGACY_REPORT}>
+            <ReportLinkCard
+              report={{
+                label: {
+                  en: "Material Stock Card (Legacy Permits)",
+                  ar: "بطاقة مخزون المادة (أذونات الصرف المرحلية)",
+                },
+                description: {
+                  en: "Movement ledger for one material with receipts, issues, legacy issue permits, returns, and the running balance.",
+                  ar: "سجل حركة مادة واحدة يشمل الوارد والمنصرف وأذونات الصرف المرحلية والمرتجع والرصيد التراكمي.",
+                },
+                href: "/reports/materials/stock-card-legacy",
+              }}
+            />
+          </PermissionGuard>
           <PermissionGuard permission={PERMISSIONS.READ_LEGACY_ISSUE_PERMIT_SUMMARY_REPORT}>
             <ReportLinkCard
               report={{

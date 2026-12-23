@@ -5,6 +5,8 @@ import type { LegacyIssuePermitMaintenanceOrderType } from "@/lib/constants/enum
 import type { LegacyIssuePermitType } from "@/lib/constants/enums/legacy-issue-permit-types";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import type { MaterialUnitConversionSummary } from "@/types/material";
+import type { InventoryTransactionType } from "@/lib/constants/enums/inventory-transaction-types";
+import type { InventoryTransactionSourceKind } from "@/lib/constants/enums/derived/inventory-transaction-source-kinds";
 
 export type MaterialsInventoryOverview = {
   totalMaterials: number;
@@ -80,6 +82,119 @@ export type MaterialsCategoryStats = {
   topMaterialsByValue: MaterialsInventoryTopMaterial[];
   topMaterialsByQuantity: MaterialsInventoryTopMaterial[];
   lowStockMaterials: MaterialsInventoryLowStockMaterial[];
+};
+
+// ================ Current Quantities ================
+
+/** All quantities are in the material's base unit. */
+export type MaterialsCurrentQuantityRow = {
+  code: string;
+  legacyCode: string | null;
+  title: string;
+  materialType: MaterialType;
+  unitOfMeasurement: MaterialUnit;
+  unitConversions: MaterialUnitConversionSummary[];
+  mainCategoryId: string;
+  mainCategoryTitle: string;
+  mainCategoryLegacyCode: string;
+  subCategoryId: string;
+  subCategoryTitle: string;
+  subCategoryLegacyCode: string;
+  openingQuantity: number;
+  receiptsQuantity: number;
+  issuesQuantity: number;
+  returnsQuantity: number;
+  currentQuantity: number;
+  minimumStock: number | null;
+  stockStatus: StockStatus;
+  missingConversionCount: number;
+};
+
+export type MaterialsCurrentQuantities = {
+  generatedAt: string;
+  rows: MaterialsCurrentQuantityRow[];
+  missingConversionMaterialCount: number;
+};
+
+// ================ Stock Card ================
+
+export type MaterialsStockCardSourceOrder = {
+  id: string;
+  code: string;
+  supplierName: string | null;
+  invoiceNumbers: string[];
+};
+
+export type MaterialsStockCardSource = {
+  kind: InventoryTransactionSourceKind;
+  id: string;
+  code: string | null;
+  /** Linked purchase / outsourcing order, with its supplier and supplier invoices. */
+  order: MaterialsStockCardSourceOrder | null;
+  /** Set only on legacy issue permit lines (legacy stock card). */
+  legacyIssuePermit?: MaterialsStockCardLegacyIssuePermit;
+};
+
+export type MaterialsStockCardLegacyIssuePermit = {
+  issuePermitNumber: string;
+  isSst: boolean;
+  permitType: LegacyIssuePermitType;
+  issueOrderNumber: string | null;
+  contractNumber: string | null;
+  maintenanceOrderNumber: string | null;
+  maintenanceOrderType: LegacyIssuePermitMaintenanceOrderType | null;
+  productionSubDepartment: ProductionSubDepartment | null;
+  customerName: string | null;
+  hasMultipleCustomers: boolean;
+};
+
+export type MaterialsStockCardEntry = {
+  itemId: string;
+  transactionId: string;
+  transactionCode: string;
+  legacyNumber: string | null;
+  transactionType: InventoryTransactionType;
+  date: string;
+  notes: string | null;
+  source: MaterialsStockCardSource | null;
+  unitOfMeasurementSelected: MaterialUnit;
+  /** Entered quantity in unitOfMeasurementSelected. */
+  quantity: number;
+  /** Signed base-unit quantity; null when the line unit cannot be converted. */
+  signedQuantity: number | null;
+  /** Base-unit balance after this line. */
+  runningBalance: number;
+};
+
+export type MaterialsStockCardSummary = {
+  openingBalance: number;
+  receiptsQuantity: number;
+  issuesQuantity: number;
+  returnsQuantity: number;
+  closingBalance: number;
+  lineCount: number;
+  missingConversionCount: number;
+};
+
+export type MaterialsStockCard = {
+  material: {
+    code: string;
+    legacyCode: string | null;
+    title: string;
+    materialType: MaterialType;
+    unitOfMeasurement: MaterialUnit;
+    unitConversions: MaterialUnitConversionSummary[];
+    mainCategoryId: string;
+    mainCategoryTitle: string;
+    subCategoryId: string;
+    subCategoryTitle: string;
+    openingQuantity: number;
+    minimumStock: number | null;
+    currentQuantity: number;
+    stockStatus: StockStatus;
+  };
+  summary: MaterialsStockCardSummary;
+  entries: MaterialsStockCardEntry[];
 };
 
 // ================ Legacy Issue Permit Summary ================
