@@ -14,12 +14,31 @@ import {
 import { getInventoryTransactionSourceKindLabel } from "@/lib/constants/enums/derived/inventory-transaction-source-kinds";
 import { formatDate } from "@/lib/helpers/date-formaters";
 import { formatBaseQuantityForDisplay, formatQuantity } from "@/lib/helpers/format-quantity";
-import type { MaterialsStockCardEntry } from "@/types/reports";
+import type { MaterialsStockCardEntry, MaterialsStockCardSource } from "@/types/reports";
 import ReportCard from "../../components/report-card";
 
 export function formatSignedBaseQuantity(baseQuantity: number, factor: number) {
   const formatted = formatBaseQuantityForDisplay(baseQuantity, factor);
   return baseQuantity > 0 ? `+${formatted}` : formatted;
+}
+
+export function getStockCardTransactionLabel(entry: Pick<MaterialsStockCardEntry, "legacyNumber" | "transactionCode">) {
+  return entry.legacyNumber?.trim() || entry.transactionCode;
+}
+
+/** Invoice number(s) when the linked order has invoices, otherwise the order code; supplier name alongside. */
+export function getStockCardSourceLabel(source: MaterialsStockCardSource): {
+  reference: string | null;
+  supplierName: string | null;
+} {
+  if (source.order) {
+    const invoices = source.order.invoiceNumbers.filter((number) => number.trim() !== "");
+    return {
+      reference: invoices.length > 0 ? invoices.join(", ") : source.order.code,
+      supplierName: source.order.supplierName,
+    };
+  }
+  return { reference: source.code, supplierName: null };
 }
 
 export function getTransactionTypeColor(type: InventoryTransactionType) {
@@ -57,7 +76,7 @@ export default function StockCardEntriesTable({
               <Table.Th className="text-gray-600">{translate("Date", "التاريخ")}</Table.Th>
               <Table.Th className="text-gray-600">{translate("Transaction", "الحركة")}</Table.Th>
               <Table.Th className="text-gray-600">{translate("Type", "النوع")}</Table.Th>
-              <Table.Th className="text-gray-600">{translate("Source", "المصدر")}</Table.Th>
+              <Table.Th className="w-[18%] max-w-[180px] text-gray-600">{translate("Source", "المصدر")}</Table.Th>
               <Table.Th className="text-gray-600">{translate("Entered qty", "الكمية المدخلة")}</Table.Th>
               <Table.Th className="text-gray-600">{translate(`Movement (${unitLabel})`, `الحركة (${unitLabel})`)}</Table.Th>
               <Table.Th className="text-gray-600">{translate(`Balance (${unitLabel})`, `الرصيد (${unitLabel})`)}</Table.Th>
@@ -83,26 +102,21 @@ export default function StockCardEntriesTable({
                       href={`/warehouse/transactions/${entry.transactionId}`}
                       className="font-mono text-xs text-gray-800 hover:underline"
                     >
-                      {entry.transactionCode}
+                      {getStockCardTransactionLabel(entry)}
                     </ProtectedLink>
-                    {entry.legacyNumber ? <span className="ms-2 text-xs text-gray-500">{entry.legacyNumber}</span> : null}
                   </Table.Td>
                   <Table.Td>
-                    <Badge variant="light" color={getTransactionTypeColor(entry.transactionType)} radius="sm">
+                    <Badge
+                      variant="light"
+                      color={getTransactionTypeColor(entry.transactionType)}
+                      radius="xl"
+                      className="rounded-full"
+                    >
                       {getInventoryTransactionTypeLabel(entry.transactionType, locale)}
                     </Badge>
                   </Table.Td>
-                  <Table.Td className="text-xs">
-                    {entry.source ? (
-                      <span>
-                        {getInventoryTransactionSourceKindLabel(entry.source.kind, locale)}
-                        {entry.source.code ? (
-                          <span className="ms-1.5 font-mono text-gray-700">{entry.source.code}</span>
-                        ) : null}
-                      </span>
-                    ) : (
-                      "-"
-                    )}
+                  <Table.Td className="w-[18%] max-w-[180px] text-xs whitespace-normal">
+                    {entry.source ? <StockCardSourceCell source={entry.source} /> : "-"}
                   </Table.Td>
                   <Table.Td className="tabular-nums">
                     {formatQuantity(entry.quantity)}{" "}
@@ -149,5 +163,26 @@ export default function StockCardEntriesTable({
         </Table>
       </div>
     </ReportCard>
+  );
+}
+
+function StockCardSourceCell({ source }: { source: MaterialsStockCardSource }) {
+  const { locale, translate } = useI18n();
+  const { reference, supplierName } = getStockCardSourceLabel(source);
+  const hasInvoice = (source.order?.invoiceNumbers.length ?? 0) > 0;
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span>
+        {getInventoryTransactionSourceKindLabel(source.kind, locale)}
+        {reference ? (
+          <span className="ms-1.5 text-gray-700">
+            {hasInvoice ? `${translate("Invoice", "فاتورة")} ` : null}
+            <span className="font-mono">{reference}</span>
+          </span>
+        ) : null}
+      </span>
+      {supplierName ? <span className="text-gray-500">{supplierName}</span> : null}
+    </div>
   );
 }

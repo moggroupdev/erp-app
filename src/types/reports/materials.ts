@@ -96,8 +96,10 @@ export type MaterialsCurrentQuantityRow = {
   unitConversions: MaterialUnitConversionSummary[];
   mainCategoryId: string;
   mainCategoryTitle: string;
+  mainCategoryLegacyCode: string;
   subCategoryId: string;
   subCategoryTitle: string;
+  subCategoryLegacyCode: string;
   openingQuantity: number;
   receiptsQuantity: number;
   issuesQuantity: number;
@@ -116,10 +118,19 @@ export type MaterialsCurrentQuantities = {
 
 // ================ Stock Card ================
 
+export type MaterialsStockCardSourceOrder = {
+  id: string;
+  code: string;
+  supplierName: string | null;
+  invoiceNumbers: string[];
+};
+
 export type MaterialsStockCardSource = {
   kind: InventoryTransactionSourceKind;
   id: string;
   code: string | null;
+  /** Linked purchase / outsourcing order, with its supplier and supplier invoices. */
+  order: MaterialsStockCardSourceOrder | null;
 };
 
 export type MaterialsStockCardEntry = {

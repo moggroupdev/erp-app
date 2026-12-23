@@ -10,13 +10,13 @@ function stockStatusToSemantic(status: StockStatus): SemanticStatus {
   return "success";
 }
 
-export default function StockStatusBadge({ status }: { status: StockStatus }) {
+export default function StockStatusBadge({ status, className = "" }: { status: StockStatus; className?: string }) {
   const { locale } = useI18n();
   const colors = getSemanticStatusColors(stockStatusToSemantic(status));
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors.surfaceClass} ${colors.textClass}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${colors.surfaceClass} ${colors.textClass} ${className}`}
     >
       {getStockStatusLabel(status, locale)}
     </span>

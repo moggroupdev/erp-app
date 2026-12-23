@@ -9,6 +9,7 @@ export default function PrintTable({
   footerRow,
   footerRows,
   tableClassName,
+  headerClassName = "text-[9px]",
   columnWidths,
   wrapHeaders = false,
 }: {
@@ -22,6 +23,8 @@ export default function PrintTable({
   footerRows?: ReactNode[][];
   /** Override the default table font-size class (e.g. `"text-[9px]"`). */
   tableClassName?: string;
+  /** Override the default header font-size class. */
+  headerClassName?: string;
   /** Optional fixed widths per column (e.g. `"8%"`, `"42%"`). */
   columnWidths?: string[];
   /** Let header labels wrap instead of staying on one line (use with narrow fixed columns). */
@@ -50,7 +53,9 @@ export default function PrintTable({
         </colgroup>
       ) : null}
       <thead className="break-inside-avoid break-after-avoid">
-        <tr className="border-b border-gray-300 bg-gray-50 text-[9px] font-medium tracking-wide text-gray-500 uppercase">
+        <tr
+          className={`border-b border-gray-300 bg-gray-50 ${headerClassName} font-medium tracking-wide text-gray-500 uppercase`}
+        >
           {headers.map((header, headerIndex) => (
             <th
               key={headerIndex}

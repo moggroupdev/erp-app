@@ -4,10 +4,17 @@ import { formatDate, formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatBaseQuantityForDisplay, formatQuantity } from "@/lib/helpers/format-quantity";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { getMaterialTypeLabel } from "@/lib/constants/enums/material-types";
-import { getInventoryTransactionTypeLabel } from "@/lib/constants/enums/inventory-transaction-types";
+import {
+  getInventoryTransactionTypeLabel,
+  INVENTORY_TRANSACTION_TYPES,
+} from "@/lib/constants/enums/inventory-transaction-types";
 import { getInventoryTransactionSourceKindLabel } from "@/lib/constants/enums/derived/inventory-transaction-source-kinds";
 import { getStockStatusLabel } from "@/lib/constants/enums/derived/stock-statuses";
 import type { MaterialsStockCard } from "@/types/reports";
+import {
+  getStockCardSourceLabel,
+  getStockCardTransactionLabel,
+} from "@/app/[locale]/(inner)/reports/materials/stock-card/components/stock-card-entries-table";
 
 function formatSigned(baseQuantity: number, factor: number) {
   const formatted = formatBaseQuantityForDisplay(baseQuantity, factor);
@@ -35,6 +42,34 @@ export default function MaterialsStockCardPrintDocument({
   const unitLabel = getMaterialUnitLabel(displayUnit, locale);
   const { material, summary, entries } = data;
 
+  function formatSource(source: NonNullable<MaterialsStockCard["entries"][number]["source"]>) {
+    const { reference, supplierName } = getStockCardSourceLabel(source);
+    const hasInvoice = (source.order?.invoiceNumbers.length ?? 0) > 0;
+    return (
+      <span>
+        {getInventoryTransactionSourceKindLabel(source.kind, locale)}
+        {reference ? (
+          <>
+            {" · "}
+            {hasInvoice ? `${translate("Invoice", "فاتورة")} ` : null}
+            <span className="font-mono">{reference}</span>
+          </>
+        ) : null}
+        {supplierName ? ` · ${supplierName}` : null}
+      </span>
+    );
+  }
+
+  function typeColorClass(type: MaterialsStockCard["entries"][number]["transactionType"]) {
+    return type === INVENTORY_TRANSACTION_TYPES.ISSUE ? "text-ochre-700" : "text-teal-700";
+  }
+
+  function movementColorClass(signedQuantity: number) {
+    if (signedQuantity > 0) return "text-teal-700";
+    if (signedQuantity < 0) return "text-ochre-700";
+    return "text-gray-600";
+  }
+
   const openingRow = [
     "",
     "",
@@ -42,7 +77,9 @@ export default function MaterialsStockCardPrintDocument({
     "",
     "",
     "",
-    formatBaseQuantityForDisplay(summary.openingBalance, factor),
+    <span key="opening" className={summary.openingBalance < 0 ? "text-clay-700" : undefined}>
+      {formatBaseQuantityForDisplay(summary.openingBalance, factor)}
+    </span>,
   ];
 
   return (
@@ -99,14 +136,17 @@ export default function MaterialsStockCardPrintDocument({
         <PrintDetail
           label={translate(`Receipts (${unitLabel})`, `الوارد (${unitLabel})`)}
           value={formatBaseQuantityForDisplay(summary.receiptsQuantity, factor)}
+          valueClassName="text-xs text-teal-700"
         />
         <PrintDetail
           label={translate(`Issues (${unitLabel})`, `المنصرف (${unitLabel})`)}
           value={formatBaseQuantityForDisplay(summary.issuesQuantity, factor)}
+          valueClassName="text-xs text-ochre-700"
         />
         <PrintDetail
           label={translate(`Returns (${unitLabel})`, `المرتجع (${unitLabel})`)}
           value={formatBaseQuantityForDisplay(summary.returnsQuantity, factor)}
+          valueClassName="text-xs text-teal-700"
         />
         <PrintDetail
           label={translate(`Closing balance (${unitLabel})`, `الرصيد الختامي (${unitLabel})`)}
@@ -135,19 +175,29 @@ export default function MaterialsStockCardPrintDocument({
             translate(`Movement (${unitLabel})`, `الحركة (${unitLabel})`),
             translate(`Balance (${unitLabel})`, `الرصيد (${unitLabel})`),
           ]}
-          columnWidths={["14%", "16%", "12%", "22%", "12%", "12%", "12%"]}
+          columnWidths={["16%", "11%", "9%", "20%", "14%", "14%", "16%"]}
           rows={[
             openingRow,
             ...entries.map((entry) => [
               formatDate(entry.date, locale),
-              entry.legacyNumber ? `${entry.transactionCode} (${entry.legacyNumber})` : entry.transactionCode,
-              getInventoryTransactionTypeLabel(entry.transactionType, locale),
-              entry.source
-                ? `${getInventoryTransactionSourceKindLabel(entry.source.kind, locale)}${entry.source.code ? ` ${entry.source.code}` : ""}`
-                : "-",
+              getStockCardTransactionLabel(entry),
+              <span key="type" className={`font-semibold ${typeColorClass(entry.transactionType)}`}>
+                {getInventoryTransactionTypeLabel(entry.transactionType, locale)}
+              </span>,
+              entry.source ? <span key="source">{formatSource(entry.source)}</span> : "-",
               `${formatQuantity(entry.quantity)} ${getMaterialUnitLabel(entry.unitOfMeasurementSelected, locale)}`,
-              entry.signedQuantity == null ? translate("Excluded", "مستبعد") : formatSigned(entry.signedQuantity, factor),
-              formatBaseQuantityForDisplay(entry.runningBalance, factor),
+              entry.signedQuantity == null ? (
+                <span key="movement" className="text-ochre-700">
+                  {translate("Excluded", "مستبعد")}
+                </span>
+              ) : (
+                <span key="movement" className={`font-semibold ${movementColorClass(entry.signedQuantity)}`}>
+                  {formatSigned(entry.signedQuantity, factor)}
+                </span>
+              ),
+              <span key="balance" className={entry.runningBalance < 0 ? "text-clay-700" : undefined}>
+                {formatBaseQuantityForDisplay(entry.runningBalance, factor)}
+              </span>,
             ]),
           ]}
           monoColumnIndexes={[1]}

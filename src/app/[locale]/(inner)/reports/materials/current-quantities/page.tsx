@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Switch, TextInput } from "@mantine/core";
-import { Boxes, Search, X } from "lucide-react";
+import { Button, Select, Switch, TextInput } from "@mantine/core";
+import { ArrowUpDown, Boxes, Search, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -17,7 +17,7 @@ import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { getMaterialTypeLabel, isValidMaterialType } from "@/lib/constants/enums/material-types";
-import { getStockStatusLabel, isValidStockStatus, STOCK_STATUSES } from "@/lib/constants/enums/derived/stock-statuses";
+import { getStockStatusLabel, isValidStockStatus } from "@/lib/constants/enums/derived/stock-statuses";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 import ErrorSection from "@/components/ui/sections/error";
 import EmptySection from "@/components/ui/sections/empty";
@@ -35,6 +35,15 @@ import ReportSkeleton from "../components/report-skeleton";
 import ReportCard from "../components/report-card";
 import LedgerSourceNote from "../components/ledger-source-note";
 import CurrentQuantitiesTable, { type DisplayUnitsByCode } from "./components/current-quantities-table";
+import CurrentQuantitiesKpis from "./components/current-quantities-kpis";
+import {
+  CURRENT_QUANTITIES_SORT_LABELS,
+  CURRENT_QUANTITIES_SORT_VALUES,
+  DEFAULT_CURRENT_QUANTITIES_SORT,
+  isValidCurrentQuantitiesSort,
+  sortCurrentQuantities,
+  type CurrentQuantitiesSort,
+} from "./components/sort";
 
 const PAGE_TITLE = { en: "Current Quantities", ar: "الكميات الحالية للمواد" };
 
@@ -67,6 +76,10 @@ export default function Page() {
   const [subCategoryId, setSubCategoryId] = useState<string | null>(searchParams.get("subCategoryId") || null);
   const [stockStatus, setStockStatus] = useState<string | null>(searchParams.get("stockStatus") || null);
   const [hideZero, setHideZero] = useState(searchParams.get("hideZero") === "1");
+  const initialSort = searchParams.get("sort");
+  const [sort, setSort] = useState<CurrentQuantitiesSort>(
+    isValidCurrentQuantitiesSort(initialSort) ? initialSort : DEFAULT_CURRENT_QUANTITIES_SORT,
+  );
   const [displayUnits, setDisplayUnits] = useState<DisplayUnitsByCode>({});
 
   const { data, isFetching, error, refetch } = useQuery({
@@ -83,39 +96,32 @@ export default function Page() {
       subCategoryId,
       stockStatus,
       hideZero: hideZero ? "1" : null,
+      sort: sort === DEFAULT_CURRENT_QUANTITIES_SORT ? null : sort,
     });
     const query = new URLSearchParams(params).toString();
     router.replace(query ? `?${query}` : "?", { scroll: false });
-  }, [router, debouncedKeyword, materialType, mainCategoryId, subCategoryId, stockStatus, hideZero]);
+  }, [router, debouncedKeyword, materialType, mainCategoryId, subCategoryId, stockStatus, hideZero, sort]);
 
-  const filteredRows = useMemo(() => {
+  const scopedRows = useMemo(() => {
     if (!data) return [];
     const needle = normalizeSearchText(debouncedKeyword);
-    return data.rows
-      .filter((row) => {
-        if (materialType && row.materialType !== materialType) return false;
-        if (mainCategoryId && row.mainCategoryId !== mainCategoryId) return false;
-        if (subCategoryId && row.subCategoryId !== subCategoryId) return false;
-        if (stockStatus && row.stockStatus !== stockStatus) return false;
-        if (hideZero && row.currentQuantity === 0) return false;
-        if (needle) {
-          const haystack = normalizeSearchText(`${row.code} ${row.legacyCode ?? ""} ${row.title}`);
-          if (!haystack.includes(needle)) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
-  }, [data, debouncedKeyword, materialType, mainCategoryId, subCategoryId, stockStatus, hideZero]);
+    return data.rows.filter((row) => {
+      if (materialType && row.materialType !== materialType) return false;
+      if (mainCategoryId && row.mainCategoryId !== mainCategoryId) return false;
+      if (subCategoryId && row.subCategoryId !== subCategoryId) return false;
+      if (hideZero && row.currentQuantity === 0) return false;
+      if (needle) {
+        const haystack = normalizeSearchText(`${row.code} ${row.legacyCode ?? ""} ${row.title}`);
+        if (!haystack.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [data, debouncedKeyword, materialType, mainCategoryId, subCategoryId, hideZero]);
 
-  const statusCounts = useMemo(() => {
-    const counts = { outOfStock: 0, lowStock: 0, inStock: 0 };
-    for (const row of filteredRows) {
-      if (row.stockStatus === STOCK_STATUSES.OUT_OF_STOCK) counts.outOfStock += 1;
-      else if (row.stockStatus === STOCK_STATUSES.LOW_STOCK) counts.lowStock += 1;
-      else counts.inStock += 1;
-    }
-    return counts;
-  }, [filteredRows]);
+  const filteredRows = useMemo(() => {
+    const rows = stockStatus ? scopedRows.filter((row) => row.stockStatus === stockStatus) : scopedRows;
+    return sortCurrentQuantities(rows, sort);
+  }, [scopedRows, stockStatus, sort]);
 
   const hasFilters = Boolean(debouncedKeyword || materialType || mainCategoryId || subCategoryId || stockStatus || hideZero);
 
@@ -133,9 +139,9 @@ export default function Page() {
     setSubCategoryId(null);
   }
 
-  function handleDisplayUnitChange(code: string, unit: MaterialUnit) {
+  const handleDisplayUnitChange = useCallback((code: string, unit: MaterialUnit) => {
     setDisplayUnits((prev) => ({ ...prev, [code]: unit }));
-  }
+  }, []);
 
   const appliedFilters: PrintAppliedFilter[] = [];
   if (debouncedKeyword) appliedFilters.push({ label: translate("Search", "البحث"), value: debouncedKeyword });
@@ -161,6 +167,10 @@ export default function Page() {
     });
   }
   if (hideZero) appliedFilters.push({ label: translate("Zero stock", "الرصيد الصفري"), value: translate("Hidden", "مخفي") });
+  appliedFilters.push({
+    label: translate("Sort by", "ترتيب حسب"),
+    value: translate(CURRENT_QUANTITIES_SORT_LABELS[sort].en, CURRENT_QUANTITIES_SORT_LABELS[sort].ar),
+  });
 
   const errorMessage = error ? getErrorMessage(locale, error) : "";
   const reportTitle = translate(PAGE_TITLE.en, PAGE_TITLE.ar);
@@ -192,7 +202,7 @@ export default function Page() {
           <div className="flex items-center gap-3 sm:gap-4">
             <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
             {data && !isFetching && !errorMessage && (
-              <PrintDocument title={printTitle} buttonType="icon" paperWidth={297} paperHeight={210}>
+              <PrintDocument title={printTitle} buttonType="icon" paperWidth={210} paperHeight={297}>
                 <MaterialsCurrentQuantitiesPrintDocument
                   title={reportTitle}
                   rows={filteredRows}
@@ -268,11 +278,28 @@ export default function Page() {
             label={translate("Hide zero-stock materials", "إخفاء المواد ذات الرصيد الصفري")}
             color="haze"
           />
-          {hasFilters ? (
-            <Button variant="subtle" color="gray" size="xs" onClick={resetFilters}>
-              {translate("Clear filters", "مسح الفلاتر")}
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Select
+              value={sort}
+              onChange={(value) => {
+                if (isValidCurrentQuantitiesSort(value)) setSort(value);
+              }}
+              aria-label={translate("Sort by", "ترتيب حسب")}
+              leftSection={<ArrowUpDown size={14} />}
+              data={CURRENT_QUANTITIES_SORT_VALUES.map((value) => ({
+                value,
+                label: translate(CURRENT_QUANTITIES_SORT_LABELS[value].en, CURRENT_QUANTITIES_SORT_LABELS[value].ar),
+              }))}
+              allowDeselect={false}
+              radius="md"
+              w={240}
+            />
+            {hasFilters ? (
+              <Button variant="subtle" color="gray" size="xs" onClick={resetFilters}>
+                {translate("Clear filters", "مسح الفلاتر")}
+              </Button>
+            ) : null}
+          </div>
         </div>
       </section>
 
@@ -289,18 +316,16 @@ export default function Page() {
         ) : data && data.rows.length === 0 ? (
           <EmptySection useDefaultImg message={translate("No materials found", "لا توجد مواد")} />
         ) : data && filteredRows.length === 0 ? (
-          <NoResultsSection
-            keyword={debouncedKeyword || translate("selected filters", "الفلاتر المحددة")}
-            button={{ text: translate("View All", "عرض الكل"), onClick: resetFilters }}
-          />
+          <div className="flex flex-col gap-6">
+            <CurrentQuantitiesKpis rows={scopedRows} activeStatus={stockStatus} onStatusChange={setStockStatus} />
+            <NoResultsSection
+              keyword={debouncedKeyword || translate("selected filters", "الفلاتر المحددة")}
+              button={{ text: translate("View All", "عرض الكل"), onClick: resetFilters }}
+            />
+          </div>
         ) : data ? (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <CountCard label={translate("Materials", "المواد")} value={filteredRows.length} />
-              <CountCard label={getStockStatusLabel(STOCK_STATUSES.IN_STOCK, locale)} value={statusCounts.inStock} />
-              <CountCard label={getStockStatusLabel(STOCK_STATUSES.LOW_STOCK, locale)} value={statusCounts.lowStock} />
-              <CountCard label={getStockStatusLabel(STOCK_STATUSES.OUT_OF_STOCK, locale)} value={statusCounts.outOfStock} />
-            </div>
+            <CurrentQuantitiesKpis rows={scopedRows} activeStatus={stockStatus} onStatusChange={setStockStatus} />
             <ReportCard
               title={translate("Materials on hand", "المواد المتوفرة")}
               description={translate("Select a material to open its stock card.", "اختر مادة لفتح بطاقة مخزونها.")}
@@ -316,15 +341,6 @@ export default function Page() {
           </div>
         ) : null}
       </main>
-    </div>
-  );
-}
-
-function CountCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-3xl bg-white px-5 py-4">
-      <p className="text-xs font-medium tracking-wide text-gray-500 uppercase">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-gray-800 tabular-nums">{value}</p>
     </div>
   );
 }
