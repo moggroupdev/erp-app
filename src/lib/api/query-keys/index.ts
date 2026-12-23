@@ -218,6 +218,9 @@ export const queryKeys = {
         [...queryKeys.reports.materials.all, "legacy-issue-permit-summary", filters] as const,
       issuePermitHistory: (materialCode: string, filters?: { from?: string; to?: string }) =>
         [...queryKeys.reports.materials.all, "issue-permit-history", materialCode, filters] as const,
+      currentQuantities: () => [...queryKeys.reports.materials.all, "current-quantities"] as const,
+      stockCard: (materialCode: string, filters?: { from?: string; to?: string }) =>
+        [...queryKeys.reports.materials.all, "stock-card", materialCode, filters] as const,
     },
     purchasingMaterials: {
       all: ["reports", "purchasing-materials"] as const,

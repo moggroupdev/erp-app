@@ -24,6 +24,14 @@ export const REPORTS_DOMAIN = {
           en: "View legacy material issue permit history report",
           ar: "عرض تقرير تاريخ أذونات الصرف المرحلية للمادة",
         },
+        read_material_current_quantities_report: {
+          en: "View material current quantities report",
+          ar: "عرض تقرير الكميات الحالية للمواد",
+        },
+        read_material_stock_card_report: {
+          en: "View material stock card report",
+          ar: "عرض تقرير بطاقة مخزون المادة",
+        },
       },
     },
     {

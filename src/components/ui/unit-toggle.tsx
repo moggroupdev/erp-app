@@ -13,10 +13,13 @@ type UnitToggleProps = {
   baseUnit: MaterialUnit;
   unitConversions: MaterialUnitConversionSummary[];
   defaultUnit?: MaterialUnit;
+  /** Controlled display unit; pair with `onChange`. */
+  value?: MaterialUnit | null;
+  onChange?: (unit: MaterialUnit) => void;
   children: (props: { unit: MaterialUnit; factor: number; toggleButton: ReactNode }) => ReactNode;
 };
 
-export default function UnitToggle({ baseUnit, unitConversions, defaultUnit, children }: UnitToggleProps) {
+export default function UnitToggle({ baseUnit, unitConversions, defaultUnit, value, onChange, children }: UnitToggleProps) {
   const { translate } = useI18n();
 
   const options = useMemo<UnitOption[]>(() => {
@@ -35,12 +38,21 @@ export default function UnitToggle({ baseUnit, unitConversions, defaultUnit, chi
 
   const [index, setIndex] = useState(defaultIndex);
 
-  const current = options[index % options.length];
+  const controlledIndex = value === undefined ? -1 : options.findIndex((option) => option.unit === value);
+  const activeIndex = value === undefined ? index % options.length : Math.max(controlledIndex, 0);
+  const current = options[activeIndex];
   const canToggle = options.length > 1;
+
+  function toggle(event: React.MouseEvent) {
+    event.stopPropagation();
+    const nextIndex = (activeIndex + 1) % options.length;
+    if (value === undefined) setIndex(nextIndex);
+    onChange?.(options[nextIndex].unit);
+  }
 
   const toggleButton = canToggle ? (
     <Tooltip withArrow label={translate("Switch unit", "تبديل الوحدة")}>
-      <ActionIcon variant="subtle" size="sm" color="gray" onClick={() => setIndex((prev) => (prev + 1) % options.length)}>
+      <ActionIcon variant="subtle" size="sm" color="gray" onClick={toggle}>
         <ArrowLeftRight size={12} />
       </ActionIcon>
     </Tooltip>

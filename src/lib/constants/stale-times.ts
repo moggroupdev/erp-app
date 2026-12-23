@@ -29,6 +29,8 @@ export const staleTimes = {
     materialsCategoryStats: 5 * MINUTE,
     materialsLegacyIssuePermitSummary: 5 * MINUTE,
     materialsIssuePermitHistory: 5 * MINUTE,
+    materialsCurrentQuantities: 5 * MINUTE,
+    materialsStockCard: 5 * MINUTE,
     purchasingMaterialsSpendingSummary: 5 * MINUTE,
     purchasingMaterialsPriceHistory: 5 * MINUTE,
     purchasingMaterialsCategoryStats: 5 * MINUTE,

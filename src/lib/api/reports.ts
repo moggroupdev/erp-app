@@ -4,6 +4,8 @@ import type {
   MaterialsCategoryStats,
   MaterialsInventorySummary,
   MaterialsIssuePermitHistory,
+  MaterialsCurrentQuantities,
+  MaterialsStockCard,
   LegacyIssuePermitSummary,
   PurchasingMaterialsCategoryStats,
   PurchasingMaterialsSpendingSummary,
@@ -45,6 +47,33 @@ const reportsApi = {
       return await privateRequest<MaterialsCategoryStats>({
         url: "reports/materials/category-stats",
         params: { mainCategoryId },
+        signal,
+      });
+    },
+
+    async getCurrentQuantities({ privateRequest, signal }: { privateRequest: PrivateRequest; signal?: AbortSignal }) {
+      return await privateRequest<MaterialsCurrentQuantities>({
+        url: "reports/materials/current-quantities",
+        signal,
+      });
+    },
+
+    async getStockCard({
+      privateRequest,
+      materialCode,
+      from,
+      to,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      materialCode: string;
+      from?: string;
+      to?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<MaterialsStockCard>({
+        url: "reports/materials/stock-card",
+        params: { materialCode, from, to },
         signal,
       });
     },
