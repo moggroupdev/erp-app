@@ -8,6 +8,7 @@ export const INVENTORY_TRANSACTION_SOURCE_KIND_VALUES = [
   "maintenance_order",
   "production_plan",
   "contract",
+  "legacy_issue_permit",
 ] as const;
 
 export type InventoryTransactionSourceKind = (typeof INVENTORY_TRANSACTION_SOURCE_KIND_VALUES)[number];
@@ -61,6 +62,13 @@ export const INVENTORY_TRANSACTION_SOURCE_KIND_LABELS: LocalizedEntity<Inventory
     label: {
       en: "Contract review",
       ar: "مراجعة العقد",
+    },
+  },
+  legacy_issue_permit: {
+    value: "legacy_issue_permit",
+    label: {
+      en: "Permit",
+      ar: "إذن صرف",
     },
   },
 };

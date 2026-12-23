@@ -11,11 +11,13 @@ export default function MaterialsCurrentQuantitiesPrintDocument({
   rows,
   displayUnits,
   appliedFilters,
+  includeLegacyIssuePermits = false,
 }: {
   title: string;
   rows: MaterialsCurrentQuantityRow[];
   displayUnits: Record<string, MaterialUnit>;
   appliedFilters: PrintAppliedFilter[];
+  includeLegacyIssuePermits?: boolean;
 }) {
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
@@ -48,10 +50,15 @@ export default function MaterialsCurrentQuantitiesPrintDocument({
       </section>
 
       <p className="text-[8px] text-gray-500">
-        {translate(
-          "Quantities are calculated from each material's opening stock plus its inventory transactions only.",
-          "تُحتسب الكميات من الرصيد الافتتاحي لكل مادة مضافاً إليه حركات المخزون الخاصة بها فقط.",
-        )}
+        {includeLegacyIssuePermits
+          ? translate(
+              "Quantities are calculated from each material's opening stock plus its inventory transactions and its non-cancelled legacy issue permits, which are counted as issues.",
+              "تُحتسب الكميات من الرصيد الافتتاحي لكل مادة مضافاً إليه حركات المخزون الخاصة بها وأذونات الصرف المرحلية غير الملغاة، والتي تُحتسب كمنصرف.",
+            )
+          : translate(
+              "Quantities are calculated from each material's opening stock plus its inventory transactions only.",
+              "تُحتسب الكميات من الرصيد الافتتاحي لكل مادة مضافاً إليه حركات المخزون الخاصة بها فقط.",
+            )}
       </p>
 
       <section className="flex flex-col gap-2">

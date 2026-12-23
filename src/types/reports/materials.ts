@@ -131,6 +131,21 @@ export type MaterialsStockCardSource = {
   code: string | null;
   /** Linked purchase / outsourcing order, with its supplier and supplier invoices. */
   order: MaterialsStockCardSourceOrder | null;
+  /** Set only on legacy issue permit lines (legacy stock card). */
+  legacyIssuePermit?: MaterialsStockCardLegacyIssuePermit;
+};
+
+export type MaterialsStockCardLegacyIssuePermit = {
+  issuePermitNumber: string;
+  isSst: boolean;
+  permitType: LegacyIssuePermitType;
+  issueOrderNumber: string | null;
+  contractNumber: string | null;
+  maintenanceOrderNumber: string | null;
+  maintenanceOrderType: LegacyIssuePermitMaintenanceOrderType | null;
+  productionSubDepartment: ProductionSubDepartment | null;
+  customerName: string | null;
+  hasMultipleCustomers: boolean;
 };
 
 export type MaterialsStockCardEntry = {

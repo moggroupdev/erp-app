@@ -78,6 +78,33 @@ const reportsApi = {
       });
     },
 
+    async getCurrentQuantitiesLegacy({ privateRequest, signal }: { privateRequest: PrivateRequest; signal?: AbortSignal }) {
+      return await privateRequest<MaterialsCurrentQuantities>({
+        url: "reports/materials/current-quantities-legacy",
+        signal,
+      });
+    },
+
+    async getStockCardLegacy({
+      privateRequest,
+      materialCode,
+      from,
+      to,
+      signal,
+    }: {
+      privateRequest: PrivateRequest;
+      materialCode: string;
+      from?: string;
+      to?: string;
+      signal?: AbortSignal;
+    }) {
+      return await privateRequest<MaterialsStockCard>({
+        url: "reports/materials/stock-card-legacy",
+        params: { materialCode, from, to },
+        signal,
+      });
+    },
+
     async getLegacyIssuePermitSummary({
       privateRequest,
       from,

@@ -221,6 +221,9 @@ export const queryKeys = {
       currentQuantities: () => [...queryKeys.reports.materials.all, "current-quantities"] as const,
       stockCard: (materialCode: string, filters?: { from?: string; to?: string }) =>
         [...queryKeys.reports.materials.all, "stock-card", materialCode, filters] as const,
+      currentQuantitiesLegacy: () => [...queryKeys.reports.materials.all, "current-quantities-legacy"] as const,
+      stockCardLegacy: (materialCode: string, filters?: { from?: string; to?: string }) =>
+        [...queryKeys.reports.materials.all, "stock-card-legacy", materialCode, filters] as const,
     },
     purchasingMaterials: {
       all: ["reports", "purchasing-materials"] as const,

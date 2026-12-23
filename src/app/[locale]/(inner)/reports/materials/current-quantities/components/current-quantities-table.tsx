@@ -8,7 +8,7 @@ import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import useHasPermission from "@/hooks/use-has-permission";
 import ProtectedLink from "@/components/ui/protected-link";
 import UnitToggle from "@/components/ui/unit-toggle";
-import { PERMISSIONS } from "@/lib/constants/enums/permissions";
+import { PERMISSIONS, type Permission } from "@/lib/constants/enums/permissions";
 import { getMaterialTypeLabel } from "@/lib/constants/enums/material-types";
 import { getMaterialUnitLabel, type MaterialUnit } from "@/lib/constants/enums/material-units";
 import { formatBaseQuantityForDisplay } from "@/lib/helpers/format-quantity";
@@ -17,23 +17,35 @@ import StockStatusBadge from "../../components/stock-status-badge";
 
 export type DisplayUnitsByCode = Record<string, MaterialUnit>;
 
-function stockCardHref(code: string) {
-  return `/reports/materials/stock-card?materialCode=${encodeURIComponent(code)}`;
+type StockCardTarget = {
+  path: string;
+  permission: Permission;
+};
+
+const DEFAULT_STOCK_CARD_TARGET: StockCardTarget = {
+  path: "/reports/materials/stock-card",
+  permission: PERMISSIONS.READ_MATERIAL_STOCK_CARD_REPORT,
+};
+
+function stockCardHref(path: string, code: string) {
+  return `${path}?materialCode=${encodeURIComponent(code)}`;
 }
 
 export default function CurrentQuantitiesTable({
   rows,
   displayUnits,
   onDisplayUnitChange,
+  stockCardTarget = DEFAULT_STOCK_CARD_TARGET,
 }: {
   rows: MaterialsCurrentQuantityRow[];
   displayUnits: DisplayUnitsByCode;
   onDisplayUnitChange: (code: string, unit: MaterialUnit) => void;
+  stockCardTarget?: StockCardTarget;
 }) {
   const { translate } = useI18n();
   const router = useRouter();
   const href = useLocaleHref();
-  const canReadStockCard = useHasPermission(PERMISSIONS.READ_MATERIAL_STOCK_CARD_REPORT);
+  const canReadStockCard = useHasPermission(stockCardTarget.permission);
 
   const headers = [
     { label: translate("Code", "الكود"), width: "w-[9%]" },
@@ -54,9 +66,9 @@ export default function CurrentQuantitiesTable({
   const openStockCard = useCallback(
     (code: string) => {
       if (!canReadStockCard) return;
-      router.push(href(stockCardHref(code)));
+      router.push(href(stockCardHref(stockCardTarget.path, code)));
     },
-    [canReadStockCard, href, router],
+    [canReadStockCard, href, router, stockCardTarget.path],
   );
 
   return (
@@ -83,6 +95,7 @@ export default function CurrentQuantitiesTable({
               row={row}
               displayUnit={displayUnits[row.code] ?? row.unitOfMeasurement}
               canReadStockCard={canReadStockCard}
+              stockCardTarget={stockCardTarget}
               onOpen={openStockCard}
               onDisplayUnitChange={onDisplayUnitChange}
             />
@@ -97,12 +110,14 @@ const CurrentQuantityRow = memo(function CurrentQuantityRow({
   row,
   displayUnit,
   canReadStockCard,
+  stockCardTarget,
   onOpen,
   onDisplayUnitChange,
 }: {
   row: MaterialsCurrentQuantityRow;
   displayUnit: MaterialUnit;
   canReadStockCard: boolean;
+  stockCardTarget: StockCardTarget;
   onOpen: (code: string) => void;
   onDisplayUnitChange: (code: string, unit: MaterialUnit) => void;
 }) {
@@ -122,8 +137,8 @@ const CurrentQuantityRow = memo(function CurrentQuantityRow({
         >
           <Table.Td>
             <ProtectedLink
-              permission={PERMISSIONS.READ_MATERIAL_STOCK_CARD_REPORT}
-              href={stockCardHref(row.code)}
+              permission={stockCardTarget.permission}
+              href={stockCardHref(stockCardTarget.path, row.code)}
               className="block truncate font-mono text-xs text-gray-700 hover:underline"
               title={row.code}
             >
