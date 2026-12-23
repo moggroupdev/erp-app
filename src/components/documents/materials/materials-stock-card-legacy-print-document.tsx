@@ -27,6 +27,7 @@ export default function MaterialsStockCardLegacyPrintDocument({
   data,
   displayUnit,
   factor,
+  showPermitDetails = false,
 }: {
   title: string;
   startDate?: string | null;
@@ -34,6 +35,7 @@ export default function MaterialsStockCardLegacyPrintDocument({
   data: MaterialsStockCard;
   displayUnit: MaterialUnit;
   factor: number;
+  showPermitDetails?: boolean;
 }) {
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
@@ -42,7 +44,7 @@ export default function MaterialsStockCardLegacyPrintDocument({
   const { material, summary, entries } = data;
 
   function formatSource(source: NonNullable<MaterialsStockCard["entries"][number]["source"]>) {
-    const lines = getLegacyStockCardSourceParts(source, locale);
+    const lines = getLegacyStockCardSourceParts(source, locale, showPermitDetails);
     return (
       <span>
         {lines.map((parts, lineIndex) => (

@@ -55,6 +55,8 @@ export default function StockCardEntriesTable({
   openingBalance: number;
   displayUnit: MaterialUnit;
   factor: number;
+  showPermitDetails?: boolean;
+  onShowPermitDetailsChange?: (value: boolean) => void;
 }) {
   const { locale, translate } = useI18n();
   const unitLabel = getMaterialUnitLabel(displayUnit, locale);

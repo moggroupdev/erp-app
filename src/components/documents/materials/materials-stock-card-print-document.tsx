@@ -35,6 +35,7 @@ export default function MaterialsStockCardPrintDocument({
   data: MaterialsStockCard;
   displayUnit: MaterialUnit;
   factor: number;
+  showPermitDetails?: boolean;
 }) {
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";

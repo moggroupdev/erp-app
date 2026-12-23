@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Table, Tooltip } from "@mantine/core";
+import { Badge, Switch, Table, Tooltip } from "@mantine/core";
 import { Table2, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
@@ -26,10 +26,11 @@ import {
 
 export type LegacyStockCardSourcePart = { text: string; mono?: boolean; printSeparator?: string };
 
-/** Source cell parts for the legacy stock card; legacy permit lines read "Permit <number>" plus permit details. */
+/** Source cell parts for the legacy stock card; legacy permit lines read "Permit <number>", plus permit details when requested. */
 export function getLegacyStockCardSourceParts(
   source: MaterialsStockCardSource,
   locale: Locale,
+  showPermitDetails = false,
 ): LegacyStockCardSourcePart[][] {
   const permit = source.legacyIssuePermit;
   if (!permit) {
@@ -48,8 +49,10 @@ export function getLegacyStockCardSourceParts(
   const permitNumber = permit.isSst ? `${permit.issuePermitNumber} (SST)` : permit.issuePermitNumber;
   const lines: LegacyStockCardSourcePart[][] = [
     [{ text: getInventoryTransactionSourceKindLabel(source.kind, locale) }, { text: permitNumber, mono: true }],
-    [{ text: getLegacyIssuePermitTypeLabel(permit.permitType, locale) }],
   ];
+  if (!showPermitDetails) return lines;
+
+  lines.push([{ text: getLegacyIssuePermitTypeLabel(permit.permitType, locale) }]);
 
   const details: LegacyStockCardSourcePart[][] = [];
   if (permit.contractNumber?.trim()) {
@@ -110,11 +113,15 @@ export default function StockCardLegacyEntriesTable({
   openingBalance,
   displayUnit,
   factor,
+  showPermitDetails = false,
+  onShowPermitDetailsChange,
 }: {
   entries: MaterialsStockCardEntry[];
   openingBalance: number;
   displayUnit: MaterialUnit;
   factor: number;
+  showPermitDetails?: boolean;
+  onShowPermitDetailsChange?: (value: boolean) => void;
 }) {
   const { locale, translate } = useI18n();
   const unitLabel = getMaterialUnitLabel(displayUnit, locale);
@@ -129,6 +136,16 @@ export default function StockCardLegacyEntriesTable({
       icon={Table2}
       accent="sky"
     >
+      {onShowPermitDetailsChange ? (
+        <div className="mb-3 flex justify-end">
+          <Switch
+            checked={showPermitDetails}
+            onChange={(e) => onShowPermitDetailsChange(e.currentTarget.checked)}
+            label={translate("Show permit details", "إظهار تفاصيل الإذن")}
+            color="haze"
+          />
+        </div>
+      ) : null}
       <div className="overflow-x-auto rounded-xl border border-gray-100">
         <Table className="text-nowrap" verticalSpacing="sm" highlightOnHover>
           <Table.Thead className="bg-gray-50">
@@ -180,7 +197,11 @@ export default function StockCardLegacyEntriesTable({
                     </Badge>
                   </Table.Td>
                   <Table.Td className="w-[18%] max-w-[180px] text-xs whitespace-normal">
-                    {entry.source ? <LegacyStockCardSourceCell source={entry.source} /> : "-"}
+                    {entry.source ? (
+                      <LegacyStockCardSourceCell source={entry.source} showPermitDetails={showPermitDetails} />
+                    ) : (
+                      "-"
+                    )}
                   </Table.Td>
                   <Table.Td className="tabular-nums">
                     {formatQuantity(entry.quantity)}{" "}
@@ -230,9 +251,15 @@ export default function StockCardLegacyEntriesTable({
   );
 }
 
-function LegacyStockCardSourceCell({ source }: { source: MaterialsStockCardSource }) {
+function LegacyStockCardSourceCell({
+  source,
+  showPermitDetails,
+}: {
+  source: MaterialsStockCardSource;
+  showPermitDetails: boolean;
+}) {
   const { locale } = useI18n();
-  const lines = getLegacyStockCardSourceParts(source, locale);
+  const lines = getLegacyStockCardSourceParts(source, locale, showPermitDetails);
 
   return (
     <div className="flex flex-col gap-0.5">

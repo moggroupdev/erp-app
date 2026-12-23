@@ -83,9 +83,15 @@ export default function StockCardReport({ variant = "inventory" }: { variant?: S
   const to = searchParams.get("to");
   const [displayChoice, setDisplayChoice] = useState<{ materialCode: string; unit: MaterialUnit } | null>(null);
   const displayUnit = displayChoice && displayChoice.materialCode === materialCode ? displayChoice.unit : null;
-  function updateQuery(patch: { materialCode?: string | null; from?: string | null; to?: string | null }) {
+  const showPermitDetails = searchParams.get("permitDetails") === "1";
+  function updateQuery(patch: {
+    materialCode?: string | null;
+    from?: string | null;
+    to?: string | null;
+    permitDetails?: string | null;
+  }) {
     const params = new URLSearchParams(searchParams.toString());
-    for (const key of ["materialCode", "from", "to"] as const) {
+    for (const key of ["materialCode", "from", "to", "permitDetails"] as const) {
       if (!(key in patch)) continue;
       const value = patch[key];
       if (value) params.set(key, value);
@@ -161,6 +167,7 @@ export default function StockCardReport({ variant = "inventory" }: { variant?: S
                     data={data}
                     displayUnit={display.unit}
                     factor={display.factor}
+                    showPermitDetails={showPermitDetails}
                   />
                 </PrintDocument>
               )}
@@ -246,6 +253,12 @@ export default function StockCardReport({ variant = "inventory" }: { variant?: S
                 openingBalance={data.summary.openingBalance}
                 displayUnit={display.unit}
                 factor={display.factor}
+                showPermitDetails={showPermitDetails}
+                onShowPermitDetailsChange={
+                  config.includeLegacyIssuePermits
+                    ? (value) => updateQuery({ permitDetails: value ? "1" : null })
+                    : undefined
+                }
               />
             </div>
           )
