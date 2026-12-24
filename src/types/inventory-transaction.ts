@@ -49,7 +49,7 @@ export type InventoryTransactionSource = {
   } | null;
   productionPlanItem: {
     id: string;
-    productionStage: ProductionSubDepartment;
+    productionSubDepartment: ProductionSubDepartment | null;
     productUnit: {
       id: string;
       serialNumber: string;
