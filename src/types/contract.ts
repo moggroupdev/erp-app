@@ -35,7 +35,7 @@ export type ContractProductUnit = {
   id: string;
   serialNumber: string;
   supplierSerialNumber: string | null;
-  producedAt: string | null;
+  productionFinishedAt: string | null;
   receivedAt: string | null;
   deliveredAt: string | null;
   installedAt: string | null;
@@ -92,7 +92,7 @@ export type ContractItem = ContractProductItem | ContractMaterialItem;
 export type CreateLegacyContractUnitDto = {
   serialNumber: string;
   supplierSerialNumber: string | null;
-  producedAt: string | null;
+  productionFinishedAt: string | null;
 };
 
 export type CreateLegacyContractProductItemDto = {

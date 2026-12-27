@@ -154,7 +154,7 @@ function ProductReviewCard({
   const price = priced ? Number(item.unitPrice) : null;
   const notPriced = translate("Not priced", "غير مسعّر");
   const dimension = selectedDimension(item);
-  const produced = item.units.filter((unit) => unit.producedAt).length;
+  const produced = item.units.filter((unit) => unit.productionFinishedAt).length;
 
   return (
     <article className="rounded-xl bg-white p-4">

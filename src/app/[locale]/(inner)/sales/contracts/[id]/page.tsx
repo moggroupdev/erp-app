@@ -57,7 +57,7 @@ function isContractTab(value: string | null): value is ContractTab {
 }
 
 type UnitColumnKey =
-  | "producedAt"
+  | "productionFinishedAt"
   | "receivedAt"
   | "deliveredAt"
   | "installedAt"
@@ -71,7 +71,7 @@ const UNIT_COLUMNS: {
   width: string;
   label: { en: string; ar: string };
 }[] = [
-  { key: "producedAt", width: "12%", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
+  { key: "productionFinishedAt", width: "12%", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
   { key: "receivedAt", width: "12%", label: { en: "Received from supplier", ar: "استلام من المورد" } },
   { key: "deliveredAt", width: "12%", label: { en: "Delivered to site", ar: "التشوين بالموقع" } },
   { key: "installedAt", width: "12%", label: { en: "Installed", ar: "التركيب" } },

@@ -25,7 +25,7 @@ export type UnitDraft = {
   id?: string;
   serialNumber: string;
   supplierSerialNumber: string;
-  producedAt: string | null;
+  productionFinishedAt: string | null;
   isInUse?: boolean;
 };
 
@@ -86,7 +86,7 @@ export function createEmptyUnit(): UnitDraft {
     key: createKey("unit"),
     serialNumber: "",
     supplierSerialNumber: "",
-    producedAt: null,
+    productionFinishedAt: null,
   };
 }
 
@@ -135,7 +135,7 @@ export function isWarehouseMaterialDraft(item: ItemDraft) {
 }
 
 export function unitHasContent(unit: UnitDraft) {
-  return unit.serialNumber.trim() !== "" || unit.supplierSerialNumber.trim() !== "" || !!unit.producedAt;
+  return unit.serialNumber.trim() !== "" || unit.supplierSerialNumber.trim() !== "" || !!unit.productionFinishedAt;
 }
 
 export function isItemUntouched(item: ItemDraft) {
@@ -424,7 +424,7 @@ function toCreateItemDto(item: ItemDraft): CreateLegacyContractItemDto {
     units: item.units.map((unit) => ({
       serialNumber: unit.serialNumber.trim(),
       supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
-      producedAt: dateOnlyToTwoPmIso(unit.producedAt),
+      productionFinishedAt: dateOnlyToTwoPmIso(unit.productionFinishedAt),
     })),
   };
 }
@@ -445,7 +445,7 @@ function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
       ...(unit.id ? { id: unit.id } : {}),
       serialNumber: unit.serialNumber.trim(),
       supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
-      producedAt: dateOnlyToTwoPmIso(unit.producedAt),
+      productionFinishedAt: dateOnlyToTwoPmIso(unit.productionFinishedAt),
     })),
   };
 }
@@ -496,7 +496,7 @@ export function legacyFormSnapshot(input: {
         id: unit.id ?? null,
         serialNumber: unit.serialNumber.trim(),
         supplierSerialNumber: unit.supplierSerialNumber.trim(),
-        producedAt: unit.producedAt,
+        productionFinishedAt: unit.productionFinishedAt,
       })),
     })),
   });
@@ -600,7 +600,7 @@ function toItemDraftFromContract(
             id: unit.id,
             serialNumber: unit.serialNumber,
             supplierSerialNumber: unit.supplierSerialNumber ?? "",
-            producedAt: unit.producedAt ? toDatePickerValue(unit.producedAt) : null,
+            productionFinishedAt: unit.productionFinishedAt ? toDatePickerValue(unit.productionFinishedAt) : null,
             isInUse: unit.isInUse,
           }))
         : unitsForQuantity([], item.quantity),
