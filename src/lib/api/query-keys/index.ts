@@ -93,6 +93,15 @@ export const queryKeys = {
     returnable: (contractId: string, excludeReturnId?: string | null) =>
       [...queryKeys.customerReturns.all, "returnable", contractId, excludeReturnId ?? ""] as const,
   },
+  productionPlans: {
+    all: ["production-plans"] as const,
+    board: (department: string) => [...queryKeys.productionPlans.all, "board", department] as const,
+    details: () => [...queryKeys.productionPlans.all, "detail"] as const,
+    detail: (id: string) => [...queryKeys.productionPlans.details(), id] as const,
+    eligible: (department: string, contractId: string) =>
+      [...queryKeys.productionPlans.all, "eligible", department, contractId] as const,
+    contracts: (keyword: string) => [...queryKeys.productionPlans.all, "contracts", keyword] as const,
+  },
   productUnits: {
     all: ["product-units"] as const,
     lists: () => [...queryKeys.productUnits.all, "list"] as const,
