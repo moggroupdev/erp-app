@@ -248,13 +248,15 @@ export default function BatchItemsModal({
               <div className="grid gap-2 sm:grid-cols-3">
                 <DatePickerInput
                   label={translate("Delivery date", "تاريخ التسليم")}
+                  placeholder={translate("Select date", "اختر التاريخ")}
                   value={deliveryDate}
                   onChange={setDeliveryDate}
                   disabled={!canUpdateBatch}
                   size="xs"
                 />
                 <TextInput
-                  label={translate("Current action", "الإجراء الحالي")}
+                  label={translate("Current action", "الموقف الحالي")}
+                  placeholder={translate("Enter current action", "أدخل الموقف الحالي")}
                   value={currentAction}
                   onChange={(event) => setCurrentAction(event.currentTarget.value)}
                   disabled={!canUpdateBatch}
@@ -262,6 +264,7 @@ export default function BatchItemsModal({
                 />
                 <TextInput
                   label={translate("Notes", "ملاحظات")}
+                  placeholder={translate("Enter notes", "أدخل الملاحظات")}
                   value={batchNotes}
                   onChange={(event) => setBatchNotes(event.currentTarget.value)}
                   disabled={!canUpdateBatch}
@@ -317,6 +320,7 @@ export default function BatchItemsModal({
                             {open && canUpdateItems ? (
                               <TextInput
                                 size="xs"
+                                placeholder={translate("Enter notes", "أدخل الملاحظات")}
                                 value={draft?.notes ?? ""}
                                 onChange={(event) =>
                                   setUnitDrafts((rows) =>
@@ -386,6 +390,7 @@ export default function BatchItemsModal({
                                 size="xs"
                                 min={0}
                                 max={item.quantity}
+                                placeholder={translate("Enter quantity", "أدخل الكمية")}
                                 value={draft?.completedQuantity ?? ""}
                                 onChange={(value) =>
                                   setMaterialDrafts((rows) =>
@@ -427,6 +432,7 @@ export default function BatchItemsModal({
                             {open && canUpdateItems ? (
                               <TextInput
                                 size="xs"
+                                placeholder={translate("Enter notes", "أدخل الملاحظات")}
                                 value={draft?.notes ?? ""}
                                 onChange={(event) =>
                                   setMaterialDrafts((rows) =>
@@ -449,6 +455,7 @@ export default function BatchItemsModal({
                 <div className="flex flex-wrap items-end gap-2 rounded-lg bg-gray-50 p-2">
                   <DatePickerInput
                     label={translate("Carry-over delivery date", "تاريخ تسليم الترحيل")}
+                    placeholder={translate("Select date", "اختر التاريخ")}
                     value={carryDate}
                     onChange={setCarryDate}
                     size="xs"
@@ -469,6 +476,7 @@ export default function BatchItemsModal({
                   <Textarea
                     className="min-w-60 flex-1"
                     label={translate("Cancellation reason", "سبب الإلغاء")}
+                    placeholder={translate("Enter reason", "أدخل السبب")}
                     value={cancelReason}
                     onChange={(event) => setCancelReason(event.currentTarget.value)}
                     size="xs"

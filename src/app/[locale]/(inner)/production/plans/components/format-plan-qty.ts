@@ -17,3 +17,9 @@ export function formatPlanQty(cell: ProductionPlanQty | undefined, locale: Local
   }
   return formatQuantity(quantity);
 }
+
+export function hasPlanQty(cell: ProductionPlanQty | undefined) {
+  if (!cell) return false;
+  if (cell.parts && cell.parts.length > 0) return cell.parts.some((part) => part.quantity !== 0);
+  return (cell.quantity ?? 0) !== 0;
+}

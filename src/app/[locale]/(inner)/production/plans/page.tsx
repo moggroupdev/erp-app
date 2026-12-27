@@ -82,7 +82,13 @@ export default function Page() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SelectProductionSubDepartment value={department} setValue={setDepartment} size="xs" className="w-52" />
+          <SelectProductionSubDepartment
+            value={department}
+            setValue={setDepartment}
+            size="xs"
+            className="w-52"
+            placeholder={translate("Select department", "اختر القسم")}
+          />
           <RefetchButton isFetching={boardQuery.isFetching} onRefetch={() => boardQuery.refetch()} variant="light" />
           <PermissionGuard permission={PERMISSIONS.ADD_PRODUCTION_PLAN_BATCH}>
             <Button size="xs" color="haze" leftSection={<Plus size={14} />} onClick={() => setAddOpened(true)}>

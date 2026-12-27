@@ -1,9 +1,9 @@
 import type { ProductionPlanBoard, ProductionPlanCategoryColumn } from "@/types/production-plan";
 
 export type PlanMatrixColumn =
-  | { kind: "identity"; key: "reviewNumber" | "customerName" }
+  | { kind: "identity"; key: "reviewNumber" | "customerName" | "currentAction" }
   | { kind: "category"; group: "products" | "materials"; column: ProductionPlanCategoryColumn }
-  | { kind: "total"; key: "productsTotal" | "materialsTotal" | "grandTotal" }
+  | { kind: "total"; key: "grandTotal" }
   | { kind: "meta"; key: "plannedDeliveryDate" | "weekNumber" | "deliveredPercent" | "notes" };
 
 export type PlanCellTarget = {
@@ -16,10 +16,9 @@ export function buildPlanMatrixColumns(data: ProductionPlanBoard): PlanMatrixCol
   return [
     { kind: "identity", key: "reviewNumber" },
     { kind: "identity", key: "customerName" },
+    { kind: "identity", key: "currentAction" },
     ...data.columns.products.map((column) => ({ kind: "category" as const, group: "products" as const, column })),
-    { kind: "total", key: "productsTotal" },
     ...data.columns.materials.map((column) => ({ kind: "category" as const, group: "materials" as const, column })),
-    { kind: "total", key: "materialsTotal" },
     { kind: "total", key: "grandTotal" },
     { kind: "meta", key: "plannedDeliveryDate" },
     { kind: "meta", key: "weekNumber" },

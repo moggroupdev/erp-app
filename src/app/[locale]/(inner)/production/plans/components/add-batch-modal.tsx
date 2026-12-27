@@ -131,7 +131,7 @@ export default function AddBatchModal({
         {error ? <ErrorAlert error={error} /> : null}
         <DataSelect
           label={translate("Contract review", "مراجعة العقد")}
-          placeholder={translate("Search contract review or customer", "ابحث برقم المراجعة أو العميل")}
+          placeholder={translate("Search", "ابحث")}
           data={contractOptions}
           value={contractId}
           setValue={setContractId}
@@ -148,12 +148,14 @@ export default function AddBatchModal({
         <div className="grid gap-2 sm:grid-cols-2">
           <DatePickerInput
             label={translate("Delivery date", "تاريخ التسليم")}
+            placeholder={translate("Select date", "اختر التاريخ")}
             value={deliveryDate}
             onChange={setDeliveryDate}
             size="xs"
           />
           <TextInput
             label={translate("Notes", "ملاحظات")}
+            placeholder={translate("Enter notes", "أدخل الملاحظات")}
             value={notes}
             onChange={(event) => setNotes(event.currentTarget.value)}
             size="xs"
@@ -235,6 +237,7 @@ export default function AddBatchModal({
                           size="xs"
                           min={0}
                           max={line.remainingQuantity}
+                          placeholder={translate("Enter quantity", "أدخل الكمية")}
                           value={materialQty[line.contractItemId] ?? ""}
                           onChange={(value) =>
                             setMaterialQty((current) => ({

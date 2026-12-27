@@ -1,21 +1,19 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Table } from "@mantine/core";
 import ProtectedLink from "@/components/ui/protected-link";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { formatDate } from "@/lib/helpers/date-formaters";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionPlanBoard, ProductionPlanBoardRow } from "@/types/production-plan";
-import { formatPlanQty } from "./format-plan-qty";
+import { formatPlanQty, hasPlanQty } from "./format-plan-qty";
 import { buildPlanMatrixColumns, type PlanCellTarget, type PlanMatrixColumn } from "./matrix-columns";
 
 function identityLabel(key: Extract<PlanMatrixColumn, { kind: "identity" }>["key"], translate: (en: string, ar: string) => string) {
-  return key === "reviewNumber" ? translate("CR no.", "رقم المراجعة") : translate("Customer", "العميل");
-}
-
-function totalLabel(key: Extract<PlanMatrixColumn, { kind: "total" }>["key"], translate: (en: string, ar: string) => string) {
-  if (key === "grandTotal") return translate("Open items", "البنود المفتوحة");
-  return translate("Total", "الاجمالي");
+  if (key === "reviewNumber") return translate("CR no.", "رقم المراجعة");
+  if (key === "customerName") return translate("Customer", "العميل");
+  return translate("Current action", "الموقف الحالي");
 }
 
 function metaLabel(key: Extract<PlanMatrixColumn, { kind: "meta" }>["key"], translate: (en: string, ar: string) => string) {
@@ -29,6 +27,10 @@ function metaLabel(key: Extract<PlanMatrixColumn, { kind: "meta" }>["key"], tran
     case "notes":
       return translate("Notes", "ملاحظات");
   }
+}
+
+function headerAlignStyle(): CSSProperties {
+  return { textAlign: "center", verticalAlign: "middle" };
 }
 
 function cellGridClass(isFirstCell: boolean) {
@@ -45,18 +47,26 @@ function stickyColumnClass(index: number, layer: "header" | "body") {
   return "";
 }
 
-function isClickable(column: PlanMatrixColumn) {
-  return column.kind === "category" || column.kind === "total";
+function cellHasQuantity(row: ProductionPlanBoardRow, column: PlanMatrixColumn) {
+  if (column.kind === "category") {
+    const cells = column.group === "products" ? row.products : row.materials;
+    return hasPlanQty(cells[column.column.id]);
+  }
+  if (column.kind === "total") return row.grandTotal > 0;
+  return false;
 }
 
 function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): PlanCellTarget | null {
+  if (!cellHasQuantity(row, column)) return null;
   if (column.kind === "category") return { batchId: row.id, group: column.group, categoryId: column.column.id };
-  if (column.kind === "total") {
-    if (column.key === "productsTotal") return { batchId: row.id, group: "products" };
-    if (column.key === "materialsTotal") return { batchId: row.id, group: "materials" };
-    return { batchId: row.id, group: "all" };
-  }
+  if (column.kind === "total") return { batchId: row.id, group: "all" };
   return null;
+}
+
+function clickableHoverClass(row: ProductionPlanBoardRow, column: PlanMatrixColumn) {
+  if (row.overdue) return "cursor-pointer transition-colors hover:bg-ochre-100 hover:underline";
+  if (column.kind === "total") return "cursor-pointer transition-colors hover:bg-gray-200 hover:underline";
+  return "cursor-pointer transition-colors hover:bg-haze-50 hover:underline";
 }
 
 function cellText(
@@ -64,14 +74,12 @@ function cellText(
   column: PlanMatrixColumn,
   locale: ReturnType<typeof useI18n>["locale"],
 ) {
+  if (column.kind === "identity" && column.key === "currentAction") return row.currentAction ?? "";
   if (column.kind === "category") {
     const cells = column.group === "products" ? row.products : row.materials;
     return formatPlanQty(cells[column.column.id], locale, { blankZero: true });
   }
-  if (column.kind === "total") {
-    if (column.key === "grandTotal") return String(row.grandTotal);
-    return formatPlanQty(row[column.key], locale, { blankZero: true });
-  }
+  if (column.kind === "total") return String(row.grandTotal);
   if (column.kind === "meta") {
     if (column.key === "plannedDeliveryDate") return row.plannedDeliveryDate ? formatDate(row.plannedDeliveryDate, locale) : "";
     if (column.key === "weekNumber") return row.weekNumber == null ? "" : String(row.weekNumber);
@@ -108,16 +116,19 @@ export default function PlanBoardTable({
               {columns.map((column, index) => (
                 <Table.Th
                   key={index}
+                  style={headerAlignStyle()}
                   className={`sticky top-0 bg-gray-50 py-1.5 text-center align-middle text-xs font-semibold whitespace-normal text-gray-700 ${
                     index < 2 ? "" : "z-30"
-                  } ${column.kind === "total" ? "font-bold" : ""} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "header")}`}
+                  } ${column.kind === "total" ? "font-bold" : ""} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "header")} ${
+                    column.kind === "identity" && column.key === "currentAction" ? "w-32 min-w-32 max-w-32" : ""
+                  }`}
                 >
                   {column.kind === "identity"
                     ? identityLabel(column.key, translate)
                     : column.kind === "category"
                       ? column.column.title
                       : column.kind === "total"
-                        ? totalLabel(column.key, translate)
+                        ? translate("Total", "الإجمالي")
                         : metaLabel(column.key, translate)}
                 </Table.Th>
               ))}
@@ -128,15 +139,19 @@ export default function PlanBoardTable({
               <Table.Tr key={row.id} className={`group ${row.overdue ? "text-ochre-800" : "text-gray-700"}`}>
                 {columns.map((column, index) => {
                   const target = clickTarget(row, column);
-                  const clickable = isClickable(column) && target;
+                  const clickable = !!target;
                   return (
                     <Table.Td
                       key={index}
                       className={`text-xs ${column.kind === "identity" && column.key === "customerName" ? "text-start" : "text-center"} align-middle ${
-                        column.kind === "total" ? "bg-gray-100 font-bold" : row.overdue ? "bg-ochre-50 group-hover:bg-ochre-100" : "bg-white group-hover:bg-gray-50"
+                        column.kind === "total"
+                          ? "bg-gray-100 font-bold"
+                          : row.overdue
+                            ? `bg-ochre-50 ${clickable ? "" : "group-hover:bg-ochre-100"}`
+                            : `bg-white ${clickable ? "" : "group-hover:bg-gray-50"}`
                       } ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")} ${
-                        clickable ? "cursor-pointer" : ""
-                      }`}
+                        clickable ? clickableHoverClass(row, column) : ""
+                      } ${column.kind === "identity" && column.key === "currentAction" ? "w-32 min-w-32 max-w-32" : ""}`}
                       onClick={clickable && target ? () => onCellClick(target) : undefined}
                     >
                       {column.kind === "identity" && column.key === "reviewNumber" ? (
@@ -157,7 +172,22 @@ export default function PlanBoardTable({
                           {row.customerName}
                         </ProtectedLink>
                       ) : (
-                        <span className={column.kind === "meta" && column.key === "notes" ? "block max-w-40 truncate" : ""}>
+                        <span
+                          className={
+                            column.kind === "meta" && column.key === "notes"
+                              ? "block max-w-40 truncate"
+                              : column.kind === "identity" && column.key === "currentAction"
+                                ? "block max-w-32 truncate"
+                                : ""
+                          }
+                          title={
+                            column.kind === "identity" && column.key === "currentAction"
+                              ? (row.currentAction ?? undefined)
+                              : column.kind === "meta" && column.key === "notes"
+                                ? (row.notes ?? undefined)
+                                : undefined
+                          }
+                        >
                           {cellText(row, column, locale)}
                         </span>
                       )}
