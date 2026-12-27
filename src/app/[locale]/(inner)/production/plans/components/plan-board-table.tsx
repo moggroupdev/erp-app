@@ -63,10 +63,14 @@ function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): Pla
   return null;
 }
 
-function clickableHoverClass(row: ProductionPlanBoardRow, column: PlanMatrixColumn) {
-  if (row.overdue) return "cursor-pointer transition-colors hover:bg-ochre-100 hover:underline";
-  if (column.kind === "total") return "cursor-pointer transition-colors hover:bg-gray-200 hover:underline";
-  return "cursor-pointer transition-colors hover:bg-haze-50 hover:underline";
+function bodyCellBgClass(row: ProductionPlanBoardRow, column: PlanMatrixColumn, clickable: boolean) {
+  if (column.kind === "total") {
+    return `bg-gray-100 font-bold group-hover:bg-gray-200${clickable ? " hover:!bg-gray-300" : ""}`;
+  }
+  if (row.overdue) {
+    return `bg-ochre-50 group-hover:bg-ochre-100${clickable ? " hover:!bg-ochre-200" : ""}`;
+  }
+  return `bg-white group-hover:bg-gray-50${clickable ? " hover:!bg-gray-100" : ""}`;
 }
 
 function cellText(
@@ -107,7 +111,7 @@ export default function PlanBoardTable({
           style={{ borderCollapse: "separate", borderSpacing: 0 }}
           verticalSpacing={4}
           horizontalSpacing={6}
-          highlightOnHover
+          highlightOnHover={false}
           withRowBorders={false}
           withColumnBorders={false}
         >
@@ -143,14 +147,12 @@ export default function PlanBoardTable({
                   return (
                     <Table.Td
                       key={index}
-                      className={`text-xs ${column.kind === "identity" && column.key === "customerName" ? "text-start" : "text-center"} align-middle ${
-                        column.kind === "total"
-                          ? "bg-gray-100 font-bold"
-                          : row.overdue
-                            ? `bg-ochre-50 ${clickable ? "" : "group-hover:bg-ochre-100"}`
-                            : `bg-white ${clickable ? "" : "group-hover:bg-gray-50"}`
-                      } ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")} ${
-                        clickable ? clickableHoverClass(row, column) : ""
+                      className={`text-xs transition-colors ${column.kind === "identity" && column.key === "customerName" ? "text-start" : "text-center"} align-middle ${bodyCellBgClass(
+                        row,
+                        column,
+                        clickable,
+                      )} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")} ${
+                        clickable ? "cursor-pointer" : ""
                       } ${column.kind === "identity" && column.key === "currentAction" ? "w-32 min-w-32 max-w-32" : ""}`}
                       onClick={clickable && target ? () => onCellClick(target) : undefined}
                     >
