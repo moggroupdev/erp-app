@@ -115,17 +115,22 @@ export type ProductionPlanEligible = {
     id: string;
     serialNumber: string;
     contractItemId: string;
+    contractItemTitle: string | null;
     productCode: string;
     productTitle: string;
     categoryId: string;
     categoryTitle: string;
+    categoryLegacyCode: string;
+    alreadyPlanned: boolean;
   }[];
   materials: {
     contractItemId: string;
+    contractItemTitle: string | null;
     materialCode: string;
     materialTitle: string;
     categoryId: string;
     categoryTitle: string;
+    categoryLegacyCode: string;
     unitOfMeasurementSelected: MaterialUnit;
     remainingQuantity: number;
   }[];
