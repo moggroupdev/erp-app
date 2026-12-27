@@ -3,6 +3,7 @@ import type { PermissionDomainDefinition } from "./types";
 import { ORGANIZATION_DOMAIN } from "./catalog/organization";
 import { SALES_DOMAIN } from "./catalog/sales";
 import { PRODUCTS_DOMAIN } from "./catalog/products";
+import { PRODUCTION_DOMAIN } from "./catalog/production";
 import { WAREHOUSE_DOMAIN } from "./catalog/warehouse";
 import { PROCUREMENT_DOMAIN } from "./catalog/procurement";
 import { REPORTS_DOMAIN } from "./catalog/reports";
@@ -17,6 +18,7 @@ export const PERMISSION_CATALOG = [
   ORGANIZATION_DOMAIN,
   SALES_DOMAIN,
   PRODUCTS_DOMAIN,
+  PRODUCTION_DOMAIN,
   WAREHOUSE_DOMAIN,
   PROCUREMENT_DOMAIN,
   REPORTS_DOMAIN,

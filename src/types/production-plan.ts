@@ -1,0 +1,184 @@
+import type { MaterialUnit } from "@/lib/constants/enums/material-units";
+import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
+
+export type ProductionPlanQtyPart = {
+  unit: MaterialUnit;
+  quantity: number;
+};
+
+export type ProductionPlanQty = {
+  quantity: number | null;
+  unit: MaterialUnit | null;
+  parts: ProductionPlanQtyPart[] | null;
+};
+
+export type ProductionPlanCategoryColumn = {
+  id: string;
+  title: string;
+  legacyCode: string;
+};
+
+export type ProductionPlanBoardRow = {
+  id: string;
+  batchNumber: number;
+  contractId: string;
+  reviewNumber: string;
+  customerId: string;
+  customerName: string;
+  plannedDeliveryDate: string | null;
+  weekNumber: number | null;
+  deliveredPercent: number;
+  notes: string | null;
+  currentAction: string | null;
+  overdue: boolean;
+  products: Record<string, ProductionPlanQty>;
+  productsTotal: ProductionPlanQty;
+  materials: Record<string, ProductionPlanQty>;
+  materialsTotal: ProductionPlanQty;
+  grandTotal: number;
+};
+
+export type ProductionPlanBoard = {
+  planId: string;
+  department: ProductionSubDepartment;
+  columns: {
+    products: ProductionPlanCategoryColumn[];
+    materials: ProductionPlanCategoryColumn[];
+  };
+  rows: ProductionPlanBoardRow[];
+};
+
+export type ProductionPlanBatchUnitItem = {
+  id: string;
+  productUnitId: string;
+  serialNumber: string;
+  productionFinishedAt: string | null;
+  productTitle: string;
+  productCode: string;
+  categoryId: string;
+  categoryTitle: string;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  carriedOverAt: string | null;
+  notes: string | null;
+};
+
+export type ProductionPlanBatchMaterialItem = {
+  id: string;
+  contractItemId: string;
+  materialCode: string;
+  materialTitle: string;
+  categoryId: string;
+  categoryTitle: string;
+  quantity: number;
+  completedQuantity: number | null;
+  unitOfMeasurementSelected: MaterialUnit;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  carriedOverAt: string | null;
+  notes: string | null;
+};
+
+export type ProductionPlanBatchDetailed = {
+  id: string;
+  planId: string;
+  department: ProductionSubDepartment;
+  batchNumber: number;
+  contractId: string;
+  reviewNumber: string;
+  customerId: string;
+  customerName: string;
+  plannedDeliveryDate: string | null;
+  currentAction: string | null;
+  notes: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  items: ProductionPlanBatchUnitItem[];
+  materialItems: ProductionPlanBatchMaterialItem[];
+};
+
+export type ProductionPlanContractLookup = {
+  id: string;
+  code: string;
+  legacyNumber: string | null;
+  reviewNumber: string;
+  customerName: string;
+};
+
+export type ProductionPlanEligible = {
+  contract: {
+    id: string;
+    reviewNumber: string;
+    customerName: string;
+  };
+  units: {
+    id: string;
+    serialNumber: string;
+    contractItemId: string;
+    contractItemTitle: string | null;
+    productCode: string;
+    productTitle: string;
+    categoryId: string;
+    categoryTitle: string;
+    categoryLegacyCode: string;
+    alreadyPlanned: boolean;
+  }[];
+  materials: {
+    contractItemId: string;
+    contractItemTitle: string | null;
+    materialCode: string;
+    materialTitle: string;
+    categoryId: string;
+    categoryTitle: string;
+    categoryLegacyCode: string;
+    unitOfMeasurementSelected: MaterialUnit;
+    remainingQuantity: number;
+  }[];
+};
+
+export type CreateProductionPlanBatchDto = {
+  department: ProductionSubDepartment;
+  contractId: string;
+  plannedDeliveryDate: string | null;
+  currentAction: string | null;
+  notes: string | null;
+  unitIds: string[];
+  materialItems: {
+    contractItemId: string;
+    quantity: number;
+    unitOfMeasurementSelected: MaterialUnit;
+    notes: string | null;
+  }[];
+};
+
+export type UpdateProductionPlanBatchDto = {
+  plannedDeliveryDate?: string | null;
+  currentAction?: string | null;
+  notes?: string | null;
+};
+
+export type ProductionPlanItemAction = "complete" | "cancel";
+
+export type UpdateProductionPlanItemsDto = {
+  items: {
+    id: string;
+    action?: ProductionPlanItemAction | null;
+    notes?: string | null;
+  }[];
+  materialItems: {
+    id: string;
+    action?: ProductionPlanItemAction | null;
+    completedQuantity?: number | null;
+    notes?: string | null;
+  }[];
+};
+
+export type CarryOverProductionPlanBatchDto = {
+  plannedDeliveryDate: string | null;
+  notes: string | null;
+  materialProgress?: { id: string; completedQuantity: number }[];
+};
+
+export type CancelProductionPlanBatchDto = {
+  cancellationReason: string;
+};

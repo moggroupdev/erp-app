@@ -14,7 +14,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
-import { getProductSourceTypeLabel } from "@/lib/constants/enums/product-source-types";
+import { getProductSourceTypeLabel, type ProductSourceType } from "@/lib/constants/enums/product-source-types";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import type { Product, ProductWithDimensions } from "@/types/product";
 import { Button, Table, TextInput } from "@mantine/core";
@@ -38,12 +38,14 @@ export default function BrowseProductsModal({
   onSelect,
   initialKeyword = "",
   withCreate = false,
+  lockedSourceType = null,
 }: {
   opened: boolean;
   close: () => void;
   onSelect: (product: ProductWithDimensions) => void;
   initialKeyword?: string;
   withCreate?: boolean;
+  lockedSourceType?: ProductSourceType | null;
 }) {
   const { locale, translate } = useI18n();
   const privateRequest = usePrivateRequest();
@@ -70,7 +72,7 @@ export default function BrowseProductsModal({
     }
     setActivePage(1);
     setImmediateKeyword(initialKeyword.trim());
-    setSourceTypeFilter(null);
+    setSourceTypeFilter(lockedSourceType);
     setMainCategoryFilter(null);
     setSubCategoryFilter(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,7 +81,7 @@ export default function BrowseProductsModal({
   const urlParams = {
     page: activePage.toString(),
     keyword: debouncedKeyword,
-    sourceType: sourceTypeFilter,
+    sourceType: lockedSourceType ?? sourceTypeFilter,
     mainCategoryId: mainCategoryFilter,
     subCategoryId: subCategoryFilter,
   };
@@ -91,7 +93,7 @@ export default function BrowseProductsModal({
   const resetAllFilters = () => {
     setActivePage(1);
     setImmediateKeyword("");
-    setSourceTypeFilter(null);
+    setSourceTypeFilter(lockedSourceType);
     setMainCategoryFilter(null);
     setSubCategoryFilter(null);
   };
@@ -149,6 +151,7 @@ export default function BrowseProductsModal({
   }
 
   function handleCreated(product: Product) {
+    if (lockedSourceType && product.sourceType !== lockedSourceType) return;
     handleSelect({ ...product, dimensions: [] });
   }
 
@@ -181,10 +184,11 @@ export default function BrowseProductsModal({
             </div>
 
             <SelectProductSourceType
-              value={sourceTypeFilter}
+              value={lockedSourceType ?? sourceTypeFilter}
               setValue={setSourceTypeFilter}
               placeholder={translate("Select source type...", "اختر نوع المصدر...")}
-              clearable
+              clearable={!lockedSourceType}
+              disabled={!!lockedSourceType}
               radius="md"
             />
 
@@ -287,7 +291,7 @@ export default function BrowseProductsModal({
           setProductToUpdate={() => {}}
           initialValues={{
             title: keyword.trim(),
-            sourceType: sourceTypeFilter,
+            sourceType: lockedSourceType ?? sourceTypeFilter,
             mainCategoryId: mainCategoryFilter,
             subCategoryId: subCategoryFilter,
           }}

@@ -6,6 +6,7 @@ export type PermissionDomain =
   | "organization"
   | "sales"
   | "products"
+  | "production"
   | "warehouse"
   | "procurement"
   | "reports"

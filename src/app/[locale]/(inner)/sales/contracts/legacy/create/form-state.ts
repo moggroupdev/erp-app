@@ -17,6 +17,7 @@ import type {
   CreateLegacyContractItemDto,
   UpdateLegacyContractDto,
   UpdateLegacyContractItemDto,
+  UpdateLegacyContractLineDto,
 } from "@/types/contract";
 import type { MaterialUnitConversionSummary } from "@/types/material";
 
@@ -25,7 +26,7 @@ export type UnitDraft = {
   id?: string;
   serialNumber: string;
   supplierSerialNumber: string;
-  producedAt: string | null;
+  productionFinishedAt: string | null;
   isInUse?: boolean;
 };
 
@@ -86,7 +87,7 @@ export function createEmptyUnit(): UnitDraft {
     key: createKey("unit"),
     serialNumber: "",
     supplierSerialNumber: "",
-    producedAt: null,
+    productionFinishedAt: null,
   };
 }
 
@@ -135,7 +136,7 @@ export function isWarehouseMaterialDraft(item: ItemDraft) {
 }
 
 export function unitHasContent(unit: UnitDraft) {
-  return unit.serialNumber.trim() !== "" || unit.supplierSerialNumber.trim() !== "" || !!unit.producedAt;
+  return unit.serialNumber.trim() !== "" || unit.supplierSerialNumber.trim() !== "" || !!unit.productionFinishedAt;
 }
 
 export function isItemUntouched(item: ItemDraft) {
@@ -424,12 +425,12 @@ function toCreateItemDto(item: ItemDraft): CreateLegacyContractItemDto {
     units: item.units.map((unit) => ({
       serialNumber: unit.serialNumber.trim(),
       supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
-      producedAt: dateOnlyToTwoPmIso(unit.producedAt),
+      productionFinishedAt: dateOnlyToTwoPmIso(unit.productionFinishedAt),
     })),
   };
 }
 
-function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
+export function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
   const base = toCreateItemDto(item);
   if (base.itemType === LINE_ITEM_TYPES.MATERIAL) {
     return {
@@ -445,9 +446,19 @@ function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
       ...(unit.id ? { id: unit.id } : {}),
       serialNumber: unit.serialNumber.trim(),
       supplierSerialNumber: isImportedSource(item.sourceType) ? unit.supplierSerialNumber.trim() || null : null,
-      producedAt: dateOnlyToTwoPmIso(unit.producedAt),
+      productionFinishedAt: dateOnlyToTwoPmIso(unit.productionFinishedAt),
     })),
   };
+}
+
+export function toUpdateLineDto(item: ItemDraft): UpdateLegacyContractLineDto {
+  const dto = toUpdateItemDto(item);
+  if (dto.itemType === LINE_ITEM_TYPES.MATERIAL) {
+    const { id: _id, ...line } = dto;
+    return line;
+  }
+  const { id: _id, ...line } = dto;
+  return line;
 }
 
 export function buildLegacyContractDto(input: LegacyContractDtoInput): CreateLegacyContractDto {
@@ -496,7 +507,7 @@ export function legacyFormSnapshot(input: {
         id: unit.id ?? null,
         serialNumber: unit.serialNumber.trim(),
         supplierSerialNumber: unit.supplierSerialNumber.trim(),
-        producedAt: unit.producedAt,
+        productionFinishedAt: unit.productionFinishedAt,
       })),
     })),
   });
@@ -524,7 +535,7 @@ export function toLegacyFormInitial(
   };
 }
 
-function toItemDraftFromContract(
+export function toItemDraftFromContract(
   item: ContractItem,
   productsByCode: Map<string, { title: string; sourceType: ProductSourceType; dimensions: ProductDimension[] }>,
   materialsByCode: Map<string, { unitConversions: MaterialUnitConversionSummary[] }>,
@@ -600,7 +611,7 @@ function toItemDraftFromContract(
             id: unit.id,
             serialNumber: unit.serialNumber,
             supplierSerialNumber: unit.supplierSerialNumber ?? "",
-            producedAt: unit.producedAt ? toDatePickerValue(unit.producedAt) : null,
+            productionFinishedAt: unit.productionFinishedAt ? toDatePickerValue(unit.productionFinishedAt) : null,
             isInUse: unit.isInUse,
           }))
         : unitsForQuantity([], item.quantity),

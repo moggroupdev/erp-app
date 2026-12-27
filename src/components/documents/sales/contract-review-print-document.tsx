@@ -20,7 +20,7 @@ type ContractReviewPrintDocumentProps = {
 };
 
 type UnitColumnKey =
-  | "producedAt"
+  | "productionFinishedAt"
   | "deliveredAt"
   | "installedAt"
   | "customerReceivedAt"
@@ -33,7 +33,7 @@ const UNIT_COLUMNS: {
   key: UnitColumnKey;
   label: { en: string; ar: string };
 }[] = [
-  { key: "producedAt", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
+  { key: "productionFinishedAt", label: { en: "Production end", ar: "انتهاء الإنتاج" } },
   { key: "deliveredAt", label: { en: "Delivered to site", ar: "التشوين بالموقع" } },
   { key: "installedAt", label: { en: "Installed", ar: "التركيب" } },
   { key: "customerReceivedAt", label: { en: "Received by customer", ar: "استلام العميل" } },

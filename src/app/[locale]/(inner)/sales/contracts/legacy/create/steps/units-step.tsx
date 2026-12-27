@@ -400,8 +400,8 @@ export default function UnitsStep({ items, setItems, clearStepError, lockExistin
                         {translate("Production end date", "تاريخ الانتهاء من الانتاج")}
                       </span>
                       <DatePickerInput
-                        value={unit.producedAt}
-                        onChange={(value) => patchUnit(item.key, unit.key, { producedAt: value })}
+                        value={unit.productionFinishedAt}
+                        onChange={(value) => patchUnit(item.key, unit.key, { productionFinishedAt: value })}
                         placeholder={translate(
                           "Leave empty if still in progress",
                           "اتركه فارغًا إذا كان الإنتاج لا يزال جاريًا",

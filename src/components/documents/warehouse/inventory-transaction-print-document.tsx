@@ -74,7 +74,9 @@ function getSourceDetails(
       },
       {
         label: translate("Production Department", "قسم الانتاج"),
-        value: getProductionSubDepartmentLabel(item.productionStage, locale),
+        value: item.productionSubDepartment
+          ? getProductionSubDepartmentLabel(item.productionSubDepartment, locale)
+          : "-",
       },
     ];
   }

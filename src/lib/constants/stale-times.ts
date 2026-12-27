@@ -8,6 +8,7 @@ export const staleTimes = {
   customerReceptions: 5 * MINUTE,
   customerReturns: 5 * MINUTE,
   productUnits: 5 * MINUTE,
+  productionPlans: 5 * MINUTE,
   users: 30 * MINUTE,
   profile: 5 * MINUTE,
   materials: 10 * MINUTE,

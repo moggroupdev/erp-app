@@ -35,7 +35,7 @@ export type ContractProductUnit = {
   id: string;
   serialNumber: string;
   supplierSerialNumber: string | null;
-  producedAt: string | null;
+  productionFinishedAt: string | null;
   receivedAt: string | null;
   deliveredAt: string | null;
   installedAt: string | null;
@@ -92,7 +92,7 @@ export type ContractItem = ContractProductItem | ContractMaterialItem;
 export type CreateLegacyContractUnitDto = {
   serialNumber: string;
   supplierSerialNumber: string | null;
-  producedAt: string | null;
+  productionFinishedAt: string | null;
 };
 
 export type CreateLegacyContractProductItemDto = {
@@ -145,6 +145,10 @@ export type UpdateLegacyContractItemDto = UpdateLegacyContractProductItemDto | U
 export type UpdateLegacyContractDto = Omit<CreateLegacyContractDto, "items"> & {
   items: UpdateLegacyContractItemDto[];
 };
+
+export type UpdateLegacyContractLineDto =
+  | Omit<UpdateLegacyContractProductItemDto, "id">
+  | Omit<UpdateLegacyContractMaterialItemDto, "id">;
 
 export type ValidateLegacyContractDto = Omit<CreateLegacyContractDto, "items"> & {
   contractId?: string;
