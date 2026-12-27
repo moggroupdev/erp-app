@@ -47,6 +47,7 @@ import { isOpenLegacyContract, matchContractItemSearch, partitionContractItemsBy
 import ContractDetails from "./components/contract-details";
 import ContractReceptionsSection from "./components/contract-receptions-section";
 import ContractReturnsSection from "./components/contract-returns-section";
+import UpdateLegacyItemModal from "./components/update-legacy-item-modal";
 
 const PAGE_TITLE = { en: "Contract Review Details", ar: "تفاصيل مراجعة العقد" };
 const CONTRACT_TABS = ["items", "receptions", "returns"] as const;
@@ -101,6 +102,7 @@ export default function Page() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
+  const canUpdateLegacyContractItem = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT_ITEM);
   const canCancelContract = useHasPermission(PERMISSIONS.CANCEL_CONTRACT);
   const canReadReceptions = useHasPermission(PERMISSIONS.READ_CUSTOMER_RECEPTIONS);
   const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
@@ -111,6 +113,8 @@ export default function Page() {
   const [cancelOpened, { open: openCancel, close: closeCancelModal }] = useDisclosure(false);
   const [cancellationReason, setCancellationReason] = useState("");
   const [cancelUnitsAndPlans, setCancelUnitsAndPlans] = useState(false);
+  const [itemToUpdate, setItemToUpdate] = useState<ContractItem | null>(null);
+  const [itemModalOpened, { open: openItemModal, close: closeItemModal }] = useDisclosure(false);
 
   const {
     data: contract,
@@ -192,6 +196,7 @@ export default function Page() {
   const canSubmitCancel = cancellationReason.trim().length > 0;
   const isOpenContract = !!contract && !contract.cancelledAt && !contract.completedAt;
   const canEditLegacyContract = !!contract && canUpdateLegacyContract && isOpenLegacyContract(contract);
+  const canEditLegacyContractItem = !!contract && canUpdateLegacyContractItem && isOpenLegacyContract(contract);
   const canCreateReception = !!contract && canAddReception && !contract.cancelledAt;
   const canCreateReturn = !!contract && canAddReturn;
   const canCancelOpenContract = isOpenContract && canCancelContract;
@@ -337,6 +342,11 @@ export default function Page() {
                       locale={locale}
                       currency={translation.currency}
                       dimensionUnit={translation.productDimensionUnit}
+                      canEditItems={canEditLegacyContractItem}
+                      onEditItem={(next) => {
+                        setItemToUpdate(next);
+                        openItemModal();
+                      }}
                     />
                   )}
                 </section>
@@ -397,6 +407,18 @@ export default function Page() {
           radius="md"
         />
       </DeleteModal>
+
+      {contract ? (
+        <UpdateLegacyItemModal
+          opened={itemModalOpened}
+          onClose={() => {
+            closeItemModal();
+            setItemToUpdate(null);
+          }}
+          contract={contract}
+          item={itemToUpdate}
+        />
+      ) : null}
     </div>
   );
 }
@@ -408,11 +430,15 @@ function ContractItemSections({
   locale,
   currency,
   dimensionUnit,
+  canEditItems,
+  onEditItem,
 }: {
   items: ContractItem[];
   locale: Locale;
   currency: string;
   dimensionUnit: string;
+  canEditItems: boolean;
+  onEditItem: (item: ContractItem) => void;
 }) {
   const { translate } = useI18n();
   const [search, setSearch] = useState("");
@@ -508,6 +534,8 @@ function ContractItemSections({
                 locale={locale}
                 currency={currency}
                 dimensionUnit={dimensionUnit}
+                canEdit={canEditItems && !item.cancelledAt}
+                onEdit={() => onEditItem(item)}
               />
             ))}
           </ItemKindSection>
@@ -576,6 +604,8 @@ function ContractItemCard({
   locale,
   currency,
   dimensionUnit,
+  canEdit,
+  onEdit,
 }: {
   item: ContractItem;
   index: number;
@@ -584,6 +614,8 @@ function ContractItemCard({
   locale: Locale;
   currency: string;
   dimensionUnit: string;
+  canEdit: boolean;
+  onEdit: () => void;
 }) {
   const { translate } = useI18n();
   const lineTitle = item.title?.trim() || "";
@@ -659,14 +691,23 @@ function ContractItemCard({
             </span>
           ) : null}
         </h3>
-        <span
-          className={[
-            "shrink-0 text-sm font-semibold tabular-nums",
-            cancelled ? "text-gray-400 line-through" : "text-gray-900",
-          ].join(" ")}
-        >
-          {lineAmount == null ? translate("Not priced", "غير مسعّر") : formatMoney(lineAmount)}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <span
+            className={[
+              "text-sm font-semibold tabular-nums",
+              cancelled ? "text-gray-400 line-through" : "text-gray-900",
+            ].join(" ")}
+          >
+            {lineAmount == null ? translate("Not priced", "غير مسعّر") : formatMoney(lineAmount)}
+          </span>
+          {canEdit ? (
+            <ActionsMenu>
+              <Menu.Item leftSection={<Pencil size={14} />} onClick={onEdit}>
+                {translate("Edit line", "تعديل البند")}
+              </Menu.Item>
+            </ActionsMenu>
+          ) : null}
+        </div>
       </header>
 
       <div className="flex flex-col gap-3 p-4">

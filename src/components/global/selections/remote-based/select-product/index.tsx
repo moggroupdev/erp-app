@@ -15,6 +15,7 @@ import productsApi from "@/lib/api/products";
 import { queryKeys } from "@/lib/api/query-keys";
 import { staleTimes } from "@/lib/constants/stale-times";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
+import type { ProductSourceType } from "@/lib/constants/enums/product-source-types";
 import type { ProductWithDimensions } from "@/types/product";
 import { ActionIcon, Tooltip } from "@mantine/core";
 import { Package, Table2 } from "lucide-react";
@@ -31,6 +32,8 @@ export type SelectProductProps = Omit<GenericDataSelectProps, "data" | "value" |
   withBrowseModal?: boolean;
   /** Inside the browse modal, show Add Product when the user has `ADD_PRODUCT`. */
   withCreateInBrowse?: boolean;
+  /** When set, search and browse only list products of this source type. */
+  lockedSourceType?: ProductSourceType | null;
 };
 
 function productLabel(product: Pick<SelectableProduct, "code" | "title">) {
@@ -43,6 +46,7 @@ export default function SelectProduct({
   onProductSelect,
   withBrowseModal = false,
   withCreateInBrowse = false,
+  lockedSourceType = null,
   searchable = true,
   clearable = true,
   ...props
@@ -58,7 +62,12 @@ export default function SelectProduct({
   const selectWrapRef = useRef<HTMLDivElement>(null);
 
   const trimmedSearch = debouncedSearch.trim();
-  const listParams = removeEmptyParams({ page: "1", limit: "20", keyword: trimmedSearch });
+  const listParams = removeEmptyParams({
+    page: "1",
+    limit: "20",
+    keyword: trimmedSearch,
+    sourceType: lockedSourceType,
+  });
 
   const productsQuery = useQuery({
     queryKey: queryKeys.products.list(listParams),
@@ -125,6 +134,7 @@ export default function SelectProduct({
 
     const product = products.find((item) => item.code === next) || (selectedProduct?.code === next ? selectedProduct : null);
     if (product) {
+      if (lockedSourceType && product.sourceType !== lockedSourceType) return;
       setSelectedProduct(product);
       onProductSelect?.(product);
     }
@@ -162,6 +172,7 @@ export default function SelectProduct({
   }
 
   function handleBrowseSelect(product: ProductWithDimensions) {
+    if (lockedSourceType && product.sourceType !== lockedSourceType) return;
     setSelectedProduct(product);
     setValue(product.code);
     setSearch("");
@@ -245,6 +256,7 @@ export default function SelectProduct({
         onSelect={handleBrowseSelect}
         initialKeyword={browseKeyword}
         withCreate={withCreateInBrowse}
+        lockedSourceType={lockedSourceType}
       />
     </div>
   );

@@ -146,6 +146,10 @@ export type UpdateLegacyContractDto = Omit<CreateLegacyContractDto, "items"> & {
   items: UpdateLegacyContractItemDto[];
 };
 
+export type UpdateLegacyContractLineDto =
+  | Omit<UpdateLegacyContractProductItemDto, "id">
+  | Omit<UpdateLegacyContractMaterialItemDto, "id">;
+
 export type ValidateLegacyContractDto = Omit<CreateLegacyContractDto, "items"> & {
   contractId?: string;
 };

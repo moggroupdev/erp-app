@@ -17,6 +17,7 @@ import type {
   CreateLegacyContractItemDto,
   UpdateLegacyContractDto,
   UpdateLegacyContractItemDto,
+  UpdateLegacyContractLineDto,
 } from "@/types/contract";
 import type { MaterialUnitConversionSummary } from "@/types/material";
 
@@ -429,7 +430,7 @@ function toCreateItemDto(item: ItemDraft): CreateLegacyContractItemDto {
   };
 }
 
-function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
+export function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
   const base = toCreateItemDto(item);
   if (base.itemType === LINE_ITEM_TYPES.MATERIAL) {
     return {
@@ -448,6 +449,16 @@ function toUpdateItemDto(item: ItemDraft): UpdateLegacyContractItemDto {
       productionFinishedAt: dateOnlyToTwoPmIso(unit.productionFinishedAt),
     })),
   };
+}
+
+export function toUpdateLineDto(item: ItemDraft): UpdateLegacyContractLineDto {
+  const dto = toUpdateItemDto(item);
+  if (dto.itemType === LINE_ITEM_TYPES.MATERIAL) {
+    const { id: _id, ...line } = dto;
+    return line;
+  }
+  const { id: _id, ...line } = dto;
+  return line;
 }
 
 export function buildLegacyContractDto(input: LegacyContractDtoInput): CreateLegacyContractDto {
@@ -524,7 +535,7 @@ export function toLegacyFormInitial(
   };
 }
 
-function toItemDraftFromContract(
+export function toItemDraftFromContract(
   item: ContractItem,
   productsByCode: Map<string, { title: string; sourceType: ProductSourceType; dimensions: ProductDimension[] }>,
   materialsByCode: Map<string, { unitConversions: MaterialUnitConversionSummary[] }>,
