@@ -1,6 +1,7 @@
 import type { Dictionary, PrivateRequest } from "@/types/api";
 import type { PaginatedData } from "@/types/global";
 import type { ProductUnitDetailed, ProductUnitListItem } from "@/types/product-unit";
+import { toDayBoundary } from "@/lib/helpers/datetime-picker";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 
 export type ProductUnitsPrintFilters = {
@@ -15,13 +16,6 @@ export type ProductUnitsPrintFilters = {
   warrantyStartedFrom?: string | null;
   warrantyStartedTo?: string | null;
 };
-
-/** `YYYY-MM-DD` from a date picker to a local start/end-of-day ISO instant. */
-function toDayBoundary(date: string | null | undefined, boundary: "start" | "end") {
-  if (!date) return "";
-  const parsed = new Date(`${date.slice(0, 10)}T${boundary === "start" ? "00:00:00.000" : "23:59:59.999"}`);
-  return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString();
-}
 
 /** Maps UI filter names to the server query params (range ends use the `[gte]` / `[lte]` operators). */
 export function buildProductUnitsFilterParams(filters: ProductUnitsPrintFilters) {

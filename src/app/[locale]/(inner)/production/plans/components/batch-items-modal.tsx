@@ -118,7 +118,7 @@ export default function BatchItemsModal({
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
   const canUpdateItems = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_ITEMS);
-  const canUpdateBatch = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_BATCH);
+  const hasUpdateBatchPermission = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_BATCH);
   const canCarryOver = useHasPermission(PERMISSIONS.CARRY_OVER_PRODUCTION_PLAN_BATCH);
   const canCancel = useHasPermission(PERMISSIONS.CANCEL_PRODUCTION_PLAN_BATCH);
   const canClearFinished = useHasPermission(PERMISSIONS.CLEAR_PRODUCT_UNIT_PRODUCTION_FINISHED_AT);
@@ -129,6 +129,9 @@ export default function BatchItemsModal({
     enabled: opened && !!target?.batchId,
     staleTime: staleTimes.productionPlans,
   });
+
+  // The server rejects any change to a cancelled batch.
+  const canUpdateBatch = hasUpdateBatchPermission && !batchQuery.data?.cancelledAt;
 
   const [unitDrafts, setUnitDrafts] = useState<Record<string, UnitDraft>>({});
   const [materialDrafts, setMaterialDrafts] = useState<Record<string, MaterialDraft>>({});
@@ -310,6 +313,11 @@ export default function BatchItemsModal({
   });
 
   const batch: ProductionPlanBatchDetailed | undefined = batchQuery.data;
+  const hasOpenItems = !!batch && [...batch.items, ...batch.materialItems].some(isOpen);
+  const canSave =
+    canUpdateBatch ||
+    (canUpdateItems && hasOpenItems) ||
+    (canClearFinished && !!batch?.items.some((item) => item.productionFinishedAt));
   const title = batch ? `${batch.reviewNumber} · ${batch.customerName}` : translate("Batch items", "بنود الدفعة");
 
   return (
@@ -637,7 +645,7 @@ export default function BatchItemsModal({
                 </section>
               ) : null}
 
-              {canCarryOver ? (
+              {canCarryOver && hasOpenItems ? (
                 <div className="flex flex-wrap items-end gap-2 rounded-lg bg-gray-50 p-2">
                   <DatePickerInput
                     label={translate("Carry-over delivery date", "تاريخ تسليم الترحيل")}
@@ -652,7 +660,7 @@ export default function BatchItemsModal({
                 </div>
               ) : null}
 
-              {canCancel ? (
+              {canCancel && hasOpenItems ? (
                 <div className="bg-clay-50 flex flex-wrap items-end gap-2 rounded-lg p-2">
                   <Textarea
                     className="min-w-60 flex-1"
@@ -679,7 +687,7 @@ export default function BatchItemsModal({
                 <Button size="xs" variant="default" onClick={onClose}>
                   {translate("Close", "إغلاق")}
                 </Button>
-                {canUpdateItems || canUpdateBatch || canClearFinished ? (
+                {canSave ? (
                   <Button size="xs" color="haze" loading={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
                     {translate("Save changes", "حفظ التغييرات")}
                   </Button>

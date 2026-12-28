@@ -95,7 +95,8 @@ export const queryKeys = {
   },
   productionPlans: {
     all: ["production-plans"] as const,
-    board: (department: string) => [...queryKeys.productionPlans.all, "board", department] as const,
+    board: (department: string, filters: ListFilters) =>
+      [...queryKeys.productionPlans.all, "board", department, filters] as const,
     details: () => [...queryKeys.productionPlans.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.productionPlans.details(), id] as const,
     eligible: (department: string, contractId: string) =>
