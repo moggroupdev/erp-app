@@ -720,7 +720,7 @@ export default function AddBatchModal({
                               {category.lines.map((line) => (
                                 <Table.Tr key={line.contractItemId}>
                                   <Table.Td>
-                                    <div className="font-mono text-gray-500">{line.materialCode}</div>
+                                    <div className="font-mono text-xs text-gray-500">{line.materialCode}</div>
                                     <div>{line.materialTitle}</div>
                                     {line.contractItemTitle?.trim() ? (
                                       <p className="mt-0.5 text-xs leading-relaxed text-gray-600">
