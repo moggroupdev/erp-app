@@ -84,6 +84,7 @@ export default function AddBatchModal({
   const { debouncedValue: keyword, setPendingValue: setKeyword } = useDebouncedState("");
   const [contractId, setContractId] = useState<string | null>(null);
   const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
+  const [currentAction, setCurrentAction] = useState("");
   const [notes, setNotes] = useState("");
   const [selectedUnits, setSelectedUnits] = useState<Set<string>>(new Set());
   const [materialQty, setMaterialQty] = useState<Record<string, number | "">>({});
@@ -109,6 +110,7 @@ export default function AddBatchModal({
     if (!opened) {
       setContractId(null);
       setDeliveryDate(null);
+      setCurrentAction("");
       setNotes("");
       setSelectedUnits(new Set());
       setMaterialQty({});
@@ -308,7 +310,7 @@ export default function AddBatchModal({
           department,
           contractId,
           plannedDeliveryDate: dateOnlyToTwoPmIso(deliveryDate),
-          currentAction: null,
+          currentAction: currentAction.trim() || null,
           notes: notes.trim() || null,
           unitIds,
           materialItems,
@@ -347,12 +349,19 @@ export default function AddBatchModal({
               }
               size="xs"
             />
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-3">
               <DatePickerInput
                 label={translate("Delivery date", "تاريخ التسليم")}
                 placeholder={translate("Select date", "اختر التاريخ")}
                 value={deliveryDate}
                 onChange={setDeliveryDate}
+                size="xs"
+              />
+              <TextInput
+                label={translate("Current action", "الموقف الحالي")}
+                placeholder={translate("Enter current action", "أدخل الموقف الحالي")}
+                value={currentAction}
+                onChange={(event) => setCurrentAction(event.currentTarget.value)}
                 size="xs"
               />
               <TextInput
@@ -594,6 +603,7 @@ export default function AddBatchModal({
                 label={translate("Delivery date", "تاريخ التسليم")}
                 value={deliveryDate ? formatDate(deliveryDate, locale) : translate("No date", "بدون موعد")}
               />
+              <SummaryRow label={translate("Current action", "الموقف الحالي")} value={currentAction.trim() || "-"} />
               <SummaryRow label={translate("Notes", "ملاحظات")} value={notes.trim() || "-"} />
             </div>
 

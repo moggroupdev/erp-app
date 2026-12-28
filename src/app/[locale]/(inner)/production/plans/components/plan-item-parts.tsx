@@ -106,7 +106,7 @@ export function PlanMaterialLabel({
   return (
     <>
       <div className="font-mono text-xs text-gray-500">{line.materialCode}</div>
-      <div>{line.materialTitle}</div>
+      <div className="text-sm">{line.materialTitle}</div>
       {contractItemTitle ? <p className="mt-0.5 text-xs leading-relaxed text-gray-600">{contractItemTitle}</p> : null}
     </>
   );
