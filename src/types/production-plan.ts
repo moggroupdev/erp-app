@@ -54,10 +54,14 @@ export type ProductionPlanBatchUnitItem = {
   productUnitId: string;
   serialNumber: string;
   productionFinishedAt: string | null;
+  contractItemId: string;
+  contractItemTitle: string | null;
+  productDimension: Pick<ProductDimension, "length" | "depth" | "diameter" | "height"> | null;
   productTitle: string;
   productCode: string;
   categoryId: string;
   categoryTitle: string;
+  categoryLegacyCode: string;
   completedAt: string | null;
   cancelledAt: string | null;
   carriedOverAt: string | null;
@@ -67,10 +71,12 @@ export type ProductionPlanBatchUnitItem = {
 export type ProductionPlanBatchMaterialItem = {
   id: string;
   contractItemId: string;
+  contractItemTitle: string | null;
   materialCode: string;
   materialTitle: string;
   categoryId: string;
   categoryTitle: string;
+  categoryLegacyCode: string;
   quantity: number;
   completedQuantity: number | null;
   unitOfMeasurementSelected: MaterialUnit;

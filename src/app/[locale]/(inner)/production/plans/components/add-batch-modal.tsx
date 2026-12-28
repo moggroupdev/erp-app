@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Checkbox, CloseButton, NumberInput, Table, TextInput } from "@mantine/core";
-import { Search } from "lucide-react";
+import { Badge, Button, Checkbox, NumberInput, Table, TextInput } from "@mantine/core";
 import DataSelect from "@/components/ui/data-select";
 import DatePickerInput from "@/components/ui/date-picker-input";
 import ErrorAlert from "@/components/ui/error-alert";
@@ -19,127 +18,37 @@ import type { ProductionSubDepartment } from "@/lib/constants/enums/production-s
 import { staleTimes } from "@/lib/constants/stale-times";
 import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import { formatDate } from "@/lib/helpers/date-formaters";
-import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import type { ProductionPlanEligible } from "@/types/production-plan";
+import {
+  countGroupResults,
+  filterMaterialGroups,
+  filterProductGroups,
+  groupMaterials,
+  groupUnits,
+  sortByLegacyCode,
+} from "./plan-item-groups";
+import {
+  CELL_INPUT_STYLES,
+  focusCellInput,
+  INPUT_CELL_CLASS_NAME,
+  PlanItemSearch,
+  PlanMaterialLabel,
+  PlanProductHeading,
+  TABLE_CLASS_NAME,
+} from "./plan-item-parts";
 
 type EligibleUnit = ProductionPlanEligible["units"][number];
-type EligibleMaterial = ProductionPlanEligible["materials"][number];
-
-// `!` is needed because Mantine's unlayered cell padding overrides Tailwind utilities.
-const TABLE_CLASS_NAME = "w-full table-fixed text-xs [&_td]:align-top [&_th]:py-1.5! [&_th]:text-xs";
-// Spreadsheet-style cell: the input has no border, the whole cell is tinted on focus.
-const INPUT_CELL_CLASS_NAME = "cursor-text transition-colors focus-within:bg-teal-50/60";
-const CELL_INPUT_STYLES = {
-  input: { minHeight: 0, height: "auto", padding: 0, border: 0, fontSize: "inherit", lineHeight: "inherit" },
-} as const;
-
-type ProductGroup = {
-  contractItemId: string;
-  contractItemTitle: string | null;
-  productDimension: EligibleUnit["productDimension"];
-  productCode: string;
-  productTitle: string;
-  units: EligibleUnit[];
-  allUnits: EligibleUnit[];
-  unitsFiltered: boolean;
-};
-
-type ProductCategoryGroup = {
-  categoryId: string;
-  categoryTitle: string;
-  categoryLegacyCode: string;
-  products: ProductGroup[];
-};
-
-type MaterialCategoryGroup = {
-  categoryId: string;
-  categoryTitle: string;
-  categoryLegacyCode: string;
-  lines: EligibleMaterial[];
-};
 
 type CategoryTotal = {
   categoryId: string;
   categoryTitle: string;
   quantityLabel: string;
 };
-
-function sortByLegacyCode<T extends { categoryLegacyCode: string; categoryTitle: string }>(groups: T[]) {
-  return groups.sort(
-    (a, b) => a.categoryLegacyCode.localeCompare(b.categoryLegacyCode) || a.categoryTitle.localeCompare(b.categoryTitle),
-  );
-}
-
-function groupUnits(units: EligibleUnit[]): ProductCategoryGroup[] {
-  const categories = new Map<string, ProductCategoryGroup>();
-  for (const unit of units) {
-    let category = categories.get(unit.categoryId);
-    if (!category) {
-      category = {
-        categoryId: unit.categoryId,
-        categoryTitle: unit.categoryTitle,
-        categoryLegacyCode: unit.categoryLegacyCode,
-        products: [],
-      };
-      categories.set(unit.categoryId, category);
-    }
-    let product = category.products.find((line) => line.contractItemId === unit.contractItemId);
-    if (!product) {
-      product = {
-        contractItemId: unit.contractItemId,
-        contractItemTitle: unit.contractItemTitle,
-        productDimension: unit.productDimension,
-        productCode: unit.productCode,
-        productTitle: unit.productTitle,
-        units: [],
-        allUnits: [],
-        unitsFiltered: false,
-      };
-      category.products.push(product);
-    }
-    product.units.push(unit);
-  }
-
-  return sortByLegacyCode([...categories.values()]).map((category) => ({
-    ...category,
-    products: category.products
-      .sort((a, b) => a.productTitle.localeCompare(b.productTitle) || a.productCode.localeCompare(b.productCode))
-      .map((product) => ({
-        ...product,
-        units: [...product.units].sort((a, b) => a.serialNumber.localeCompare(b.serialNumber)),
-        allUnits: [...product.units].sort((a, b) => a.serialNumber.localeCompare(b.serialNumber)),
-      })),
-  }));
-}
-
-function groupMaterials(lines: EligibleMaterial[]): MaterialCategoryGroup[] {
-  const categories = new Map<string, MaterialCategoryGroup>();
-  for (const line of lines) {
-    let category = categories.get(line.categoryId);
-    if (!category) {
-      category = {
-        categoryId: line.categoryId,
-        categoryTitle: line.categoryTitle,
-        categoryLegacyCode: line.categoryLegacyCode,
-        lines: [],
-      };
-      categories.set(line.categoryId, category);
-    }
-    category.lines.push(line);
-  }
-
-  return sortByLegacyCode([...categories.values()]).map((category) => ({
-    ...category,
-    lines: [...category.lines].sort(
-      (a, b) => a.materialTitle.localeCompare(b.materialTitle) || a.materialCode.localeCompare(b.materialCode),
-    ),
-  }));
-}
 
 function formatMaterialParts(parts: Map<MaterialUnit, number>, locale: Locale) {
   const entries = [...parts.entries()].filter(([, quantity]) => quantity !== 0).sort((a, b) => a[0].localeCompare(b[0]));
@@ -149,43 +58,6 @@ function formatMaterialParts(parts: Map<MaterialUnit, number>, locale: Locale) {
 
 function selectableUnitIds(units: EligibleUnit[]) {
   return units.filter((unit) => !unit.alreadyPlanned).map((unit) => unit.id);
-}
-
-function haystackIncludes(query: string, values: Array<string | null | undefined>) {
-  return values.map(normalizeSearchText).join(" ").includes(query);
-}
-
-function filterProductGroups(groups: ProductCategoryGroup[], query: string): ProductCategoryGroup[] {
-  if (!query) return groups;
-  return groups
-    .map((category) => ({
-      ...category,
-      products: category.products.flatMap((product) => {
-        const lineMatches = haystackIncludes(query, [
-          product.contractItemTitle,
-          product.productTitle,
-          product.productCode,
-          category.categoryTitle,
-        ]);
-        if (lineMatches) return [{ ...product, units: product.allUnits, unitsFiltered: false }];
-        const matchedUnits = product.allUnits.filter((unit) => normalizeSearchText(unit.serialNumber).includes(query));
-        if (matchedUnits.length === 0) return [];
-        return [{ ...product, units: matchedUnits, unitsFiltered: matchedUnits.length !== product.allUnits.length }];
-      }),
-    }))
-    .filter((category) => category.products.length > 0);
-}
-
-function filterMaterialGroups(groups: MaterialCategoryGroup[], query: string): MaterialCategoryGroup[] {
-  if (!query) return groups;
-  return groups
-    .map((category) => ({
-      ...category,
-      lines: category.lines.filter((line) =>
-        haystackIncludes(query, [line.contractItemTitle, line.materialTitle, line.materialCode, category.categoryTitle]),
-      ),
-    }))
-    .filter((category) => category.lines.length > 0);
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
@@ -206,7 +78,7 @@ export default function AddBatchModal({
   department: ProductionSubDepartment;
   onClose: () => void;
 }) {
-  const { locale, translate, translation } = useI18n();
+  const { locale, translate } = useI18n();
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
   const { debouncedValue: keyword, setPendingValue: setKeyword } = useDebouncedState("");
@@ -280,9 +152,7 @@ export default function AddBatchModal({
     () => filterMaterialGroups(materialGroups, normalizedItemQuery),
     [materialGroups, normalizedItemQuery],
   );
-  const visibleResultCount =
-    visibleProductGroups.reduce((sum, category) => sum + category.products.length, 0) +
-    visibleMaterialGroups.reduce((sum, category) => sum + category.lines.length, 0);
+  const visibleResultCount = countGroupResults(visibleProductGroups, visibleMaterialGroups);
   const hasEligibleItems = productGroups.length > 0 || materialGroups.length > 0;
 
   const selectedUnitCount = useMemo(() => {
@@ -510,36 +380,7 @@ export default function AddBatchModal({
                 ) : null}
 
                 {hasEligibleItems ? (
-                  <div className="flex flex-col gap-2 border-t border-gray-100 pt-2">
-                    <TextInput
-                      value={itemSearch}
-                      onChange={(event) => setItemSearch(event.currentTarget.value)}
-                      placeholder={translate(
-                        "Search by name, code, or serial number",
-                        "ابحث بالاسم أو الكود أو الرقم المسلسل",
-                      )}
-                      aria-label={translate("Search contract items", "البحث في بنود العقد")}
-                      leftSection={<Search size={14} />}
-                      rightSection={
-                        itemSearch ? (
-                          <CloseButton
-                            size="sm"
-                            onClick={() => setItemSearch("")}
-                            aria-label={translate("Clear search", "مسح البحث")}
-                          />
-                        ) : null
-                      }
-                      size="xs"
-                      className="w-full"
-                    />
-                    {isSearchingItems ? (
-                      <span className="text-xs text-gray-500 tabular-nums">
-                        {visibleResultCount === 1
-                          ? translate("1 result", "نتيجة واحدة")
-                          : translate(`${visibleResultCount} results`, `${visibleResultCount} نتائج`)}
-                      </span>
-                    ) : null}
-                  </div>
+                  <PlanItemSearch value={itemSearch} onChange={setItemSearch} resultCount={visibleResultCount} />
                 ) : null}
 
                 {isSearchingItems && visibleResultCount === 0 ? (
@@ -594,40 +435,23 @@ export default function AddBatchModal({
                                 className={`overflow-hidden rounded-lg border border-gray-100 ${fullyPlanned ? "bg-gray-50/60 opacity-70" : "bg-white"}`}
                               >
                                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 px-2.5 py-2.5">
-                                  <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-x-1.5 text-gray-500">
-                                      <span className="font-mono">{product.productCode}</span>
-                                      {!fullyPlanned ? (
-                                        <>
-                                          <span className="text-gray-300">·</span>
-                                          <span>
-                                            {product.unitsFiltered
-                                              ? translate(
-                                                  `${product.units.length} of ${product.allUnits.length} units match`,
-                                                  `${product.units.length} من ${product.allUnits.length} وحدات مطابقة`,
-                                                )
-                                              : translate(
-                                                  `${productSelectedCount}/${productSelectableIds.length} units`,
-                                                  `${productSelectedCount}/${productSelectableIds.length} وحدة`,
-                                                )}
-                                          </span>
-                                        </>
-                                      ) : null}
-                                    </div>
-                                    <div className="mt-1 flex flex-wrap items-center gap-x-2">
-                                      <span className={`font-semibold ${fullyPlanned ? "text-gray-500" : "text-gray-900"}`}>
-                                        {product.productTitle}
-                                      </span>
-                                      <span className="text-gray-500">
-                                        {formatDimensionLabel(product.productDimension, translation.productDimensionUnit)}
-                                      </span>
-                                    </div>
-                                    {product.contractItemTitle?.trim() ? (
-                                      <p className="mt-1 text-xs leading-relaxed text-gray-600">
-                                        {product.contractItemTitle.trim()}
-                                      </p>
-                                    ) : null}
-                                  </div>
+                                  <PlanProductHeading
+                                    product={product}
+                                    muted={fullyPlanned}
+                                    meta={
+                                      fullyPlanned
+                                        ? null
+                                        : product.unitsFiltered
+                                          ? translate(
+                                              `${product.units.length} of ${product.allUnits.length} units match`,
+                                              `${product.units.length} من ${product.allUnits.length} وحدات مطابقة`,
+                                            )
+                                          : translate(
+                                              `${productSelectedCount}/${productSelectableIds.length} units`,
+                                              `${productSelectedCount}/${productSelectableIds.length} وحدة`,
+                                            )
+                                    }
+                                  />
                                   <div className="flex items-center gap-2">
                                     {fullyPlanned ? (
                                       <Badge size="xs" variant="light" color="gray" className="normal-case">
@@ -720,22 +544,13 @@ export default function AddBatchModal({
                               {category.lines.map((line) => (
                                 <Table.Tr key={line.contractItemId}>
                                   <Table.Td>
-                                    <div className="font-mono text-xs text-gray-500">{line.materialCode}</div>
-                                    <div>{line.materialTitle}</div>
-                                    {line.contractItemTitle?.trim() ? (
-                                      <p className="mt-0.5 text-xs leading-relaxed text-gray-600">
-                                        {line.contractItemTitle.trim()}
-                                      </p>
-                                    ) : null}
+                                    <PlanMaterialLabel line={line} />
                                   </Table.Td>
                                   <Table.Td>
                                     {formatQuantity(line.remainingQuantity)}{" "}
                                     {getMaterialUnitLabel(line.unitOfMeasurementSelected, locale)}
                                   </Table.Td>
-                                  <Table.Td
-                                    className={INPUT_CELL_CLASS_NAME}
-                                    onClick={(event) => event.currentTarget.querySelector("input")?.focus()}
-                                  >
+                                  <Table.Td className={INPUT_CELL_CLASS_NAME} onClick={focusCellInput}>
                                     <NumberInput
                                       variant="unstyled"
                                       radius={0}
