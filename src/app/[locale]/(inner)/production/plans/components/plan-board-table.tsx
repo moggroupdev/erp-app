@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { Table } from "@mantine/core";
+import { Table, Tooltip } from "@mantine/core";
 import ProtectedLink from "@/components/ui/protected-link";
 import {
   getProductionPlanBatchStatusFilterLabel,
@@ -11,6 +11,7 @@ import {
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getSemanticStatusColors } from "@/lib/constants/status-colors";
 import { formatDate } from "@/lib/helpers/date-formaters";
+import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionPlanBoard, ProductionPlanBoardRow } from "@/types/production-plan";
 import { formatPlanProgress, isProgressComplete } from "./format-plan-qty";
@@ -44,6 +45,11 @@ function headerAlignStyle(): CSSProperties {
   return { textAlign: "center", verticalAlign: "middle" };
 }
 
+function isStartAligned(column: PlanMatrixColumn) {
+  if (column.kind === "identity") return column.key === "customerName" || column.key === "currentAction";
+  return column.kind === "meta" && column.key === "notes";
+}
+
 function cellGridClass(isFirstCell: boolean) {
   if (isFirstCell) {
     return "shadow-[inset_1px_-1px_0_0_var(--mantine-color-gray-3),inset_-1px_0_0_0_var(--mantine-color-gray-3)] rtl:shadow-[inset_-1px_-1px_0_0_var(--mantine-color-gray-3),inset_1px_0_0_0_var(--mantine-color-gray-3)]";
@@ -65,16 +71,27 @@ function cellProgress(row: ProductionPlanBoardRow, column: PlanMatrixColumn) {
   return undefined;
 }
 
-function BatchStatusBadge({ row }: { row: ProductionPlanBoardRow }) {
+function BatchStatusText({ row }: { row: ProductionPlanBoardRow }) {
   const { locale } = useI18n();
   const status = row.overdue ? PRODUCTION_PLAN_BATCH_STATUS_FILTERS.OVERDUE : row.state;
-  const colors = getSemanticStatusColors(PRODUCTION_PLAN_BATCH_STATUS_SEMANTIC[status]);
+  const { textClass } = getSemanticStatusColors(PRODUCTION_PLAN_BATCH_STATUS_SEMANTIC[status]);
   return (
-    <span className={`rounded-full px-2 py-0.5 font-semibold whitespace-nowrap ${colors.surfaceClass} ${colors.textClass}`}>
+    <span className={`font-semibold whitespace-nowrap ${textClass}`}>
       {getProductionPlanBatchStatusFilterLabel(status, locale)}
     </span>
   );
 }
+
+/** One-line text cut to the column width, with the full text in a tooltip. */
+function TruncatedText({ text, className }: { text: string | null; className: string }) {
+  if (!text) return null;
+  return (
+    <Tooltip label={<span className="whitespace-pre-wrap">{text}</span>} multiline maw={320} withArrow>
+      <span className={`block truncate ${className}`}>{text}</span>
+    </Tooltip>
+  );
+}
+
 function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): PlanCellTarget | null {
   if (!cellProgress(row, column)) return null;
   if (column.kind === "category") return { batchId: row.id, group: column.group, categoryId: column.column.id };
@@ -84,6 +101,7 @@ function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): Pla
 
 function bodyCellBgClass(row: ProductionPlanBoardRow, column: PlanMatrixColumn, clickable: boolean) {
   if (column.kind === "total") {
+    if (row.overdue) return "bg-ochre-100 text-ochre-700 font-bold group-hover:bg-ochre-200";
     return `bg-gray-100 font-bold group-hover:bg-gray-200${clickable ? " hover:!bg-gray-300" : ""}`;
   }
   if (row.overdue) {
@@ -93,18 +111,18 @@ function bodyCellBgClass(row: ProductionPlanBoardRow, column: PlanMatrixColumn, 
 }
 
 function cellText(row: ProductionPlanBoardRow, column: PlanMatrixColumn, locale: ReturnType<typeof useI18n>["locale"]) {
-  if (column.kind === "identity" && column.key === "currentAction") return row.currentAction ?? "";
   if (column.kind === "category") {
     const cells = column.group === "products" ? row.products : row.materials;
     return formatPlanProgress(cells[column.column.id], locale);
   }
-  if (column.kind === "total") return `${row.grandTotal.completed}/${row.grandTotal.total}`;
+  if (column.kind === "total") {
+    return `${formatQuantity(row.grandTotal.completed)}/${formatQuantity(row.grandTotal.total)}`;
+  }
   if (column.kind === "meta") {
     if (column.key === "plannedDeliveryDate")
       return row.plannedDeliveryDate ? formatDate(row.plannedDeliveryDate, locale) : "";
     if (column.key === "weekNumber") return row.weekNumber == null ? "" : String(row.weekNumber);
     if (column.key === "completedPercent") return `${row.completedPercent}%`;
-    return row.notes ?? "";
   }
   return "";
 }
@@ -165,7 +183,7 @@ export default function PlanBoardTable({
                   return (
                     <Table.Td
                       key={index}
-                      className={`text-xs transition-colors ${column.kind === "identity" && column.key === "customerName" ? "text-start" : "text-center"} align-middle ${bodyCellBgClass(
+                      className={`text-xs transition-colors ${isStartAligned(column) ? "text-start" : "text-center"} align-middle ${bodyCellBgClass(
                         row,
                         column,
                         clickable,
@@ -192,26 +210,13 @@ export default function PlanBoardTable({
                           {row.customerName}
                         </ProtectedLink>
                       ) : column.kind === "meta" && column.key === "status" ? (
-                        <BatchStatusBadge row={row} />
+                        <BatchStatusText row={row} />
+                      ) : column.kind === "identity" && column.key === "currentAction" ? (
+                        <TruncatedText text={row.currentAction} className="max-w-32" />
+                      ) : column.kind === "meta" && column.key === "notes" ? (
+                        <TruncatedText text={row.notes} className="max-w-40" />
                       ) : (
-                        <span
-                          className={
-                            column.kind === "meta" && column.key === "notes"
-                              ? "block max-w-40 truncate"
-                              : column.kind === "identity" && column.key === "currentAction"
-                                ? "block max-w-32 truncate"
-                                : isProgressComplete(cellProgress(row, column))
-                                  ? "text-teal-700"
-                                  : ""
-                          }
-                          title={
-                            column.kind === "identity" && column.key === "currentAction"
-                              ? (row.currentAction ?? undefined)
-                              : column.kind === "meta" && column.key === "notes"
-                                ? (row.notes ?? undefined)
-                                : undefined
-                          }
-                        >
+                        <span className={isProgressComplete(cellProgress(row, column)) ? "text-teal-700" : ""}>
                           {cellText(row, column, locale)}
                         </span>
                       )}
