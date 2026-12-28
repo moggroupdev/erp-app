@@ -19,6 +19,7 @@ import type { ProductionSubDepartment } from "@/lib/constants/enums/production-s
 import { staleTimes } from "@/lib/constants/stale-times";
 import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import { formatDate } from "@/lib/helpers/date-formaters";
+import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
@@ -29,9 +30,18 @@ import type { ProductionPlanEligible } from "@/types/production-plan";
 type EligibleUnit = ProductionPlanEligible["units"][number];
 type EligibleMaterial = ProductionPlanEligible["materials"][number];
 
+// `!` is needed because Mantine's unlayered cell padding overrides Tailwind utilities.
+const TABLE_CLASS_NAME = "w-full table-fixed text-xs [&_td]:align-top [&_th]:py-1.5! [&_th]:text-xs";
+// Spreadsheet-style cell: the input has no border, the whole cell is tinted on focus.
+const INPUT_CELL_CLASS_NAME = "cursor-text transition-colors focus-within:bg-teal-50/60";
+const CELL_INPUT_STYLES = {
+  input: { minHeight: 0, height: "auto", padding: 0, border: 0, fontSize: "inherit", lineHeight: "inherit" },
+} as const;
+
 type ProductGroup = {
   contractItemId: string;
   contractItemTitle: string | null;
+  productDimension: EligibleUnit["productDimension"];
   productCode: string;
   productTitle: string;
   units: EligibleUnit[];
@@ -83,6 +93,7 @@ function groupUnits(units: EligibleUnit[]): ProductCategoryGroup[] {
       product = {
         contractItemId: unit.contractItemId,
         contractItemTitle: unit.contractItemTitle,
+        productDimension: unit.productDimension,
         productCode: unit.productCode,
         productTitle: unit.productTitle,
         units: [],
@@ -195,7 +206,7 @@ export default function AddBatchModal({
   department: ProductionSubDepartment;
   onClose: () => void;
 }) {
-  const { locale, translate } = useI18n();
+  const { locale, translate, translation } = useI18n();
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
   const { debouncedValue: keyword, setPendingValue: setKeyword } = useDebouncedState("");
@@ -582,12 +593,9 @@ export default function AddBatchModal({
                                 key={product.contractItemId}
                                 className={`overflow-hidden rounded-lg border border-gray-100 ${fullyPlanned ? "bg-gray-50/60 opacity-70" : "bg-white"}`}
                               >
-                                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 px-2 py-1.5">
+                                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 px-2.5 py-2.5">
                                   <div className="min-w-0">
-                                    <div className={`font-semibold ${fullyPlanned ? "text-gray-500" : "text-gray-900"}`}>
-                                      {product.productTitle}
-                                    </div>
-                                    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-gray-500">
+                                    <div className="flex flex-wrap items-center gap-x-1.5 text-gray-500">
                                       <span className="font-mono">{product.productCode}</span>
                                       {!fullyPlanned ? (
                                         <>
@@ -606,8 +614,16 @@ export default function AddBatchModal({
                                         </>
                                       ) : null}
                                     </div>
+                                    <div className="mt-1 flex flex-wrap items-center gap-x-2">
+                                      <span className={`font-semibold ${fullyPlanned ? "text-gray-500" : "text-gray-900"}`}>
+                                        {product.productTitle}
+                                      </span>
+                                      <span className="text-gray-500">
+                                        {formatDimensionLabel(product.productDimension, translation.productDimensionUnit)}
+                                      </span>
+                                    </div>
                                     {product.contractItemTitle?.trim() ? (
-                                      <p className="mt-1 text-sm leading-relaxed text-gray-600">
+                                      <p className="mt-1 text-xs leading-relaxed text-gray-600">
                                         {product.contractItemTitle.trim()}
                                       </p>
                                     ) : null}
@@ -624,14 +640,18 @@ export default function AddBatchModal({
                                         checked={productAllSelected}
                                         indeterminate={visibleSelectedCount > 0 && !productAllSelected}
                                         onChange={(event) => toggleUnits(visibleSelectableIds, event.currentTarget.checked)}
-                                        aria-label={translate("Select product units", "تحديد وحدات المنتج")}
+                                        label={translate("Select all", "تحديد الكل")}
+                                        aria-label={translate(
+                                          `Select all units of ${product.productTitle}`,
+                                          `تحديد الكل من وحدات ${product.productTitle}`,
+                                        )}
                                       />
                                     )}
                                   </div>
                                 </div>
                                 <div className="overflow-x-auto">
                                   <Table
-                                    className="w-full table-fixed text-xs"
+                                    className={TABLE_CLASS_NAME}
                                     horizontalSpacing="xs"
                                     verticalSpacing={4}
                                     withColumnBorders
@@ -653,6 +673,7 @@ export default function AddBatchModal({
                                           >
                                             <Table.Td>
                                               <Checkbox
+                                                className="mt-0.5"
                                                 size="xs"
                                                 color="haze"
                                                 checked={disabled || selectedUnits.has(unit.id)}
@@ -687,16 +708,11 @@ export default function AddBatchModal({
                       <div key={category.categoryId} className="overflow-hidden rounded-lg border border-gray-100">
                         <div className="bg-gray-50 px-2 py-1.5 font-semibold text-gray-800">{category.categoryTitle}</div>
                         <div className="overflow-x-auto">
-                          <Table
-                            className="w-full table-fixed text-xs"
-                            horizontalSpacing="xs"
-                            verticalSpacing={4}
-                            withColumnBorders
-                          >
+                          <Table className={TABLE_CLASS_NAME} horizontalSpacing="xs" verticalSpacing={4} withColumnBorders>
                             <Table.Thead>
                               <Table.Tr>
-                                <Table.Th className="w-[40%]">{translate("Material", "المادة")}</Table.Th>
-                                <Table.Th className="w-[25%]">{translate("Remaining", "المتبقي")}</Table.Th>
+                                <Table.Th className="w-[50%]">{translate("Material", "المادة")}</Table.Th>
+                                <Table.Th className="w-[15%]">{translate("Remaining", "المتبقي")}</Table.Th>
                                 <Table.Th>{translate("Plan quantity", "كمية التخطيط")}</Table.Th>
                               </Table.Tr>
                             </Table.Thead>
@@ -704,10 +720,10 @@ export default function AddBatchModal({
                               {category.lines.map((line) => (
                                 <Table.Tr key={line.contractItemId}>
                                   <Table.Td>
+                                    <div className="font-mono text-gray-500">{line.materialCode}</div>
                                     <div>{line.materialTitle}</div>
-                                    <span className="font-mono text-gray-500">{line.materialCode}</span>
                                     {line.contractItemTitle?.trim() ? (
-                                      <p className="mt-0.5 text-sm leading-relaxed text-gray-600">
+                                      <p className="mt-0.5 text-xs leading-relaxed text-gray-600">
                                         {line.contractItemTitle.trim()}
                                       </p>
                                     ) : null}
@@ -716,9 +732,15 @@ export default function AddBatchModal({
                                     {formatQuantity(line.remainingQuantity)}{" "}
                                     {getMaterialUnitLabel(line.unitOfMeasurementSelected, locale)}
                                   </Table.Td>
-                                  <Table.Td>
+                                  <Table.Td
+                                    className={INPUT_CELL_CLASS_NAME}
+                                    onClick={(event) => event.currentTarget.querySelector("input")?.focus()}
+                                  >
                                     <NumberInput
-                                      size="xs"
+                                      variant="unstyled"
+                                      radius={0}
+                                      hideControls
+                                      styles={CELL_INPUT_STYLES}
                                       min={0}
                                       max={line.remainingQuantity}
                                       placeholder={translate("Enter quantity", "أدخل الكمية")}
@@ -765,7 +787,7 @@ export default function AddBatchModal({
                 <div className="bg-gray-50 px-2 py-1.5 font-semibold text-gray-800">
                   {translate("Product categories", "فئات المنتجات")}
                 </div>
-                <Table className="w-full table-fixed text-xs" horizontalSpacing="xs" verticalSpacing={4} withColumnBorders>
+                <Table className={TABLE_CLASS_NAME} horizontalSpacing="xs" verticalSpacing={4} withColumnBorders>
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th className="w-[70%]">{translate("Category", "الفئة")}</Table.Th>
@@ -793,7 +815,7 @@ export default function AddBatchModal({
                 <div className="bg-gray-50 px-2 py-1.5 font-semibold text-gray-800">
                   {translate("Material categories", "فئات المواد")}
                 </div>
-                <Table className="w-full table-fixed text-xs" horizontalSpacing="xs" verticalSpacing={4} withColumnBorders>
+                <Table className={TABLE_CLASS_NAME} horizontalSpacing="xs" verticalSpacing={4} withColumnBorders>
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th className="w-[70%]">{translate("Category", "الفئة")}</Table.Th>

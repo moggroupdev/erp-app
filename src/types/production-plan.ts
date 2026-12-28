@@ -1,5 +1,6 @@
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
+import type { ProductDimension } from "@/types/product";
 
 export type ProductionPlanQtyPart = {
   unit: MaterialUnit;
@@ -116,6 +117,7 @@ export type ProductionPlanEligible = {
     serialNumber: string;
     contractItemId: string;
     contractItemTitle: string | null;
+    productDimension: Pick<ProductDimension, "length" | "depth" | "diameter" | "height">;
     productCode: string;
     productTitle: string;
     categoryId: string;
