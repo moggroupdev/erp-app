@@ -43,7 +43,7 @@ import { ProductUnitStateBadge, WarrantyStatusBadge } from "./components/product
 import PrintProductUnitsModal from "./components/print-product-units-modal";
 
 const PAGE_TITLE = { en: "Product Units", ar: "المعدّات" };
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 30;
 const DEFAULT_SORT = "-createdAt";
 
 const SORT_OPTIONS = [

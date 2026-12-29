@@ -1,15 +1,13 @@
+import type { ProductionPlanBatchState } from "@/lib/constants/enums/derived/production-plan-batch-statuses";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
 import type { ProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
+import type { ProductDimension } from "@/types/product";
 
-export type ProductionPlanQtyPart = {
+/** Completed over planned quantity for one unit of measurement. */
+export type ProductionPlanProgressPart = {
   unit: MaterialUnit;
-  quantity: number;
-};
-
-export type ProductionPlanQty = {
-  quantity: number | null;
-  unit: MaterialUnit | null;
-  parts: ProductionPlanQtyPart[] | null;
+  completed: number;
+  total: number;
 };
 
 export type ProductionPlanCategoryColumn = {
@@ -27,15 +25,15 @@ export type ProductionPlanBoardRow = {
   customerName: string;
   plannedDeliveryDate: string | null;
   weekNumber: number | null;
-  deliveredPercent: number;
+  completedPercent: number;
   notes: string | null;
   currentAction: string | null;
+  state: ProductionPlanBatchState;
   overdue: boolean;
-  products: Record<string, ProductionPlanQty>;
-  productsTotal: ProductionPlanQty;
-  materials: Record<string, ProductionPlanQty>;
-  materialsTotal: ProductionPlanQty;
-  grandTotal: number;
+  products: Record<string, ProductionPlanProgressPart[]>;
+  materials: Record<string, ProductionPlanProgressPart[]>;
+  /** Counts plan rows (units and material lines), not material quantities. */
+  grandTotal: { completed: number; total: number };
 };
 
 export type ProductionPlanBoard = {
@@ -53,10 +51,14 @@ export type ProductionPlanBatchUnitItem = {
   productUnitId: string;
   serialNumber: string;
   productionFinishedAt: string | null;
+  contractItemId: string;
+  contractItemTitle: string | null;
+  productDimension: Pick<ProductDimension, "length" | "depth" | "diameter" | "height"> | null;
   productTitle: string;
   productCode: string;
   categoryId: string;
   categoryTitle: string;
+  categoryLegacyCode: string;
   completedAt: string | null;
   cancelledAt: string | null;
   carriedOverAt: string | null;
@@ -66,10 +68,12 @@ export type ProductionPlanBatchUnitItem = {
 export type ProductionPlanBatchMaterialItem = {
   id: string;
   contractItemId: string;
+  contractItemTitle: string | null;
   materialCode: string;
   materialTitle: string;
   categoryId: string;
   categoryTitle: string;
+  categoryLegacyCode: string;
   quantity: number;
   completedQuantity: number | null;
   unitOfMeasurementSelected: MaterialUnit;
@@ -116,6 +120,7 @@ export type ProductionPlanEligible = {
     serialNumber: string;
     contractItemId: string;
     contractItemTitle: string | null;
+    productDimension: Pick<ProductDimension, "length" | "depth" | "diameter" | "height">;
     productCode: string;
     productTitle: string;
     categoryId: string;

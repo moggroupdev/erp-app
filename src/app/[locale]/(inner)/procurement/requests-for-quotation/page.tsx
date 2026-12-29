@@ -34,7 +34,7 @@ import type { RequestForQuotationListItem } from "@/types/request-for-quotation"
 import { getRequestForQuotationStatus, getRequestForQuotationStatusLabel } from "./helpers";
 
 const PAGE_TITLE = { en: "Requests for Quotation", ar: "طلبات عروض الأسعار" };
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

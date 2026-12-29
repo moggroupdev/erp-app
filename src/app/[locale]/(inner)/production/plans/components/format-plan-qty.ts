@@ -1,25 +1,20 @@
 import type { Locale } from "@/lib/i18n/config";
-import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
+import { getMaterialUnitLabel, MATERIAL_UNITS } from "@/lib/constants/enums/material-units";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
-import type { ProductionPlanQty } from "@/types/production-plan";
+import type { ProductionPlanProgressPart } from "@/types/production-plan";
 
-export function formatPlanQty(cell: ProductionPlanQty | undefined, locale: Locale, options?: { blankZero?: boolean }) {
-  if (!cell) return options?.blankZero ? "" : formatQuantity(0);
-
-  if (cell.parts && cell.parts.length > 0) {
-    return cell.parts.map((part) => `${formatQuantity(part.quantity)} ${getMaterialUnitLabel(part.unit, locale)}`).join(", ");
-  }
-
-  const quantity = cell.quantity ?? 0;
-  if (options?.blankZero && quantity === 0) return "";
-  if (cell.unit && cell.unit !== "count") {
-    return `${formatQuantity(quantity)} ${getMaterialUnitLabel(cell.unit, locale)}`;
-  }
-  return formatQuantity(quantity);
+/** Completed over total, e.g. `3/4`. The unit is shown unless the only unit is a plain count. */
+export function formatPlanProgress(parts: ProductionPlanProgressPart[] | undefined, locale: Locale) {
+  if (!parts) return "";
+  const hideUnit = parts.length === 1 && parts[0].unit === MATERIAL_UNITS.COUNT;
+  return parts
+    .map((part) => {
+      const progress = `${formatQuantity(part.completed)}/${formatQuantity(part.total)}`;
+      return hideUnit ? progress : `${progress} ${getMaterialUnitLabel(part.unit, locale)}`;
+    })
+    .join(", ");
 }
 
-export function hasPlanQty(cell: ProductionPlanQty | undefined) {
-  if (!cell) return false;
-  if (cell.parts && cell.parts.length > 0) return cell.parts.some((part) => part.quantity !== 0);
-  return (cell.quantity ?? 0) !== 0;
+export function isProgressComplete(parts: { completed: number; total: number }[] | undefined) {
+  return !!parts && parts.length > 0 && parts.every((part) => part.completed >= part.total);
 }

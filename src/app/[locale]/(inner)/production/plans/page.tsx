@@ -13,33 +13,46 @@ import ErrorSection from "@/components/ui/sections/error";
 import LoadingSection from "@/components/ui/sections/loading";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
-import productionPlansApi from "@/lib/api/production-plans";
+import productionPlansApi, { type ProductionPlanBoardFilters } from "@/lib/api/production-plans";
 import { queryKeys } from "@/lib/api/query-keys";
-import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import {
-  isValidProductionSubDepartment,
-  PRODUCTION_KIND_PRODUCTION_SUB_DEPARTMENT_VALUES,
-  type ProductionSubDepartment,
-} from "@/lib/constants/enums/production-sub-departments";
+  isValidProductionPlanBatchStatusFilter,
+  PRODUCTION_PLAN_BATCH_STATUS_FILTERS,
+} from "@/lib/constants/enums/derived/production-plan-batch-statuses";
+import { PERMISSIONS } from "@/lib/constants/enums/permissions";
+import { isValidProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
 import { staleTimes } from "@/lib/constants/stale-times";
+import { toDatePickerValue } from "@/lib/helpers/datetime-picker";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n } from "@/lib/i18n/hooks";
 import AddBatchModal from "./components/add-batch-modal";
 import BatchItemsModal from "./components/batch-items-modal";
+import BoardFilters from "./components/board-filters";
+import DepartmentPicker from "./components/department-picker";
 import type { PlanCellTarget } from "./components/matrix-columns";
 import PlanBoardTable from "./components/plan-board-table";
 
 const PAGE_TITLE = { en: "Production plans", ar: "خطط الإنتاج" };
-const DEFAULT_DEPARTMENT = PRODUCTION_KIND_PRODUCTION_SUB_DEPARTMENT_VALUES[0];
+const DEFAULT_STATUS = PRODUCTION_PLAN_BATCH_STATUS_FILTERS.OPEN;
 
 export default function Page() {
   const { locale, translate } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const privateRequest = usePrivateRequest();
+
+  // The department and filters live in the URL so a board view can be reloaded or shared.
   const departmentParam = searchParams.get("department");
-  const department: ProductionSubDepartment =
-    departmentParam && isValidProductionSubDepartment(departmentParam) ? departmentParam : DEFAULT_DEPARTMENT;
+  const department = departmentParam && isValidProductionSubDepartment(departmentParam) ? departmentParam : null;
+  const statusParam = searchParams.get("status");
+  const fromParam = searchParams.get("from");
+  const toParam = searchParams.get("to");
+  const filters: ProductionPlanBoardFilters = {
+    status: statusParam && isValidProductionPlanBatchStatusFilter(statusParam) ? statusParam : DEFAULT_STATUS,
+    from: fromParam ? toDatePickerValue(fromParam) : null,
+    to: toParam ? toDatePickerValue(toParam) : null,
+  };
+  const hasActiveFilters = filters.status !== DEFAULT_STATUS || !!filters.from || !!filters.to;
 
   const [cellTarget, setCellTarget] = useState<PlanCellTarget | null>(null);
   const [addOpened, setAddOpened] = useState(false);
@@ -47,33 +60,35 @@ export default function Page() {
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
   const boardQuery = useQuery({
-    queryKey: queryKeys.productionPlans.board(department),
-    queryFn: ({ signal }) => productionPlansApi.getBoard({ privateRequest, department, signal }),
+    queryKey: queryKeys.productionPlans.board(department ?? "", filters),
+    queryFn: ({ signal }) => productionPlansApi.getBoard({ privateRequest, department: department!, filters, signal }),
+    enabled: !!department,
     staleTime: staleTimes.productionPlans,
   });
 
   const errorMessage = boardQuery.error ? getErrorMessage(locale, boardQuery.error) : "";
-  const overdueCount = useMemo(
-    () => boardQuery.data?.rows.filter((row) => row.overdue).length ?? 0,
-    [boardQuery.data],
-  );
+  const overdueCount = useMemo(() => boardQuery.data?.rows.filter((row) => row.overdue).length ?? 0, [boardQuery.data]);
 
-  function setDepartment(next: string | null | ((current: string | null) => string | null)) {
-    const resolved = typeof next === "function" ? next(department) : next;
+  function updateParams(patch: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
-    if (resolved && isValidProductionSubDepartment(resolved)) params.set("department", resolved);
-    else params.delete("department");
-    const query = params.toString();
-    router.replace(query ? `?${query}` : "?", { scroll: false });
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }
+
+  function clearFilters() {
+    updateParams({ status: null, from: null, to: null });
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="root-flex-1 flex min-h-full flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-base font-semibold text-gray-800">{translate(PAGE_TITLE.en, PAGE_TITLE.ar)}</h1>
           {overdueCount > 0 ? (
-            <p className="text-xs text-ochre-700">
+            <p className="text-ochre-700 text-xs">
               {translate(
                 `${overdueCount} overdue batches need item updates.`,
                 `${overdueCount} دفعات متأخرة تحتاج تحديث البنود.`,
@@ -81,24 +96,37 @@ export default function Page() {
             </p>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <SelectProductionSubDepartment
-            value={department}
-            setValue={setDepartment}
-            size="xs"
-            className="w-52"
-            placeholder={translate("Select department", "اختر القسم")}
-          />
-          <RefetchButton isFetching={boardQuery.isFetching} onRefetch={() => boardQuery.refetch()} variant="light" />
-          <PermissionGuard permission={PERMISSIONS.ADD_PRODUCTION_PLAN_BATCH}>
-            <Button size="xs" color="haze" leftSection={<Plus size={14} />} onClick={() => setAddOpened(true)}>
-              {translate("Add batch", "إضافة دفعة")}
-            </Button>
-          </PermissionGuard>
-        </div>
+        {department ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <SelectProductionSubDepartment
+              value={department}
+              setValue={(next) => updateParams({ department: typeof next === "function" ? next(department) : next })}
+              size="xs"
+              className="w-52"
+              placeholder={translate("Select department", "اختر القسم")}
+              aria-label={translate("Department", "القسم")}
+              nothingFoundMessage={translate("No departments found", "لا توجد أقسام")}
+              allowDeselect={false}
+              searchable
+              clearable
+            />
+            <RefetchButton isFetching={boardQuery.isFetching} onRefetch={() => boardQuery.refetch()} variant="light" />
+            <PermissionGuard permission={PERMISSIONS.ADD_PRODUCTION_PLAN_BATCH}>
+              <Button size="xs" color="haze" leftSection={<Plus size={14} />} onClick={() => setAddOpened(true)}>
+                {translate("Add batch", "إضافة دفعة")}
+              </Button>
+            </PermissionGuard>
+          </div>
+        ) : null}
       </div>
 
-      {boardQuery.isFetching ? (
+      {department ? (
+        <BoardFilters filters={filters} onChange={updateParams} onClear={hasActiveFilters ? clearFilters : undefined} />
+      ) : null}
+
+      {!department ? (
+        <DepartmentPicker onSelect={(next) => updateParams({ department: next })} />
+      ) : boardQuery.isFetching ? (
         <LoadingSection />
       ) : errorMessage ? (
         <ErrorSection
@@ -110,15 +138,29 @@ export default function Page() {
       ) : boardQuery.data && boardQuery.data.rows.length === 0 ? (
         <EmptySection
           useDefaultImg
-          message={translate("No remaining batches on this department board.", "لا توجد دفعات متبقية على لوحة هذا القسم.")}
+          message={
+            hasActiveFilters
+              ? translate("No batches match the selected filters.", "لا توجد دفعات مطابقة للفلاتر المحددة.")
+              : translate("No open batches in this department.", "لا توجد دفعات مفتوحة في هذا القسم.")
+          }
           className="bg-white"
-        />
+        >
+          {hasActiveFilters ? (
+            <Button size="xs" color="haze" variant="light" onClick={clearFilters}>
+              {translate("Clear filters", "مسح الفلاتر")}
+            </Button>
+          ) : null}
+        </EmptySection>
       ) : boardQuery.data ? (
-        <PlanBoardTable data={boardQuery.data} onCellClick={setCellTarget} />
+        <PlanBoardTable
+          data={boardQuery.data}
+          showStatus={filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.ALL}
+          onCellClick={setCellTarget}
+        />
       ) : null}
 
       <BatchItemsModal opened={!!cellTarget} target={cellTarget} onClose={() => setCellTarget(null)} />
-      <AddBatchModal opened={addOpened} department={department} onClose={() => setAddOpened(false)} />
+      {department ? <AddBatchModal opened={addOpened} department={department} onClose={() => setAddOpened(false)} /> : null}
     </div>
   );
 }

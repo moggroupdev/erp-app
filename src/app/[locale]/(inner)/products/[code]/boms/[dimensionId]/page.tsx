@@ -32,6 +32,8 @@ import {
 } from "@/lib/constants/enums/production-sub-departments";
 import {
   getBomDisplayTotals,
+  getFirstNonZeroItemCostingMethod,
+  getFirstNonZeroManufacturingCostingMethod,
   getFlattenedMaterialRows,
   getFlattenedRowLineCost,
   getManufacturingCostRows,
@@ -115,6 +117,7 @@ import BulkZeroCostingModal from "./components/bulk-zero-costing-modal";
 import BulkZeroManufacturingCostModal from "./components/bulk-zero-manufacturing-cost-modal";
 import CopyBomModal from "./components/copy-bom-modal";
 import ManufacturingUnitCost from "./components/manufacturing-unit-cost";
+import ZeroPriceAlert from "./components/zero-price-alert";
 import type { QuantityDisplayMode } from "@/lib/helpers/bom-display";
 
 const PAGE_TITLE = { en: "Bill of Materials", ar: "قائمة المواد" };
@@ -182,6 +185,8 @@ export default function Page() {
   const [manufacturingCostingOverrides, setManufacturingCostingOverrides] = useState<
     Record<string, ManufacturingCostingMethod>
   >({});
+  const [quickFixResult, setQuickFixResult] = useState<{ updatedCount: number } | null>(null);
+  const [zeroPriceAlertDismissed, setZeroPriceAlertDismissed] = useState(false);
   const [printVariant, setPrintVariant] = useState<BomPrintVariant>("full");
   const [printDepartmentId, setPrintDepartmentId] = useState<string | null>(null);
   const [departmentPrintDepartmentId, setDepartmentPrintDepartmentId] = useState<string | null>(null);
@@ -232,10 +237,13 @@ export default function Page() {
   }
 
   function handleCostingMethodChange(value: string) {
-    if (isValidCostingMethod(value)) setCostingMethod(value);
+    if (!isValidCostingMethod(value)) return;
+    setCostingMethod(value);
+    resetZeroPriceAlert();
   }
 
   function handleItemCostingMethodChange(rowId: string, method: ItemCostingMethod) {
+    resetZeroPriceAlert();
     setItemCostingOverrides((prev) => {
       if (method === costingMethod) {
         if (!(rowId in prev)) return prev;
@@ -248,6 +256,7 @@ export default function Page() {
   }
 
   function handleManufacturingCostingMethodChange(rowId: string, method: ManufacturingCostingMethod) {
+    resetZeroPriceAlert();
     setManufacturingCostingOverrides((prev) => {
       if (method === MANUFACTURING_COSTING_METHODS.LAST_OUTSOURCING_COST) {
         if (!(rowId in prev)) return prev;
@@ -359,6 +368,23 @@ export default function Page() {
     });
   }, [manufacturingRows, manufacturingCostingOverrides]);
 
+  const canQuickFixZeroPrices = useMemo(() => {
+    return (
+      zeroEffectivePriceItems.some((item) => getFirstNonZeroItemCostingMethod(item.material) !== null) ||
+      zeroEffectiveManufacturingCostItems.some((row) => getFirstNonZeroManufacturingCostingMethod(row) !== null)
+    );
+  }, [zeroEffectivePriceItems, zeroEffectiveManufacturingCostItems]);
+
+  function resetZeroPriceAlert() {
+    setQuickFixResult(null);
+    setZeroPriceAlertDismissed(false);
+  }
+
+  function handleDismissZeroPriceAlert() {
+    setZeroPriceAlertDismissed(true);
+    setQuickFixResult(null);
+  }
+
   function handleBulkZeroManufacturingCostApply(method: ManufacturingCostingMethod) {
     const nextOverrides = { ...manufacturingCostingOverrides };
     let updatedCount = 0;
@@ -444,6 +470,70 @@ export default function Page() {
     } else {
       toast.message(
         translate("No items were updated for the selected costing method.", "لم يتم تحديث أي بنود لأساس التكلفة المحدد."),
+      );
+    }
+  }
+
+  function handleQuickFixZeroPrices() {
+    const nextItemOverrides = { ...itemCostingOverrides };
+    const nextManufacturingOverrides = { ...manufacturingCostingOverrides };
+    let updatedCount = 0;
+    let remainingCount = 0;
+
+    for (const item of zeroEffectivePriceItems) {
+      const method = getFirstNonZeroItemCostingMethod(item.material);
+      if (!method) {
+        remainingCount += 1;
+        continue;
+      }
+
+      if (method === costingMethod) {
+        delete nextItemOverrides[item.id];
+      } else {
+        nextItemOverrides[item.id] = method;
+      }
+      updatedCount += 1;
+    }
+
+    for (const row of zeroEffectiveManufacturingCostItems) {
+      const method = getFirstNonZeroManufacturingCostingMethod(row);
+      if (!method) {
+        remainingCount += 1;
+        continue;
+      }
+
+      if (method === MANUFACTURING_COSTING_METHODS.LAST_OUTSOURCING_COST) {
+        delete nextManufacturingOverrides[row.id];
+      } else {
+        nextManufacturingOverrides[row.id] = method;
+      }
+      updatedCount += 1;
+    }
+
+    setItemCostingOverrides(nextItemOverrides);
+    setManufacturingCostingOverrides(nextManufacturingOverrides);
+    setQuickFixResult(updatedCount > 0 ? { updatedCount } : null);
+
+    if (remainingCount === 0) {
+      toast.success(
+        translate(
+          `Updated ${updatedCount} items. All unit prices and manufacturing costs are now non-zero.`,
+          `تم تحديث ${updatedCount} بند. كل أسعار الوحدات وتكاليف التصنيع لم تعد صفرية.`,
+        ),
+      );
+    } else if (updatedCount > 0) {
+      toast.message(
+        translate(
+          `Updated ${updatedCount} items. ${remainingCount} still have no price in any source.`,
+          `تم تحديث ${updatedCount} بند. لا يزال ${remainingCount} بلا سعر في أي مصدر.`,
+        ),
+      );
+    } else {
+      toast.message(
+        translate(
+          `${remainingCount} items still have no price in any source.`,
+          `لا يزال ${remainingCount} بند بلا سعر في أي مصدر.`,
+        ),
       );
     }
   }
@@ -888,6 +978,17 @@ export default function Page() {
                   </div>
                 </div>
 
+                {!zeroPriceAlertDismissed ? (
+                  <ZeroPriceAlert
+                    zeroMaterialCount={zeroEffectivePriceItems.length}
+                    zeroManufacturingCount={zeroEffectiveManufacturingCostItems.length}
+                    result={quickFixResult}
+                    showQuickFixButton={canQuickFixZeroPrices}
+                    onQuickFix={handleQuickFixZeroPrices}
+                    onDismiss={handleDismissZeroPriceAlert}
+                  />
+                ) : null}
+
                 <PrintDocument
                   title={
                     printVariant === "zero-price"
@@ -1326,7 +1427,13 @@ export default function Page() {
                       )}
                     </p>
 
-                    <Radio.Group value={quantityMode} onChange={(value) => setQuantityMode(value as QuantityDisplayMode)}>
+                    <Radio.Group
+                      value={quantityMode}
+                      onChange={(value) => {
+                        setQuantityMode(value as QuantityDisplayMode);
+                        resetZeroPriceAlert();
+                      }}
+                    >
                       <div className="flex flex-col gap-3">
                         <Radio
                           value="required"

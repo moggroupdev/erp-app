@@ -11,20 +11,37 @@ import type {
   UpdateProductionPlanBatchDto,
   UpdateProductionPlanItemsDto,
 } from "@/types/production-plan";
+import type { ProductionPlanBatchStatusFilter } from "@/lib/constants/enums/derived/production-plan-batch-statuses";
+import { toDayBoundary } from "@/lib/helpers/datetime-picker";
+import removeEmptyParams from "@/lib/helpers/remove-empty-params";
+
+/** `from` / `to` are `YYYY-MM-DD` planned delivery dates, both inclusive. */
+export type ProductionPlanBoardFilters = {
+  status: ProductionPlanBatchStatusFilter;
+  from: string | null;
+  to: string | null;
+};
 
 const productionPlansApi = {
   async getBoard({
     privateRequest,
     department,
+    filters,
     signal,
   }: {
     privateRequest: PrivateRequest;
     department: ProductionSubDepartment;
+    filters: ProductionPlanBoardFilters;
     signal?: AbortSignal;
   }) {
     return await privateRequest<ProductionPlanBoard>({
       url: "production-plans/board",
-      params: { department },
+      params: removeEmptyParams({
+        department,
+        status: filters.status,
+        from: toDayBoundary(filters.from, "start"),
+        to: toDayBoundary(filters.to, "end"),
+      }),
       signal,
     });
   },

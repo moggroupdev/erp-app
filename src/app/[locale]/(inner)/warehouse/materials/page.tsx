@@ -47,7 +47,7 @@ import PrintMaterialsModal from "./components/print-materials-modal";
 
 const PAGE_TITLE = { en: "Materials List", ar: "قائمة المواد" };
 
-const MATERIALS_PER_PAGE = 25;
+const MATERIALS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translation, translate } = useI18n();

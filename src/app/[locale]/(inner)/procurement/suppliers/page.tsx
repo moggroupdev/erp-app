@@ -38,7 +38,7 @@ import PrintSuppliersModal from "./components/print-suppliers-modal";
 
 const PAGE_TITLE = { en: "Suppliers", ar: "الموردون" };
 
-const SUPPLIERS_PER_PAGE = 25;
+const SUPPLIERS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

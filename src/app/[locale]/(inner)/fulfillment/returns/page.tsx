@@ -34,7 +34,7 @@ import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { CustomerReturnListItem } from "@/types/customer-return";
 
 const PAGE_TITLE = { en: "Return vouchers", ar: "سندات الارتجاع" };
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 30;
 
 const DEFAULT_SORT = "-returnedAt";
 

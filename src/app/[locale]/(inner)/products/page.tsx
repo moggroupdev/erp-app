@@ -44,7 +44,7 @@ import PrintDepartmentProductsModal from "./components/print-department-products
 
 const PAGE_TITLE = { en: "Products Catalog", ar: "كتالوج المنتجات" };
 
-const PRODUCTS_PER_PAGE = 25;
+const PRODUCTS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translate, translation } = useI18n();

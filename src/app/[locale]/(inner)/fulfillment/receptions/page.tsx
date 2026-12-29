@@ -34,7 +34,7 @@ import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { CustomerReceptionListItem } from "@/types/customer-reception";
 
 const PAGE_TITLE = { en: "Reception vouchers", ar: "سندات الاستلام" };
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 30;
 
 const DEFAULT_SORT = "-legacyNumber";
 

@@ -35,7 +35,7 @@ import SelectSupplier from "@/components/global/selections/remote-based/select-s
 
 const PAGE_TITLE = { en: "Material Purchase Orders", ar: "أوامر توريد الخامات" };
 
-const ORDERS_PER_PAGE = 25;
+const ORDERS_PER_PAGE = 30;
 
 function getOrderStatusLabel(
   order: Pick<MaterialPurchaseOrderWithSupplier, "cancelledAt" | "completedAt">,
