@@ -13,7 +13,7 @@ export default function BomFollowUpEmpty() {
       </div>
       <div className="space-y-1">
         <p className="text-sm font-semibold text-gray-800">
-          {translate("No dimensions match these filters", "لا توجد أبعاد مطابقة لهذه التصفية")}
+          {translate("No dimensions match these filters", "لا توجد مقاسات مطابقة لهذه التصفية")}
         </p>
         <p className="text-xs leading-[1.75] text-gray-500">
           {translate(

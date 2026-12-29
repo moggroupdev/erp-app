@@ -47,7 +47,7 @@ const PAGE_TITLE = {
 
 const PAGE_SUBTITLE = {
   en: "Monitor BOM readiness across manufactured product dimensions so planning and production can act on draft, in-review, and ready work.",
-  ar: "متابعة جاهزية قوائم المواد عبر أبعاد المنتجات المصنّعة، لتمكين التخطيط والإنتاج من متابعة المسودات وما قيد المراجعة وما أصبح جاهزاً.",
+  ar: "متابعة جاهزية قوائم المواد عبر مقاسات المنتجات المصنّعة، لتمكين التخطيط والإنتاج من متابعة المسودات وما قيد المراجعة وما أصبح جاهزاً.",
 };
 
 export default function Page() {

@@ -16,7 +16,7 @@ export default function CategoryBreakdown({ rows }: { rows: ProductionBomFollowU
       title={translate("Status by main category", "الحالة حسب الفئة الرئيسية")}
       description={translate(
         "BOM readiness by product family, with product and dimension counts for planning follow-up.",
-        "جاهزية قوائم المواد حسب عائلة المنتج، مع عدد المنتجات والأبعاد لمتابعة التخطيط.",
+        "جاهزية قوائم المواد حسب عائلة المنتج، مع عدد المنتجات والمقاسات لمتابعة التخطيط.",
       )}
       icon={FolderTree}
       accent="sky"
@@ -30,7 +30,7 @@ export default function CategoryBreakdown({ rows }: { rows: ProductionBomFollowU
               <Table.Tr>
                 <Table.Th className="text-gray-600">{translate("Main category", "الفئة الرئيسية")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Product count", "عدد المنتجات")}</Table.Th>
-                <Table.Th className="text-gray-600">{translate("Dimension count", "عدد الأبعاد")}</Table.Th>
+                <Table.Th className="text-gray-600">{translate("Dimension count", "عدد المقاسات")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Draft", "مسودة")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("In Review", "قيد المراجعة")}</Table.Th>
                 <Table.Th className="text-gray-600">{translate("Ready", "جاهز")}</Table.Th>

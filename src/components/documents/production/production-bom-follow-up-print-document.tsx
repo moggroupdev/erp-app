@@ -49,11 +49,11 @@ export default function ProductionBomFollowUpPrintDocument({
           title={translate("Overview", "نظرة عامة")}
           subtitle={translate(
             "BOM readiness summary for the filtered manufactured dimensions.",
-            "ملخص جاهزية قوائم المواد للأبعاد المصنّعة ضمن التصفية.",
+            "ملخص جاهزية قوائم المواد للمقاسات المصنّعة ضمن التصفية.",
           )}
         />
         <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-          <PrintDetail label={translate("Total dimensions", "إجمالي الأبعاد")} value={String(overview.totalDimensions)} />
+          <PrintDetail label={translate("Total dimensions", "إجمالي المقاسات")} value={String(overview.totalDimensions)} />
           <PrintDetail label={translate("Draft", "مسودة")} value={String(overview.draftCount)} />
           <PrintDetail label={translate("In Review", "قيد المراجعة")} value={String(overview.inReviewCount)} />
           <PrintDetail label={translate("Ready", "جاهز")} value={String(overview.readyCount)} />
@@ -71,14 +71,14 @@ export default function ProductionBomFollowUpPrintDocument({
           title={translate("Status by main category", "الحالة حسب الفئة الرئيسية")}
           subtitle={translate(
             "BOM readiness by product family, with product and dimension counts.",
-            "جاهزية قوائم المواد حسب عائلة المنتج، مع عدد المنتجات والأبعاد.",
+            "جاهزية قوائم المواد حسب عائلة المنتج، مع عدد المنتجات والمقاسات.",
           )}
         />
         <PrintTable
           headers={[
             translate("Main category", "الفئة الرئيسية"),
             translate("Product count", "عدد المنتجات"),
-            translate("Dimension count", "عدد الأبعاد"),
+            translate("Dimension count", "عدد المقاسات"),
             translate("Draft", "مسودة"),
             translate("In Review", "قيد المراجعة"),
             translate("Ready", "جاهز"),
@@ -102,7 +102,7 @@ export default function ProductionBomFollowUpPrintDocument({
           title={translate("Bills of materials", "قوائم المواد")}
           subtitle={translate(
             "Full list of manufactured dimensions. Discontinued BOM lines are excluded.",
-            "القائمة الكاملة للأبعاد المصنّعة. البنود المتوقفة في قوائم المواد مستبعدة.",
+            "القائمة الكاملة للمقاسات المصنّعة. البنود المتوقفة في قوائم المواد مستبعدة.",
           )}
         />
         <PrintTable

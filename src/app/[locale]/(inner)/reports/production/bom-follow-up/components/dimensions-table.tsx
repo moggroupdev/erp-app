@@ -38,7 +38,7 @@ export default function DimensionsTable({
       title={translate("Bills of materials", "قوائم المواد")}
       description={translate(
         "Full list of manufactured dimensions with BOM status and line coverage.",
-        "القائمة الكاملة لأبعاد المنتجات المصنّعة مع حالة قائمة المواد وتغطية البنود.",
+        "القائمة الكاملة لمقاسات المنتجات المصنّعة مع حالة قائمة المواد وتغطية البنود.",
       )}
       icon={ClipboardList}
       accent="teal"
