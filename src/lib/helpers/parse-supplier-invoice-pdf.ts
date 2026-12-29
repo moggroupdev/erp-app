@@ -151,6 +151,10 @@ function firstDate(items: TextItem[]): string {
   return "";
 }
 
+function isDateLikeToken(token: string): boolean {
+  return /^(?:20\d{2}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]20\d{2})$/.test(token);
+}
+
 function extractInvoiceNoFromLine(line: LineBucket): string {
   const compact = line.compact || "";
   const isInternal = compact.includes("الرقمالداخلي");
@@ -159,8 +163,9 @@ function extractInvoiceNoFromLine(line: LineBucket): string {
   if (!isInternal && !isInvoiceLabel) return "";
 
   const text = easternToWestern(`${line.text} ${line.left || ""}`);
-  const candidates = [...text.matchAll(/[A-Za-z0-9][A-Za-z0-9\-\/]{0,31}/g)].map((m) => m[0]);
-  const value = candidates.find((c) => /[A-Za-z0-9]/.test(c) && !/^(20\d{2})$/.test(c));
+  // Keep dotted dates as one token so 2018.12.16 is skipped while invoice numbers like 2018 stay.
+  const candidates = [...text.matchAll(/[A-Za-z0-9][A-Za-z0-9.\-\/]{0,31}/g)].map((m) => m[0]);
+  const value = candidates.find((c) => !isDateLikeToken(c));
   return value || "";
 }
 
