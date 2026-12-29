@@ -75,6 +75,8 @@ export const queryKeys = {
     byMaterialList: (code: string, filters: ListFilters) => [...queryKeys.contracts.byMaterial(code), filters] as const,
     details: () => [...queryKeys.contracts.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.contracts.details(), id] as const,
+    boq: (id: string, items: { contractItemId: string; quantity: number }[]) =>
+      [...queryKeys.contracts.detail(id), "boq", items] as const,
   },
   customerReceptions: {
     all: ["customer-receptions"] as const,

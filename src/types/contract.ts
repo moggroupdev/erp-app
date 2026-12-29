@@ -1,5 +1,6 @@
 import type { MaterialType } from "@/lib/constants/enums/material-types";
 import type { MaterialUnit } from "@/lib/constants/enums/material-units";
+import type { ProductBomStatus } from "@/lib/constants/enums/product-bom-status";
 import type { MaterialUnitConversionSummary } from "@/types/material";
 
 export type ContractListItem = {
@@ -61,7 +62,7 @@ export type ContractProductItem = ContractItemBase & {
   itemType: "product";
   productCode: string;
   product: { code: string; title: string };
-  productDimension: ContractProductDimension;
+  productDimension: ContractProductDimension & { bomStatus: ProductBomStatus };
   materialCode: null;
   material: null;
   unitOfMeasurementSelected: null;

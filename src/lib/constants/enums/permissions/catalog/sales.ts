@@ -27,6 +27,7 @@ export const SALES_DOMAIN = {
           ar: "تحديث بند مراجعة عقد مرحلية",
         },
         cancel_contract: { en: "Cancel contract review", ar: "إلغاء مراجعة العقد" },
+        read_contract_boq: { en: "Generate contract review BOQ", ar: "توليد جداول كميات مراجعة العقد" },
       },
     },
     {
