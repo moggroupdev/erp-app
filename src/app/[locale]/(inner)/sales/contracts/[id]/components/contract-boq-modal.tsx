@@ -2,12 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Button, NumberInput, SegmentedControl, Table } from "@mantine/core";
+import { ActionIcon, Badge, Button, CloseButton, NumberInput, SegmentedControl, Table, TextInput } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { Maximize2, Minimize2, Search } from "lucide-react";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
 import ProtectedLink from "@/components/ui/protected-link";
 import EmptySection from "@/components/ui/sections/empty";
 import LoadingSection from "@/components/ui/sections/loading";
+import NoResultsSection from "@/components/ui/sections/no-results";
 import usePrivateRequest from "@/hooks/use-private-request";
 import contractsApi from "@/lib/api/contracts";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -25,15 +28,24 @@ import { UNCATEGORIZED_ID } from "@/lib/helpers/bom-display";
 import { formatDimensionLabel } from "@/lib/helpers/format-dimension-label";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
+import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ContractDetailed, ContractProductItem } from "@/types/contract";
 import type { ContractBoq, ContractBoqItem, ContractBoqLine } from "@/types/contract-boq";
-import { partitionContractItemsByKind } from "../../helpers";
+import { matchContractItemSearch, partitionContractItemsByKind } from "../../helpers";
 
 type BoqView = "department" | "total";
 
 function isBomReady(item: ContractProductItem) {
   return item.productDimension.bomStatus === PRODUCT_BOM_STATUSES.READY;
+}
+
+function layoutClassName(fullScreen: boolean) {
+  return fullScreen ? "flex min-h-0 flex-1 flex-col gap-3" : "flex flex-col gap-3";
+}
+
+function scrollClassName(fullScreen: boolean) {
+  return fullScreen ? "min-h-0 flex-1 overflow-y-auto" : "max-h-[55vh] overflow-y-auto";
 }
 
 export default function ContractBoqModal({
@@ -46,19 +58,95 @@ export default function ContractBoqModal({
   contract: ContractDetailed;
 }) {
   const { translate } = useI18n();
+  const [fullScreen, { toggle: toggleFullScreen }] = useDisclosure(false);
+  const toggleLabel = fullScreen
+    ? translate("Exit full screen", "الخروج من ملء الشاشة")
+    : translate("Full screen", "ملء الشاشة");
 
   return (
-    <Modal opened={opened} onClose={onClose} title={translate("Generate BOQ", "توليد جدول الكميات")} size="xl">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={translate("Generate BOQ", "توليد جدول الكميات")}
+      size="xl"
+      fullScreen={fullScreen}
+      headerAction={
+        <ActionIcon
+          variant="light"
+          color="dark"
+          radius="md"
+          size="lg"
+          title={toggleLabel}
+          aria-label={toggleLabel}
+          onClick={toggleFullScreen}
+        >
+          {fullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+        </ActionIcon>
+      }
+    >
       {/* The modal unmounts its content on close, which resets the entered quantities. */}
-      <ContractBoqContent contract={contract} onClose={onClose} />
+      <ContractBoqContent contract={contract} onClose={onClose} fullScreen={fullScreen} />
     </Modal>
   );
 }
 
-function ContractBoqContent({ contract, onClose }: { contract: ContractDetailed; onClose: () => void }) {
+function SearchInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  const { translate } = useI18n();
+
+  return (
+    <TextInput
+      className="shrink-0"
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        // Enter in the search field should not submit the form.
+        if (event.key === "Enter") event.preventDefault();
+      }}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      leftSection={<Search size={16} />}
+      rightSection={
+        value ? (
+          <CloseButton size="sm" onClick={() => onChange("")} aria-label={translate("Clear search", "مسح البحث")} />
+        ) : null
+      }
+      radius="md"
+    />
+  );
+}
+
+function NoSearchResults({ keyword, onClear }: { keyword: string; onClear: () => void }) {
+  const { translate } = useI18n();
+  return (
+    <NoResultsSection
+      keyword={keyword.trim()}
+      className="p-6"
+      button={{ text: translate("Clear search", "مسح البحث"), onClick: onClear }}
+    />
+  );
+}
+
+function ContractBoqContent({
+  contract,
+  onClose,
+  fullScreen,
+}: {
+  contract: ContractDetailed;
+  onClose: () => void;
+  fullScreen: boolean;
+}) {
   const { locale, translate, translation } = useI18n();
   const privateRequest = usePrivateRequest();
   const [quantities, setQuantities] = useState<Record<string, number | string>>({});
+  const [search, setSearch] = useState("");
   const [submitted, setSubmitted] = useState<ContractBoqItem[] | null>(null);
   const [view, setView] = useState<BoqView>("department");
 
@@ -70,10 +158,16 @@ function ContractBoqContent({ contract, onClose }: { contract: ContractDetailed;
         .filter(({ item }) => !item.cancelledAt),
     [contract.items],
   );
+  const normalizedQuery = normalizeSearchText(search);
+  const visibleLines = useMemo(
+    () => lines.filter(({ item }) => matchContractItemSearch(item, normalizedQuery)),
+    [lines, normalizedQuery],
+  );
   const unavailableCount = lines.filter(({ item }) => !isBomReady(item)).length;
+  // Built from every line so quantities hidden by the search are still included.
   const selection = lines.flatMap(({ item }): ContractBoqItem[] => {
     const quantity = Number(quantities[item.id] ?? 0);
-    return isBomReady(item) && Number.isSafeInteger(quantity) && quantity > 0
+    return isBomReady(item) && Number.isSafeInteger(quantity) && quantity > 0 && quantity <= item.quantity
       ? [{ contractItemId: item.id, quantity }]
       : [];
   });
@@ -88,16 +182,22 @@ function ContractBoqContent({ contract, onClose }: { contract: ContractDetailed;
 
   if (submitted) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className={layoutClassName(fullScreen)}>
         {boqQuery.isFetching ? (
           <LoadingSection message={translate("Generating BOQ...", "جاري توليد جدول الكميات...")} />
         ) : boqQuery.error ? (
           <ErrorAlert error={getErrorMessage(locale, boqQuery.error)} />
         ) : boqQuery.data ? (
-          <BoqResult boq={boqQuery.data} lineCount={submitted.length} view={view} onViewChange={setView} />
+          <BoqResult
+            boq={boqQuery.data}
+            lineCount={submitted.length}
+            view={view}
+            onViewChange={setView}
+            fullScreen={fullScreen}
+          />
         ) : null}
 
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <Button variant="light" color="dark" radius="md" fullWidth onClick={() => setSubmitted(null)}>
             {translate("Edit quantities", "تعديل الكميات")}
           </Button>
@@ -117,7 +217,7 @@ function ContractBoqContent({ contract, onClose }: { contract: ContractDetailed;
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className={layoutClassName(fullScreen)}
       onSubmit={(event) => {
         event.preventDefault();
         if (selection.length > 0) setSubmitted(selection);
@@ -139,72 +239,79 @@ function ContractBoqContent({ contract, onClose }: { contract: ContractDetailed;
         </p>
       ) : null}
 
+      {lines.length > 0 ? (
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={translate("Search by name, code, or serial number", "ابحث بالاسم أو الكود أو الرقم المسلسل")}
+        />
+      ) : null}
+
       {lines.length === 0 ? (
         <EmptySection
           message={translate("No active product lines on this contract review", "لا توجد بنود منتجات نشطة في مراجعة العقد هذه")}
         />
+      ) : visibleLines.length === 0 ? (
+        <NoSearchResults keyword={search} onClear={() => setSearch("")} />
       ) : (
-        <ul className="max-h-[55vh] divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200">
-          {lines.map(({ item, number }) => {
+        <ul className={`${scrollClassName(fullScreen)} divide-y divide-gray-100 rounded-xl border border-gray-200`}>
+          {visibleLines.map(({ item, number }) => {
             const ready = isBomReady(item);
             const { bomStatus } = item.productDimension;
             const lineTitle = item.title?.trim();
             return (
-              <li
-                key={item.id}
-                className={`flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${ready ? "" : "bg-gray-50"}`}
-              >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-xs font-semibold text-gray-500 tabular-nums">{number}.</span>
-                    <span className={`font-medium ${ready ? "text-gray-900" : "text-gray-500"}`}>
-                      {item.product.title}
-                    </span>
-                    <span className="font-mono text-xs text-gray-500">{item.product.code}</span>
-                    {bomStatus ? (
-                      <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(bomStatus)} radius="md">
-                        {getProductBomStatusLabel(bomStatus, locale)}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  {lineTitle && lineTitle !== item.product.title ? (
-                    <p className="text-xs leading-relaxed text-gray-500">{lineTitle}</p>
+              <li key={item.id} className={`flex flex-col gap-1 px-3 py-2.5 ${ready ? "" : "bg-gray-50"}`}>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-xs font-semibold text-gray-500 tabular-nums">{number}.</span>
+                  <span className={`font-medium ${ready ? "text-gray-900" : "text-gray-500"}`}>
+                    {item.product.title}
+                  </span>
+                  <span className="font-mono text-xs text-gray-500">{item.product.code}</span>
+                  {bomStatus ? (
+                    <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(bomStatus)} radius="md">
+                      {getProductBomStatusLabel(bomStatus, locale)}
+                    </Badge>
                   ) : null}
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                    <span>{formatDimensionLabel(item.productDimension, translation.productDimensionUnit)}</span>
-                    <span className="tabular-nums">
-                      {translate(`Contract quantity: ${item.quantity}`, `كمية العقد: ${item.quantity}`)}
-                    </span>
-                  </div>
-                  {ready ? null : (
-                    <p className="text-xs text-gray-500">
-                      {translate(
-                        "Available once the BOM for this dimension is ready.",
-                        "يتاح هذا البند عندما تصبح قائمة مواد هذا المقاس جاهزة.",
-                      )}
-                    </p>
-                  )}
                 </div>
-                <NumberInput
-                  className="w-full shrink-0 sm:w-36"
-                  value={ready ? (quantities[item.id] ?? "") : ""}
-                  onChange={(value) => setQuantities((current) => ({ ...current, [item.id]: value }))}
-                  placeholder={translate("Enter quantity", "أدخل الكمية")}
-                  aria-label={translate(`Quantity for ${item.product.title}`, `الكمية من ${item.product.title}`)}
-                  disabled={!ready}
-                  min={0}
-                  allowDecimal={false}
-                  allowNegative={false}
-                  hideControls
-                  radius="md"
-                />
+                {lineTitle && lineTitle !== item.product.title ? (
+                  <p className="text-xs leading-relaxed text-gray-500">{lineTitle}</p>
+                ) : null}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                  <span>{formatDimensionLabel(item.productDimension, translation.productDimensionUnit)}</span>
+                  <span className="tabular-nums">
+                    {translate(`Contract quantity: ${item.quantity}`, `كمية العقد: ${item.quantity}`)}
+                  </span>
+                </div>
+                {ready ? (
+                  <NumberInput
+                    className="mt-1 w-full sm:w-40"
+                    value={quantities[item.id] ?? ""}
+                    onChange={(value) => setQuantities((current) => ({ ...current, [item.id]: value }))}
+                    placeholder={translate("Enter quantity", "أدخل الكمية")}
+                    aria-label={translate(`Quantity for ${item.product.title}`, `الكمية من ${item.product.title}`)}
+                    min={0}
+                    max={item.quantity}
+                    clampBehavior="strict"
+                    allowDecimal={false}
+                    allowNegative={false}
+                    hideControls
+                    radius="md"
+                  />
+                ) : (
+                  <p className="text-xs text-gray-500">
+                    {translate(
+                      "Available once the BOM for this dimension is ready.",
+                      "يتاح هذا البند عندما تصبح قائمة مواد هذا المقاس جاهزة.",
+                    )}
+                  </p>
+                )}
               </li>
             );
           })}
         </ul>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex shrink-0 gap-2">
         <Button type="button" variant="light" color="dark" radius="md" fullWidth onClick={onClose}>
           {translation.cancel}
         </Button>
@@ -223,13 +330,30 @@ function BoqResult({
   lineCount,
   view,
   onViewChange,
+  fullScreen,
 }: {
   boq: ContractBoq;
   lineCount: number;
   view: BoqView;
   onViewChange: (view: BoqView) => void;
+  fullScreen: boolean;
 }) {
   const { locale, translate } = useI18n();
+  const [search, setSearch] = useState("");
+  const normalizedQuery = normalizeSearchText(search);
+
+  const { totals, groups } = useMemo(() => {
+    if (!normalizedQuery) return boq;
+    const matches = (line: ContractBoqLine) =>
+      normalizeSearchText(line.materialCode).includes(normalizedQuery) ||
+      normalizeSearchText(line.materialTitle).includes(normalizedQuery);
+    return {
+      totals: boq.totals.filter(matches),
+      groups: boq.groups
+        .map((group) => ({ ...group, lines: group.lines.filter(matches) }))
+        .filter((group) => group.lines.length > 0),
+    };
+  }, [boq, normalizedQuery]);
 
   return (
     <>
@@ -253,7 +377,7 @@ function BoqResult({
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <SegmentedControl
               radius="md"
               value={view}
@@ -271,22 +395,32 @@ function BoqResult({
             </span>
           </div>
 
-          <div className="flex max-h-[55vh] flex-col gap-5 overflow-y-auto">
-            {view === "total" ? (
-              <BoqTable lines={boq.totals} />
-            ) : (
-              boq.groups.map((group) => (
-                <section key={group.department ?? UNCATEGORIZED_ID} className="flex shrink-0 flex-col gap-2">
-                  <h5 className="px-0.5 text-sm font-semibold text-gray-800">
-                    {group.department
-                      ? getProductionSubDepartmentLabel(group.department, locale)
-                      : translate("Uncategorized", "غير مصنف")}
-                  </h5>
-                  <BoqTable lines={group.lines} />
-                </section>
-              ))
-            )}
-          </div>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={translate("Search materials by name or code", "ابحث في المواد بالاسم أو الكود")}
+          />
+
+          {totals.length === 0 ? (
+            <NoSearchResults keyword={search} onClear={() => setSearch("")} />
+          ) : (
+            <div className={`flex flex-col gap-5 ${scrollClassName(fullScreen)}`}>
+              {view === "total" ? (
+                <BoqTable lines={totals} />
+              ) : (
+                groups.map((group) => (
+                  <section key={group.department ?? UNCATEGORIZED_ID} className="flex shrink-0 flex-col gap-2">
+                    <h5 className="px-0.5 text-sm font-semibold text-gray-800">
+                      {group.department
+                        ? getProductionSubDepartmentLabel(group.department, locale)
+                        : translate("Uncategorized", "غير مصنف")}
+                    </h5>
+                    <BoqTable lines={group.lines} />
+                  </section>
+                ))
+              )}
+            </div>
+          )}
         </>
       )}
     </>

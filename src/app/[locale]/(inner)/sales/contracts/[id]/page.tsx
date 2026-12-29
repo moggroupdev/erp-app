@@ -105,7 +105,7 @@ export default function Page() {
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
   const canUpdateLegacyContractItem = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT_ITEM);
   const canCancelContract = useHasPermission(PERMISSIONS.CANCEL_CONTRACT);
-  const hasBoqPermission = useHasPermission(PERMISSIONS.READ_CONTRACT_BOQ);
+  const hasBoqPermission = useHasPermission(PERMISSIONS.GENERATE_BOQ);
   const canReadReceptions = useHasPermission(PERMISSIONS.READ_CUSTOMER_RECEPTIONS);
   const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
   const canReadReturns = useHasPermission(PERMISSIONS.READ_CUSTOMER_RETURNS);

@@ -10,6 +10,8 @@ export default function Modal({
   title = "",
   centerTitle = false,
   size = "md",
+  fullScreen = false,
+  headerAction,
   children,
 }: {
   opened: boolean;
@@ -18,9 +20,21 @@ export default function Modal({
   centerTitle?: boolean;
   /** Mantine size token, pixel width, or CSS width (e.g. `"90%"`). */
   size?: "xs" | "sm" | "md" | "lg" | "xl" | number | (string & {});
+  /** Fills the viewport and lays the content out as a column that children can grow into. */
+  fullScreen?: boolean;
+  /** Control shown beside the title. */
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const locale = useLocale();
+
+  const heading = title && (
+    <h3
+      className={`${headerAction ? "" : "mb-2.5 "}text-base leading-relaxed font-semibold sm:text-lg sm:leading-snug ${centerTitle ? "text-center" : ""}`}
+    >
+      {title}
+    </h3>
+  );
 
   return (
     <M
@@ -31,14 +45,17 @@ export default function Modal({
       radius={20}
       dir={translate(locale, "ltr", "rtl")}
       size={size}
+      fullScreen={fullScreen}
+      styles={fullScreen ? { body: { height: "100%" } } : undefined}
     >
-      <div className="p-2.5">
-        {title && (
-          <h3
-            className={`mb-2.5 text-base leading-relaxed font-semibold sm:text-lg sm:leading-snug ${centerTitle ? "text-center" : ""}`}
-          >
-            {title}
-          </h3>
+      <div className={fullScreen ? "flex h-full flex-col p-2.5" : "p-2.5"}>
+        {headerAction ? (
+          <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+            {heading}
+            {headerAction}
+          </div>
+        ) : (
+          heading
         )}
         {children}
       </div>
