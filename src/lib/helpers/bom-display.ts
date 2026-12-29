@@ -129,6 +129,37 @@ export function getMaterialCostPrice(
   return material.unitPrice;
 }
 
+// Auto-fix order for a zero unit price:
+// 1. Last purchase price
+// 2. Market price
+// 3. Average price
+const ITEM_COSTING_METHOD_PRIORITY: ItemCostingMethod[] = [
+  COSTING_METHODS.LAST_PURCHASE_PRICE,
+  ITEM_COSTING_METHODS.MARKET_PRICE,
+  COSTING_METHODS.AVERAGE_PRICE,
+];
+
+const MANUFACTURING_COSTING_METHOD_PRIORITY: ManufacturingCostingMethod[] = [
+  MANUFACTURING_COSTING_METHODS.LAST_OUTSOURCING_COST,
+  MANUFACTURING_COSTING_METHODS.MARKET_MANUFACTURING_COST,
+];
+
+export function getFirstNonZeroItemCostingMethod(material: MaterialCostPriceFields): ItemCostingMethod | null {
+  for (const method of ITEM_COSTING_METHOD_PRIORITY) {
+    if (getMaterialCostPrice(material, method) !== 0) return method;
+  }
+  return null;
+}
+
+export function getFirstNonZeroManufacturingCostingMethod(
+  row: ManufacturingCostPriceFields,
+): ManufacturingCostingMethod | null {
+  for (const method of MANUFACTURING_COSTING_METHOD_PRIORITY) {
+    if (getManufacturingUnitCost(row, method) !== 0) return method;
+  }
+  return null;
+}
+
 type UnitConvertibleMaterial = {
   unitOfMeasurement: MaterialUnit;
   unitConversions: { unit: MaterialUnit; conversionFactorToBase: number }[];
