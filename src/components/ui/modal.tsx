@@ -12,6 +12,7 @@ export default function Modal({
   size = "md",
   fullScreen = false,
   headerAction,
+  closeOnEscape = true,
   children,
 }: {
   opened: boolean;
@@ -24,6 +25,8 @@ export default function Modal({
   fullScreen?: boolean;
   /** Control shown beside the title. */
   headerAction?: React.ReactNode;
+  /** Set to false while a nested modal is open, so Escape closes only that one. */
+  closeOnEscape?: boolean;
   children: React.ReactNode;
 }) {
   const locale = useLocale();
@@ -41,6 +44,7 @@ export default function Modal({
       opened={opened}
       onClose={onClose}
       withCloseButton={false}
+      closeOnEscape={closeOnEscape}
       centered
       radius={20}
       dir={translate(locale, "ltr", "rtl")}

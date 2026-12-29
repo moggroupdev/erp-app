@@ -1,10 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ActionIcon, Badge, Button, CloseButton, NumberInput, SegmentedControl, Table, TextInput } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { Maximize2, Minimize2, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Maximize2, Minimize2, Printer, Search } from "lucide-react";
+import type {
+  ContractBoqSelectedLine,
+  ContractBoqView,
+} from "@/components/documents/sales/contract-boq-print-document";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
 import ProtectedLink from "@/components/ui/protected-link";
@@ -33,8 +38,7 @@ import { useI18n } from "@/lib/i18n/hooks";
 import type { ContractDetailed, ContractProductItem } from "@/types/contract";
 import type { ContractBoq, ContractBoqItem, ContractBoqLine } from "@/types/contract-boq";
 import { matchContractItemSearch, partitionContractItemsByKind } from "../../helpers";
-
-type BoqView = "department" | "total";
+import PrintContractBoqModal from "./print-contract-boq-modal";
 
 function isBomReady(item: ContractProductItem) {
   return item.productDimension.bomStatus === PRODUCT_BOM_STATUSES.READY;
@@ -59,6 +63,9 @@ export default function ContractBoqModal({
 }) {
   const { translate } = useI18n();
   const [fullScreen, { toggle: toggleFullScreen }] = useDisclosure(false);
+  const [printOpened, { open: openPrint, close: closePrint }] = useDisclosure(false);
+  // The content owns the generated BOQ, so it portals its print button into this header slot.
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
   const toggleLabel = fullScreen
     ? translate("Exit full screen", "الخروج من ملء الشاشة")
     : translate("Full screen", "ملء الشاشة");
@@ -66,26 +73,41 @@ export default function ContractBoqModal({
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={() => {
+        closePrint();
+        onClose();
+      }}
+      closeOnEscape={!printOpened}
       title={translate("Generate BOQ", "توليد جدول الكميات")}
       size="xl"
       fullScreen={fullScreen}
       headerAction={
-        <ActionIcon
-          variant="light"
-          color="dark"
-          radius="md"
-          size="lg"
-          title={toggleLabel}
-          aria-label={toggleLabel}
-          onClick={toggleFullScreen}
-        >
-          {fullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-        </ActionIcon>
+        <div className="flex shrink-0 items-center gap-2">
+          <div ref={setHeaderSlot} className="contents" />
+          <ActionIcon
+            variant="light"
+            color="dark"
+            radius="md"
+            size="lg"
+            title={toggleLabel}
+            aria-label={toggleLabel}
+            onClick={toggleFullScreen}
+          >
+            {fullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </ActionIcon>
+        </div>
       }
     >
       {/* The modal unmounts its content on close, which resets the entered quantities. */}
-      <ContractBoqContent contract={contract} onClose={onClose} fullScreen={fullScreen} />
+      <ContractBoqContent
+        contract={contract}
+        onClose={onClose}
+        fullScreen={fullScreen}
+        headerSlot={headerSlot}
+        printOpened={printOpened}
+        onOpenPrint={openPrint}
+        onClosePrint={closePrint}
+      />
     </Modal>
   );
 }
@@ -138,17 +160,25 @@ function ContractBoqContent({
   contract,
   onClose,
   fullScreen,
+  headerSlot,
+  printOpened,
+  onOpenPrint,
+  onClosePrint,
 }: {
   contract: ContractDetailed;
   onClose: () => void;
   fullScreen: boolean;
+  headerSlot: HTMLDivElement | null;
+  printOpened: boolean;
+  onOpenPrint: () => void;
+  onClosePrint: () => void;
 }) {
   const { locale, translate, translation } = useI18n();
   const privateRequest = usePrivateRequest();
   const [quantities, setQuantities] = useState<Record<string, number | string>>({});
   const [search, setSearch] = useState("");
   const [submitted, setSubmitted] = useState<ContractBoqItem[] | null>(null);
-  const [view, setView] = useState<BoqView>("department");
+  const [view, setView] = useState<ContractBoqView>("department");
 
   // Keep the numbering used on the contract page, where cancelled lines still take a number.
   const lines = useMemo(
@@ -181,16 +211,55 @@ function ContractBoqContent({
   });
 
   if (submitted) {
+    const quantityById = new Map(submitted.map((line) => [line.contractItemId, line.quantity]));
+    const selectedLines = lines.flatMap((line): ContractBoqSelectedLine[] => {
+      const quantity = quantityById.get(line.item.id);
+      return quantity ? [{ ...line, quantity }] : [];
+    });
+    const boq = boqQuery.isFetching || boqQuery.error ? undefined : boqQuery.data;
+    const printableBoq = boq && boq.totals.length > 0 ? boq : undefined;
+    const printLabel = translate("Print", "طباعة");
+
     return (
       <div className={layoutClassName(fullScreen)}>
+        {printableBoq ? (
+          <>
+            {headerSlot
+              ? createPortal(
+                  <ActionIcon
+                    variant="light"
+                    color="dark"
+                    radius="md"
+                    size="lg"
+                    title={printLabel}
+                    aria-label={printLabel}
+                    onClick={onOpenPrint}
+                  >
+                    <Printer size={16} />
+                  </ActionIcon>,
+                  headerSlot,
+                )
+              : null}
+            {/* Uses the unfiltered BOQ; only the print options narrow what is printed. */}
+            <PrintContractBoqModal
+              opened={printOpened}
+              onClose={onClosePrint}
+              contract={contract}
+              boq={printableBoq}
+              selectedLines={selectedLines}
+              defaultView={view}
+            />
+          </>
+        ) : null}
+
         {boqQuery.isFetching ? (
           <LoadingSection message={translate("Generating BOQ...", "جاري توليد جدول الكميات...")} />
         ) : boqQuery.error ? (
           <ErrorAlert error={getErrorMessage(locale, boqQuery.error)} />
-        ) : boqQuery.data ? (
+        ) : boq ? (
           <BoqResult
-            boq={boqQuery.data}
-            lineCount={submitted.length}
+            boq={boq}
+            selectedLines={selectedLines}
             view={view}
             onViewChange={setView}
             fullScreen={fullScreen}
@@ -198,7 +267,11 @@ function ContractBoqContent({
         ) : null}
 
         <div className="flex shrink-0 gap-2">
-          <Button variant="light" color="dark" radius="md" fullWidth onClick={() => setSubmitted(null)}>
+          <Button variant="light" color="dark" radius="md" fullWidth onClick={() => {
+              onClosePrint();
+              setSubmitted(null);
+            }}
+          >
             {translate("Edit quantities", "تعديل الكميات")}
           </Button>
           {boqQuery.error && !boqQuery.isFetching ? (
@@ -325,17 +398,57 @@ function ContractBoqContent({
   );
 }
 
+function SelectedLinesSummary({ lines }: { lines: ContractBoqSelectedLine[] }) {
+  const { translate, translation } = useI18n();
+  const [expanded, { toggle }] = useDisclosure(true);
+  const totalQuantity = lines.reduce((sum, line) => sum + line.quantity, 0);
+
+  return (
+    <section className="shrink-0 overflow-hidden rounded-xl border border-gray-200">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={expanded}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 bg-gray-50 px-3 py-2 text-start text-sm font-medium text-gray-800 hover:bg-gray-100"
+      >
+        <span>{translate(`Selected products (${lines.length})`, `المنتجات المختارة (${lines.length})`)}</span>
+        <span className="flex items-center gap-2 text-xs font-normal text-gray-500 tabular-nums">
+          {translate(`Total quantity: ${totalQuantity}`, `إجمالي الكمية: ${totalQuantity}`)}
+          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </span>
+      </button>
+      {expanded ? (
+        <ul className="max-h-36 divide-y divide-gray-100 overflow-y-auto border-t border-gray-200">
+          {lines.map(({ item, number, quantity }) => (
+            <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-gray-500">
+                <span className="font-semibold tabular-nums">{number}.</span>
+                <span className="font-medium text-gray-800">{item.product.title}</span>
+                <span className="font-mono">{item.product.code}</span>
+                <span>{formatDimensionLabel(item.productDimension, translation.productDimensionUnit)}</span>
+              </div>
+              <span className="shrink-0 font-semibold text-gray-900 tabular-nums">
+                {translate(`Qty: ${quantity}`, `الكمية: ${quantity}`)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 function BoqResult({
   boq,
-  lineCount,
+  selectedLines,
   view,
   onViewChange,
   fullScreen,
 }: {
   boq: ContractBoq;
-  lineCount: number;
-  view: BoqView;
-  onViewChange: (view: BoqView) => void;
+  selectedLines: ContractBoqSelectedLine[];
+  view: ContractBoqView;
+  onViewChange: (view: ContractBoqView) => void;
   fullScreen: boolean;
 }) {
   const { locale, translate } = useI18n();
@@ -357,6 +470,8 @@ function BoqResult({
 
   return (
     <>
+      <SelectedLinesSummary lines={selectedLines} />
+
       {boq.skipped.length > 0 ? (
         <div className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
           <p className="mb-1 font-medium text-gray-700">{translate("Not included", "غير مضمَّن")}</p>
@@ -381,7 +496,7 @@ function BoqResult({
             <SegmentedControl
               radius="md"
               value={view}
-              onChange={(value) => onViewChange(value as BoqView)}
+              onChange={(value) => onViewChange(value as ContractBoqView)}
               data={[
                 { value: "department", label: translate("By department", "حسب القسم") },
                 { value: "total", label: translate("Total", "الإجمالي") },
@@ -389,8 +504,8 @@ function BoqResult({
             />
             <span className="text-xs text-gray-500 tabular-nums">
               {translate(
-                `${boq.totals.length} materials from ${lineCount} lines`,
-                `${boq.totals.length} مادة من ${lineCount} بند`,
+                `${boq.totals.length} materials from ${selectedLines.length} lines`,
+                `${boq.totals.length} مادة من ${selectedLines.length} بند`,
               )}
             </span>
           </div>
@@ -404,7 +519,9 @@ function BoqResult({
           {totals.length === 0 ? (
             <NoSearchResults keyword={search} onClear={() => setSearch("")} />
           ) : (
-            <div className={`flex flex-col gap-5 ${scrollClassName(fullScreen)}`}>
+            <div
+              className={`flex flex-col gap-5 ${fullScreen ? scrollClassName(true) : "max-h-[45vh] overflow-y-auto"}`}
+            >
               {view === "total" ? (
                 <BoqTable lines={totals} />
               ) : (
