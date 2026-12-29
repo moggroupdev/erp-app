@@ -16,12 +16,16 @@ export default function ProductionBomFollowUpPrintDocument({
   byCategory,
   dimensions,
   appliedFilters,
+  includeKpis = true,
+  includeCategories = true,
 }: {
   title: string;
   overview: ProductionBomFollowUpOverview;
   byCategory: ProductionBomFollowUpByCategory[];
   dimensions: ProductionBomFollowUpDimension[];
   appliedFilters: PrintAppliedFilter[];
+  includeKpis?: boolean;
+  includeCategories?: boolean;
 }) {
   const { locale, translate } = useI18n();
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
@@ -44,58 +48,62 @@ export default function ProductionBomFollowUpPrintDocument({
 
       <PrintAppliedFilters filters={appliedFilters} />
 
-      <section className="flex flex-col gap-2.5">
-        <PrintSectionHeading
-          title={translate("Overview", "نظرة عامة")}
-          subtitle={translate(
-            "BOM readiness summary for the filtered manufactured dimensions.",
-            "ملخص جاهزية قوائم المواد للمقاسات المصنّعة ضمن التصفية.",
-          )}
-        />
-        <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-          <PrintDetail label={translate("Total dimensions", "إجمالي المقاسات")} value={String(overview.totalDimensions)} />
-          <PrintDetail label={translate("Draft", "مسودة")} value={String(overview.draftCount)} />
-          <PrintDetail label={translate("In Review", "قيد المراجعة")} value={String(overview.inReviewCount)} />
-          <PrintDetail label={translate("Ready", "جاهز")} value={String(overview.readyCount)} />
-          <PrintDetail label={translate("Ready percent", "نسبة الجاهز")} value={`${overview.readyPercent}%`} />
-          <PrintDetail label={translate("Empty BOMs", "قوائم فارغة")} value={String(overview.emptyBomCount)} />
-          <PrintDetail label={translate("Standard", "نمطي")} value={String(overview.standardCount)} />
-          <PrintDetail label={translate("Non-standard", "غير نمطي")} value={String(overview.nonStandardCount)} />
-        </div>
-      </section>
+      {includeKpis ? (
+        <section className="flex flex-col gap-2.5">
+          <PrintSectionHeading
+            title={translate("Overview", "نظرة عامة")}
+            subtitle={translate(
+              "BOM readiness summary for the filtered manufactured dimensions.",
+              "ملخص جاهزية قوائم المواد للمقاسات المصنّعة ضمن التصفية.",
+            )}
+          />
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+            <PrintDetail label={translate("Total dimensions", "إجمالي المقاسات")} value={String(overview.totalDimensions)} />
+            <PrintDetail label={translate("Draft", "مسودة")} value={String(overview.draftCount)} />
+            <PrintDetail label={translate("In Review", "قيد المراجعة")} value={String(overview.inReviewCount)} />
+            <PrintDetail label={translate("Ready", "جاهز")} value={String(overview.readyCount)} />
+            <PrintDetail label={translate("Ready percent", "نسبة الجاهز")} value={`${overview.readyPercent}%`} />
+            <PrintDetail label={translate("Empty BOMs", "قوائم فارغة")} value={String(overview.emptyBomCount)} />
+            <PrintDetail label={translate("Standard", "نمطي")} value={String(overview.standardCount)} />
+            <PrintDetail label={translate("Non-standard", "غير نمطي")} value={String(overview.nonStandardCount)} />
+          </div>
+        </section>
+      ) : null}
 
-      <hr className="border-gray-300" />
+      {includeKpis && includeCategories ? <hr className="border-gray-300" /> : null}
 
-      <section className="flex flex-col gap-2.5">
-        <PrintSectionHeading
-          title={translate("Status by main category", "الحالة حسب الفئة الرئيسية")}
-          subtitle={translate(
-            "BOM readiness by product family, with product and dimension counts.",
-            "جاهزية قوائم المواد حسب عائلة المنتج، مع عدد المنتجات والمقاسات.",
-          )}
-        />
-        <PrintTable
-          headers={[
-            translate("Main category", "الفئة الرئيسية"),
-            translate("Product count", "عدد المنتجات"),
-            translate("Dimension count", "عدد المقاسات"),
-            translate("Draft", "مسودة"),
-            translate("In Review", "قيد المراجعة"),
-            translate("Ready", "جاهز"),
-          ]}
-          emptyLabel={translate("No data available", "لا توجد بيانات")}
-          rows={byCategory.map((row) => [
-            row.mainCategoryTitle,
-            String(row.productCount),
-            String(row.dimensionCount),
-            String(row.draftCount),
-            String(row.inReviewCount),
-            String(row.readyCount),
-          ])}
-        />
-      </section>
+      {includeCategories ? (
+        <section className="flex flex-col gap-2.5">
+          <PrintSectionHeading
+            title={translate("Status by main category", "الحالة حسب الفئة الرئيسية")}
+            subtitle={translate(
+              "BOM readiness by product family, with product and dimension counts.",
+              "جاهزية قوائم المواد حسب عائلة المنتج، مع عدد المنتجات والمقاسات.",
+            )}
+          />
+          <PrintTable
+            headers={[
+              translate("Main category", "الفئة الرئيسية"),
+              translate("Product count", "عدد المنتجات"),
+              translate("Dimension count", "عدد المقاسات"),
+              translate("Draft", "مسودة"),
+              translate("In Review", "قيد المراجعة"),
+              translate("Ready", "جاهز"),
+            ]}
+            emptyLabel={translate("No data available", "لا توجد بيانات")}
+            rows={byCategory.map((row) => [
+              row.mainCategoryTitle,
+              String(row.productCount),
+              String(row.dimensionCount),
+              String(row.draftCount),
+              String(row.inReviewCount),
+              String(row.readyCount),
+            ])}
+          />
+        </section>
+      ) : null}
 
-      <hr className="border-gray-300" />
+      {includeKpis || includeCategories ? <hr className="border-gray-300" /> : null}
 
       <section className="flex flex-col gap-2.5">
         <PrintSectionHeading
