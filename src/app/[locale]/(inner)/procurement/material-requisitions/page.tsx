@@ -39,7 +39,7 @@ import DownloadFollowUpExcelModal from "./components/download-follow-up-excel-mo
 
 const PAGE_TITLE = { en: "Material Purchase Requisitions", ar: "طلبات شراء الخامات" };
 
-const REQUISITIONS_PER_PAGE = 25;
+const REQUISITIONS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

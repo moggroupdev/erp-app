@@ -41,7 +41,7 @@ import PrintUsersModal from "./components/print-users-modal";
 
 const PAGE_TITLE = { en: "Users", ar: "المستخدمون" };
 
-const USERS_PER_PAGE = 25;
+const USERS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

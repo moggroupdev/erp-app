@@ -39,7 +39,7 @@ import PrintEmptyItemPermitsModal from "./components/print-empty-item-permits-mo
 
 const PAGE_TITLE = { en: "Legacy Issue Permits", ar: "أذونات الصرف المرحلية" };
 
-const TRANSACTIONS_PER_PAGE = 25;
+const TRANSACTIONS_PER_PAGE = 30;
 
 const DEFAULT_SORT = "-issuePermitNumber";
 const DEFAULT_SST_FILTER = "false" as const;

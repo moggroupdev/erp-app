@@ -34,7 +34,7 @@ import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { ContractListItem } from "@/types/contract";
 
 const PAGE_TITLE = { en: "Contract Reviews", ar: "مراجعات العقود" };
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

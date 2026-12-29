@@ -24,7 +24,7 @@ import { EmptyValue } from "@/components/ui/entity-details";
 import removeEmptyParams from "@/lib/helpers/remove-empty-params";
 import type { User } from "@/types/user";
 
-const USERS_PER_PAGE = 25;
+const USERS_PER_PAGE = 30;
 
 function UserContactRow({ user }: { user: User }) {
   const { translate } = useI18n();

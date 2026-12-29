@@ -38,7 +38,7 @@ import PrintCustomersModal from "./components/print-customers-modal";
 
 const PAGE_TITLE = { en: "Customers", ar: "العملاء" };
 
-const CUSTOMERS_PER_PAGE = 25;
+const CUSTOMERS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

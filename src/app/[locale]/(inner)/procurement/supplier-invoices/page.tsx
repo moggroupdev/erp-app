@@ -32,7 +32,7 @@ import SelectSupplier from "@/components/global/selections/remote-based/select-s
 
 const PAGE_TITLE = { en: "Supplier Invoices", ar: "فواتير الموردين" };
 
-const INVOICES_PER_PAGE = 25;
+const INVOICES_PER_PAGE = 30;
 
 function OrderCell({ invoice }: { invoice: SupplierInvoiceWithLinks }) {
   if (invoice.materialPurchaseOrder) {

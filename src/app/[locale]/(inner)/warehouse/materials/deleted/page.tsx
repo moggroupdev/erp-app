@@ -35,7 +35,7 @@ import RestoreMaterialModal from "../components/restore-material-modal";
 
 const PAGE_TITLE = { en: "Deleted Items", ar: "الأصناف المحذوفة" };
 
-const MATERIALS_PER_PAGE = 25;
+const MATERIALS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

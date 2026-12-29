@@ -35,7 +35,7 @@ import SelectInventoryTransactionType from "@/components/global/selections/enum-
 
 const PAGE_TITLE = { en: "Inventory Transactions", ar: "حركات المخزون" };
 
-const TRANSACTIONS_PER_PAGE = 25;
+const TRANSACTIONS_PER_PAGE = 30;
 
 export default function Page() {
   const { locale, translate } = useI18n();

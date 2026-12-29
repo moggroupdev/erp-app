@@ -20,7 +20,7 @@ import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { CustomerReturnListItem } from "@/types/customer-return";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 30;
 
 export default function ContractReturnsSection({ contractId }: { contractId: string }) {
   const { locale, translate } = useI18n();
