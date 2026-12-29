@@ -78,6 +78,22 @@ export default function BomPrintDocument({
   const logoSrc = typeof window !== "undefined" ? `${window.location.origin}/images/logo.png` : "/images/logo.png";
   const printedAt = formatDateAndTime(new Date(), locale);
 
+  const zeroMaterialCount = departmentBreakdown.reduce((sum, group) => {
+    return (
+      sum +
+      group.items.filter((item) => {
+        const effectiveMethod = getRowCostingMethod(item.id, costingMethod, itemCostingOverrides);
+        return getMaterialCostPrice(item.material, effectiveMethod) === 0;
+      }).length
+    );
+  }, 0);
+  const zeroManufacturingCount = manufacturingRows.filter((row) => {
+    if (!row.isExternallyManufactured) return false;
+    const effectiveMethod = getRowManufacturingCostingMethod(row.id, manufacturingCostingOverrides);
+    return getManufacturingUnitCost(row, effectiveMethod) === 0;
+  }).length;
+  const zeroPriceNote = getZeroPricePrintNote({ zeroMaterialCount, zeroManufacturingCount, translate });
+
   return (
     <div className="flex flex-col gap-5 text-xs text-gray-900">
       <header className="flex items-start justify-between gap-4 border-b border-gray-300 pb-4">
@@ -131,6 +147,13 @@ export default function BomPrintDocument({
       </section>
 
       <hr className="border-gray-300" />
+
+      {zeroPriceNote ? (
+        <>
+          <p className="text-ochre-800 -my-2.5 text-[10px] leading-relaxed">{zeroPriceNote}</p>
+          <hr className="border-gray-300" />
+        </>
+      ) : null}
 
       <section className="flex flex-col gap-8">
         {departmentBreakdown.map((group) => (
@@ -273,9 +296,7 @@ export default function BomPrintDocument({
                         : "-"}
                     </td>
                     <td>
-                      {quantityMode === "legacy" && row.legacyQuantity === null
-                        ? "-"
-                        : formatQuantity(row.quantityRequired)}
+                      {quantityMode === "legacy" && row.legacyQuantity === null ? "-" : formatQuantity(row.quantityRequired)}
                     </td>
                     <td className={isInternal ? undefined : unitCost === 0 ? ZERO_VALUE_CLASS : undefined}>
                       {isInternal ? "-" : formatMoney(unitCost)}
@@ -305,11 +326,11 @@ export default function BomPrintDocument({
       )}
 
       {!omitDepartmentSummary && (
-        <section className="mt-8 flex flex-col gap-2.5">
-          <h2 className="text-base font-semibold">{translate("Departments Summary", "ملخص الأقسام")}</h2>
+        <section className="mt-8 flex break-inside-avoid flex-col gap-2.5">
+          <h2 className="break-after-avoid text-base font-semibold">{translate("Departments Summary", "ملخص الأقسام")}</h2>
           <table className="w-full border-collapse text-[7.5px] [&_td]:px-1.5 [&_td]:py-1.5 [&_th]:px-1.5 [&_th]:py-1.5">
             <thead>
-              <tr className="border-b border-gray-300 bg-gray-50 text-start text-[7px] font-medium tracking-wide text-gray-500 uppercase">
+              <tr className="break-inside-avoid border-b border-gray-300 bg-gray-50 text-start text-[7px] font-medium tracking-wide text-gray-500 uppercase">
                 <th className="text-start whitespace-nowrap">{translate("Production Department", "قسم الانتاج")}</th>
                 <th className="text-start whitespace-nowrap">{translate("Items Count", "عدد البنود")}</th>
                 <th className="text-start whitespace-nowrap">
@@ -320,14 +341,14 @@ export default function BomPrintDocument({
             </thead>
             <tbody>
               {departmentBreakdown.map((group) => (
-                <tr key={group.departmentId} className="border-b border-gray-200">
+                <tr key={group.departmentId} className="break-inside-avoid border-b border-gray-200">
                   <td className="font-medium">{group.title}</td>
                   <td>{group.itemCount}</td>
                   <td className={group.totalCost === 0 ? ZERO_VALUE_CLASS : undefined}>{formatMoney(group.totalCost)}</td>
                   <ShareCell value={group.sharePercent} />
                 </tr>
               ))}
-              <tr className="border-t border-gray-300 bg-gray-50 font-medium">
+              <tr className="break-inside-avoid border-t border-gray-300 bg-gray-50 font-medium">
                 <td>{translate("Total", "الإجمالي")}</td>
                 <td className="text-gray-600">
                   {totals.itemCount} {translate("Items", "بند")}
@@ -342,7 +363,7 @@ export default function BomPrintDocument({
         </section>
       )}
 
-      <section className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-dashed border-gray-300 py-6 text-xs sm:grid-cols-3">
+      <section className="flex break-inside-avoid flex-wrap items-start justify-between gap-x-6 gap-y-3 border-y border-dashed border-gray-300 py-6 text-xs">
         <PrintDetail
           label={translate("Total Material Cost", "إجمالي تكلفة المواد")}
           value={
@@ -377,6 +398,45 @@ export default function BomPrintDocument({
       ) : null}
     </div>
   );
+}
+
+function getZeroPricePrintNote({
+  zeroMaterialCount,
+  zeroManufacturingCount,
+  translate,
+}: {
+  zeroMaterialCount: number;
+  zeroManufacturingCount: number;
+  translate: (en: string, ar: string) => string;
+}): string | null {
+  if (zeroMaterialCount + zeroManufacturingCount === 0) return null;
+
+  const understated = translate("Totals on this document are understated.", "الإجماليات في هذا المستند أقل من الواقع.");
+
+  if (zeroMaterialCount > 0 && zeroManufacturingCount > 0) {
+    return `${translate(
+      `${zeroMaterialCount} BOM items have a zero unit price, and ${zeroManufacturingCount} manufactured items have a zero manufacturing cost.`,
+      `${zeroMaterialCount} بند في قائمة المواد سعر وحدته صفر، و${zeroManufacturingCount} بند مصنّع تكلفة تصنيعه صفر.`,
+    )} ${understated}`;
+  }
+
+  if (zeroManufacturingCount > 0) {
+    return `${translate(
+      zeroManufacturingCount === 1
+        ? "1 manufactured item has a zero manufacturing cost."
+        : `${zeroManufacturingCount} manufactured items have a zero manufacturing cost.`,
+      zeroManufacturingCount === 1
+        ? "بند مصنّع واحد تكلفة تصنيعه صفر."
+        : `${zeroManufacturingCount} بنود مصنّعة تكلفة تصنيعها صفر.`,
+    )} ${understated}`;
+  }
+
+  return `${translate(
+    zeroMaterialCount === 1 ? "1 BOM item has a zero unit price." : `${zeroMaterialCount} BOM items have a zero unit price.`,
+    zeroMaterialCount === 1
+      ? "بند واحد في قائمة المواد سعر وحدته صفر."
+      : `${zeroMaterialCount} بنود في قائمة المواد سعر وحدتها صفر.`,
+  )} ${understated}`;
 }
 
 function ShareCell({ value, className }: { value: number; className?: string }) {
