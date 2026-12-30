@@ -1,8 +1,9 @@
 "use client";
 
+import { Alert } from "@mantine/core";
 import { Ban } from "lucide-react";
-import { CreatorLink } from "@/components/ui/entity-details";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
+import type { Locale } from "@/lib/i18n/config";
 import { useI18n } from "@/lib/i18n/hooks";
 
 type BatchCancellation = {
@@ -10,6 +11,25 @@ type BatchCancellation = {
   cancellationReason: string | null;
   cancelledByUser: { id: string; name: string } | null;
 };
+
+function cancellationMessage(
+  cancellation: BatchCancellation,
+  locale: Locale,
+  translate: (en: string, ar: string) => string,
+) {
+  const date = formatDateAndTime(cancellation.cancelledAt, locale);
+  const person = cancellation.cancelledByUser?.name ?? "-";
+  const reason = cancellation.cancellationReason?.trim();
+
+  if (reason) {
+    return translate(
+      `This batch was cancelled on ${date} by ${person}. Reason: ${reason}`,
+      `تم إلغاء هذه الدفعة في ${date} عن طريق ${person} والسبب: ${reason}`,
+    );
+  }
+
+  return translate(`This batch was cancelled on ${date} by ${person}.`, `تم إلغاء هذه الدفعة في ${date} عن طريق ${person}.`);
+}
 
 export default function BatchCancellationDetails({
   cancellation,
@@ -19,50 +39,17 @@ export default function BatchCancellationDetails({
   compact?: boolean;
 }) {
   const { locale, translate } = useI18n();
+  const message = cancellationMessage(cancellation, locale, translate);
 
   if (compact) {
     return (
-      <div className="flex max-w-72 flex-col gap-1 text-start text-xs">
-        <p>
-          <span className="text-gray-300">{translate("Cancelled at", "تاريخ الإلغاء")}</span>{" "}
-          {formatDateAndTime(cancellation.cancelledAt, locale)}
-        </p>
-        <p>
-          <span className="text-gray-300">{translate("Cancelled by", "ألغاه")}</span>{" "}
-          {cancellation.cancelledByUser?.name ?? "-"}
-        </p>
-        {cancellation.cancellationReason ? <p className="whitespace-pre-wrap">{cancellation.cancellationReason}</p> : null}
-      </div>
+      <span className="block max-w-64 text-start text-xs leading-snug whitespace-pre-wrap text-white">{message}</span>
     );
   }
 
   return (
-    <article className="border-clay-100 bg-clay-50 overflow-hidden rounded-xl border">
-      <div className="flex flex-col gap-2 p-3">
-        <div className="flex items-center gap-2">
-          <span className="ring-clay-100 text-clay-600 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-inset">
-            <Ban size={14} strokeWidth={1.75} />
-          </span>
-          <span className="text-clay-700 text-sm font-semibold">{translate("Cancellation", "الإلغاء")}</span>
-        </div>
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-x-6">
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
-            <span className="text-clay-700 text-xs font-medium">{translate("Cancelled at", "تاريخ الإلغاء")}</span>
-            <span className="text-clay-700 font-medium tabular-nums">
-              {formatDateAndTime(cancellation.cancelledAt, locale)}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
-            <span className="text-clay-700 text-xs font-medium">{translate("Cancelled by", "ألغاه")}</span>
-            <CreatorLink creator={cancellation.cancelledByUser} />
-          </div>
-        </div>
-        {cancellation.cancellationReason ? (
-          <p className="ring-clay-100 rounded-lg bg-white px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap text-gray-800 ring-1 ring-inset">
-            {cancellation.cancellationReason}
-          </p>
-        ) : null}
-      </div>
-    </article>
+    <Alert color="clay" variant="light" radius="md" icon={<Ban size={16} />}>
+      <span className="whitespace-pre-wrap">{message}</span>
+    </Alert>
   );
 }
