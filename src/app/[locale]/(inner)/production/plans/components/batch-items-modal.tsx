@@ -16,6 +16,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { staleTimes } from "@/lib/constants/stale-times";
+import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
@@ -598,6 +599,13 @@ export default function BatchItemsModal({
                     })}
                   </section>
                 ) : null}
+
+                <span className="block text-start text-xs text-gray-500">
+                  {translate(
+                    `This batch was created on ${formatDateAndTime(batch.createdAt, locale)} by ${batch.createdByUser?.name ?? "-"}.`,
+                    `تم إنشاء هذه الدفعة في ${formatDateAndTime(batch.createdAt, locale)} عن طريق ${batch.createdByUser?.name ?? "-"}.`,
+                  )}
+                </span>
 
                 <div className="flex justify-end gap-2">
                   <Button size="xs" variant="default" onClick={onClose}>
