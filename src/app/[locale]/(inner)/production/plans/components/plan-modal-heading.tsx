@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/hooks";
 
 export default function PlanModalHeading({
@@ -7,18 +8,23 @@ export default function PlanModalHeading({
   reviewNumber,
   customerName,
   categoryTitle,
+  action,
 }: {
   title: string;
   reviewNumber?: string | null;
   customerName?: string | null;
   categoryTitle?: string | null;
+  action?: ReactNode;
 }) {
   const { translate } = useI18n();
   const hasIdentity = !!reviewNumber && !!customerName;
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-base leading-relaxed font-semibold text-gray-800 sm:text-lg sm:leading-snug">{title}</h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-base leading-relaxed font-semibold text-gray-800 sm:text-lg sm:leading-snug">{title}</h3>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
       {hasIdentity ? (
         <div className="rounded-lg bg-gray-50 px-4 py-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]">
