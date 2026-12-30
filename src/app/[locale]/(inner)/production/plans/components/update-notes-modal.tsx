@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, TextInput } from "@mantine/core";
+import { Button, Textarea } from "@mantine/core";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -11,6 +11,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionPlanBoardRow } from "@/types/production-plan";
+import PlanModalHeading from "./plan-modal-heading";
 
 export default function UpdateNotesModal({
   opened,
@@ -49,12 +50,19 @@ export default function UpdateNotesModal({
     onError: (err) => setError(getErrorMessage(locale, err)),
   });
 
-  const title = batch
-    ? `${translate("Update notes", "تحديث الملاحظات")} · ${batch.reviewNumber}`
-    : translate("Update notes", "تحديث الملاحظات");
-
   return (
-    <Modal opened={opened} onClose={onClose} title={title} size="sm">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={
+        <PlanModalHeading
+          title={translate("Update notes", "تحديث الملاحظات")}
+          reviewNumber={batch?.reviewNumber}
+          customerName={batch?.customerName}
+        />
+      }
+      size="lg"
+    >
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -63,12 +71,14 @@ export default function UpdateNotesModal({
         }}
       >
         {error ? <ErrorAlert error={error} /> : null}
-        <TextInput
+        <Textarea
           label={translate("Notes", "ملاحظات")}
           placeholder={translate("Enter notes", "أدخل الملاحظات")}
           value={notes}
           onChange={(event) => setNotes(event.currentTarget.value)}
           size="xs"
+          minRows={3}
+          autosize
         />
         <div className="flex justify-end gap-2">
           <Button size="xs" variant="default" type="button" onClick={onClose}>

@@ -11,6 +11,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionPlanBoardRow } from "@/types/production-plan";
+import PlanModalHeading from "./plan-modal-heading";
 
 export default function UpdateCurrentActionModal({
   opened,
@@ -49,12 +50,19 @@ export default function UpdateCurrentActionModal({
     onError: (err) => setError(getErrorMessage(locale, err)),
   });
 
-  const title = batch
-    ? `${translate("Update current action", "تحديث الموقف الحالي")} · ${batch.reviewNumber}`
-    : translate("Update current action", "تحديث الموقف الحالي");
-
   return (
-    <Modal opened={opened} onClose={onClose} title={title} size="sm">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={
+        <PlanModalHeading
+          title={translate("Update current action", "تحديث الموقف الحالي")}
+          reviewNumber={batch?.reviewNumber}
+          customerName={batch?.customerName}
+        />
+      }
+      size="lg"
+    >
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {

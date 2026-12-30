@@ -97,7 +97,14 @@ export type PlanBatchField = "currentAction" | "plannedDeliveryDate" | "notes";
 
 function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): PlanCellTarget | null {
   if (!cellProgress(row, column)) return null;
-  if (column.kind === "category") return { batchId: row.id, group: column.group, categoryId: column.column.id };
+  if (column.kind === "category") {
+    return {
+      batchId: row.id,
+      group: column.group,
+      categoryId: column.column.id,
+      categoryTitle: column.column.title,
+    };
+  }
   if (column.kind === "total") return { batchId: row.id, group: "all" };
   return null;
 }

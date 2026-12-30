@@ -26,6 +26,7 @@ import type {
   UpdateProductionPlanItemsDto,
 } from "@/types/production-plan";
 import type { PlanCellTarget } from "./matrix-columns";
+import PlanModalHeading from "./plan-modal-heading";
 import {
   countGroupResults,
   filterMaterialGroups,
@@ -295,10 +296,20 @@ export default function BatchItemsModal({
   const hasOpenItems = !!batch && [...batch.items, ...batch.materialItems].some(isOpen);
   const canSave =
     (canUpdateItems && hasOpenItems) || (canClearFinished && !!batch?.items.some((item) => item.productionFinishedAt));
-  const title = batch ? `${batch.reviewNumber} · ${batch.customerName}` : translate("Batch items", "بنود الدفعة");
-
   return (
-    <Modal opened={opened} onClose={onClose} title={title} size="xl">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={
+        <PlanModalHeading
+          title={translate("Batch items", "بنود الدفعة")}
+          reviewNumber={batch?.reviewNumber}
+          customerName={batch?.customerName}
+          categoryTitle={target?.categoryTitle}
+        />
+      }
+      size="85%"
+    >
       {batchQuery.isFetching && !batch ? (
         <LoadingSection />
       ) : batchQuery.error && !batch ? (

@@ -10,6 +10,7 @@ export type PlanCellTarget = {
   batchId: string;
   group: "products" | "materials" | "all";
   categoryId?: string;
+  categoryTitle?: string;
 };
 
 export function buildPlanMatrixColumns(

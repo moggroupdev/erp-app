@@ -17,7 +17,7 @@ export default function Modal({
 }: {
   opened: boolean;
   onClose: () => void;
-  title?: string;
+  title?: React.ReactNode;
   centerTitle?: boolean;
   /** Mantine size token, pixel width, or CSS width (e.g. `"90%"`). */
   size?: "xs" | "sm" | "md" | "lg" | "xl" | number | (string & {});
@@ -31,13 +31,17 @@ export default function Modal({
 }) {
   const locale = useLocale();
 
-  const heading = title && (
-    <h3
-      className={`${headerAction ? "" : "mb-2.5 "}text-base leading-relaxed font-semibold sm:text-lg sm:leading-snug ${centerTitle ? "text-center" : ""}`}
-    >
-      {title}
-    </h3>
-  );
+  const heading =
+    title &&
+    (typeof title === "string" ? (
+      <h3
+        className={`${headerAction ? "" : "mb-2.5 "}text-base leading-relaxed font-semibold sm:text-lg sm:leading-snug ${centerTitle ? "text-center" : ""}`}
+      >
+        {title}
+      </h3>
+    ) : (
+      <div className={headerAction ? "" : "mb-2.5"}>{title}</div>
+    ));
 
   return (
     <M
