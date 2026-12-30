@@ -5,6 +5,7 @@ import type {
   CarryOverProductionPlanBatchDto,
   CreateProductionPlanBatchDto,
   ProductionPlanBatchDetailed,
+  ProductionPlanUnitItemIdsDto,
   ProductionPlanBoard,
   ProductionPlanContractLookup,
   ProductionPlanEligible,
@@ -158,6 +159,38 @@ const productionPlansApi = {
     });
   },
 
+  async completeUnits({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: ProductionPlanUnitItemIdsDto;
+  }) {
+    return await privateRequest<ProductionPlanBatchDetailed>({
+      url: `production-plans/batches/${id}/units/complete`,
+      method: "POST",
+      data: dto,
+    });
+  },
+
+  async cancelUnits({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: ProductionPlanUnitItemIdsDto;
+  }) {
+    return await privateRequest<ProductionPlanBatchDetailed>({
+      url: `production-plans/batches/${id}/units/cancel`,
+      method: "POST",
+      data: dto,
+    });
+  },
+
   async carryOver({
     privateRequest,
     id,
@@ -187,19 +220,6 @@ const productionPlansApi = {
       url: `production-plans/batches/${id}/cancel`,
       method: "POST",
       data: dto,
-    });
-  },
-
-  async clearProductionFinished({
-    privateRequest,
-    productUnitId,
-  }: {
-    privateRequest: PrivateRequest;
-    productUnitId: string;
-  }) {
-    return await privateRequest<{ id: string; productionFinishedAt: null }>({
-      url: `production-plans/units/${productUnitId}/clear-production-finished`,
-      method: "PATCH",
     });
   },
 };

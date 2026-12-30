@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Checkbox, Menu, NumberInput, Table, TextInput } from "@mantine/core";
+import { Badge, Button, Menu, NumberInput, Table, TextInput } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Ban, Forward } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
@@ -24,12 +24,15 @@ import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
 import { useI18n } from "@/lib/i18n/hooks";
 import type {
   ProductionPlanBatchDetailed,
+  ProductionPlanBatchMaterialItem,
+  ProductionPlanBatchUnitItem,
   ProductionPlanItemAction,
   UpdateProductionPlanItemsDto,
 } from "@/types/production-plan";
 import BatchCancellationDetails from "./batch-cancellation-details";
 import CancelBatchModal from "./cancel-batch-modal";
 import CarryOverBatchModal from "./carry-over-batch-modal";
+import ConfirmUnitActionModal, { type UnitActionTarget } from "./confirm-unit-action-modal";
 import type { PlanCellTarget } from "./matrix-columns";
 import PlanModalHeading from "./plan-modal-heading";
 import {
@@ -52,9 +55,7 @@ import {
 type DraftAction = ProductionPlanItemAction | "";
 
 type UnitDraft = {
-  action: DraftAction;
   notes: string;
-  clearFinished: boolean;
 };
 
 type MaterialDraft = {
@@ -65,12 +66,23 @@ type MaterialDraft = {
 
 type ItemTimestamps = { completedAt: string | null; cancelledAt: string | null; carriedOverAt: string | null };
 
+type ClosedActorItem = ItemTimestamps & {
+  completedByUser: { id: string; name: string } | null;
+  cancelledByUser: { id: string; name: string } | null;
+};
+
 const ITEMS_TABLE_CLASS_NAME = `${TABLE_CLASS_NAME} min-w-160`;
 const SELECT_CELL_CLASS_NAME = "transition-colors focus-within:bg-teal-50/60";
 
-function itemState(item: ItemTimestamps, translate: (en: string, ar: string) => string) {
-  if (item.completedAt) return translate("Completed", "مكتمل");
-  if (item.cancelledAt) return translate("Cancelled", "ملغى");
+function itemState(item: ClosedActorItem, translate: (en: string, ar: string) => string) {
+  if (item.completedAt) {
+    const person = item.completedByUser?.name;
+    return person ? translate(`Completed by ${person}`, `مكتمل عن طريق ${person}`) : translate("Completed", "مكتمل");
+  }
+  if (item.cancelledAt) {
+    const person = item.cancelledByUser?.name;
+    return person ? translate(`Cancelled by ${person}`, `ملغى عن طريق ${person}`) : translate("Cancelled", "ملغى");
+  }
   if (item.carriedOverAt) return translate("Carried over", "مرحّل");
   return translate("Open", "مفتوح");
 }
@@ -124,9 +136,10 @@ export default function BatchItemsModal({
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
   const canUpdateItems = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_ITEMS);
+  const canCompleteUnit = useHasPermission(PERMISSIONS.COMPLETE_PRODUCTION_PLAN_UNIT);
+  const canCancelUnit = useHasPermission(PERMISSIONS.CANCEL_PRODUCTION_PLAN_UNIT);
   const canCarryOver = useHasPermission(PERMISSIONS.CARRY_OVER_PRODUCTION_PLAN_BATCH);
   const canCancel = useHasPermission(PERMISSIONS.CANCEL_PRODUCTION_PLAN_BATCH);
-  const canClearFinished = useHasPermission(PERMISSIONS.CLEAR_PRODUCT_UNIT_PRODUCTION_FINISHED_AT);
   const isLargeScreen = useMediaQuery("(min-width: 1024px)", true, { getInitialValueInEffect: false });
 
   const batchQuery = useQuery({
@@ -142,29 +155,32 @@ export default function BatchItemsModal({
   const [error, setError] = useState("");
   const [carryOpened, setCarryOpened] = useState(false);
   const [cancelOpened, setCancelOpened] = useState(false);
+  const [unitActionTarget, setUnitActionTarget] = useState<UnitActionTarget | null>(null);
 
   useEffect(() => {
     if (!opened) {
       setItemSearch("");
       setCarryOpened(false);
       setCancelOpened(false);
+      setUnitActionTarget(null);
+      setUnitDrafts({});
+      setMaterialDrafts({});
     }
   }, [opened]);
 
   // `opened` is a dependency so edits abandoned by closing do not reappear from the cached batch.
+  // Keep typed drafts when a unit complete/cancel refetch updates the same open items.
   useEffect(() => {
     const batch = batchQuery.data;
     if (!opened || !batch) return;
-    setUnitDrafts(
-      Object.fromEntries(
-        batch.items.map((item) => [item.id, { action: "", notes: item.notes ?? "", clearFinished: false }]),
-      ),
+    setUnitDrafts((current) =>
+      Object.fromEntries(batch.items.map((item) => [item.id, current[item.id] ?? { notes: item.notes ?? "" }])),
     );
-    setMaterialDrafts(
+    setMaterialDrafts((current) =>
       Object.fromEntries(
         batch.materialItems.map((item) => [
           item.id,
-          { action: "", completedQuantity: item.completedQuantity ?? "", notes: item.notes ?? "" },
+          current[item.id] ?? { action: "", completedQuantity: item.completedQuantity ?? "", notes: item.notes ?? "" },
         ]),
       ),
     );
@@ -207,6 +223,16 @@ export default function BatchItemsModal({
     setMaterialDrafts((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
   }
 
+  function openUnitAction(action: UnitActionTarget["action"], items: ProductionPlanBatchUnitItem[]) {
+    const openItems = items.filter(isOpen);
+    if (openItems.length === 0) return;
+    setUnitActionTarget({
+      action,
+      itemIds: openItems.map((item) => item.id),
+      labels: openItems.map((item) => item.serialNumber),
+    });
+  }
+
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.productionPlans.all });
   }
@@ -214,34 +240,25 @@ export default function BatchItemsModal({
   const saveMutation = useMutation({
     mutationFn: async () => {
       const batch = batchQuery.data;
-      if (!target || !batch) return;
-      if (canUpdateItems) {
-        // The server rejects changes to closed items, so only open ones are sent.
-        const dto: UpdateProductionPlanItemsDto = {
-          items: batch.items.filter(isOpen).map((item) => {
-            const draft = unitDrafts[item.id];
-            return { id: item.id, action: draft.action || null, notes: draft.notes.trim() || null };
-          }),
-          materialItems: batch.materialItems.filter(isOpen).map((item) => {
-            const draft = materialDrafts[item.id];
-            return {
-              id: item.id,
-              action: draft.action || null,
-              completedQuantity: draft.completedQuantity === "" ? null : Number(draft.completedQuantity),
-              notes: draft.notes.trim() || null,
-            };
-          }),
-        };
-        if (dto.items.length > 0 || dto.materialItems.length > 0) {
-          await productionPlansApi.updateItems({ privateRequest, id: target.batchId, dto });
-        }
-      }
-      if (canClearFinished) {
-        for (const item of batch.items) {
-          if (unitDrafts[item.id]?.clearFinished) {
-            await productionPlansApi.clearProductionFinished({ privateRequest, productUnitId: item.productUnitId });
-          }
-        }
+      if (!target || !batch || !canUpdateItems) return;
+      // The server rejects changes to closed items, so only open ones are sent.
+      const dto: UpdateProductionPlanItemsDto = {
+        items: batch.items.filter(isOpen).map((item) => {
+          const draft = unitDrafts[item.id];
+          return { id: item.id, notes: draft?.notes.trim() || null };
+        }),
+        materialItems: batch.materialItems.filter(isOpen).map((item) => {
+          const draft = materialDrafts[item.id];
+          return {
+            id: item.id,
+            action: draft.action || null,
+            completedQuantity: draft.completedQuantity === "" ? null : Number(draft.completedQuantity),
+            notes: draft.notes.trim() || null,
+          };
+        }),
+      };
+      if (dto.items.length > 0 || dto.materialItems.length > 0) {
+        await productionPlansApi.updateItems({ privateRequest, id: target.batchId, dto });
       }
     },
     onSuccess: () => {
@@ -253,10 +270,11 @@ export default function BatchItemsModal({
 
   const batch: ProductionPlanBatchDetailed | undefined = batchQuery.data;
   const hasOpenItems = !!batch && [...batch.items, ...batch.materialItems].some(isOpen);
-  const nestedOpened = carryOpened || cancelOpened;
+  const nestedOpened = carryOpened || cancelOpened || !!unitActionTarget;
   const showBatchActions = !!batch && hasOpenItems && (canCarryOver || canCancel);
-  const canSave =
-    (canUpdateItems && hasOpenItems) || (canClearFinished && !!batch?.items.some((item) => item.productionFinishedAt));
+  const canSave = canUpdateItems && hasOpenItems && !batch?.cancelledAt;
+  const batchOpen = !!batch && !batch.cancelledAt;
+
   return (
     <>
       <Modal
@@ -349,9 +367,10 @@ export default function BatchItemsModal({
                             </div>
                             {category.products.map((product) => {
                               const openCount = product.allUnits.filter(isOpen).length;
-                              const visibleOpenIds = product.units.filter(isOpen).map((unit) => unit.id);
-                              const visibleActions = new Set(visibleOpenIds.map((id) => unitDrafts[id]?.action ?? ""));
+                              const visibleOpenUnits = product.units.filter(isOpen);
                               const closed = openCount === 0;
+                              const showApplyActions =
+                                batchOpen && visibleOpenUnits.length > 0 && (canCompleteUnit || canCancelUnit);
                               return (
                                 <div
                                   key={product.contractItemId}
@@ -377,18 +396,29 @@ export default function BatchItemsModal({
                                       <Badge size="xs" variant="light" color="gray" className="normal-case">
                                         {translate("Closed", "مغلق")}
                                       </Badge>
-                                    ) : canUpdateItems && visibleOpenIds.length > 0 ? (
-                                      <div className="flex items-center gap-1.5 text-gray-600">
-                                        <span>{translate("Apply to all", "تطبيق على الكل")}</span>
-                                        <ActionSelect
-                                          className="rounded border border-gray-200 bg-white px-1 py-0.5 focus:border-gray-400"
-                                          label={translate(
-                                            `Action for all open units of ${product.productTitle}`,
-                                            `إجراء لكل الوحدات المفتوحة من ${product.productTitle}`,
-                                          )}
-                                          value={visibleActions.size === 1 ? [...visibleActions][0] : null}
-                                          onChange={(action) => patchUnits(visibleOpenIds, { action })}
-                                        />
+                                    ) : showApplyActions ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="text-gray-600">{translate("Apply to all", "تطبيق على الكل")}</span>
+                                        {canCompleteUnit ? (
+                                          <Button
+                                            size="compact-xs"
+                                            color="teal"
+                                            variant="light"
+                                            onClick={() => openUnitAction("complete", visibleOpenUnits)}
+                                          >
+                                            {translate("Complete", "إكمال")}
+                                          </Button>
+                                        ) : null}
+                                        {canCancelUnit ? (
+                                          <Button
+                                            size="compact-xs"
+                                            color="clay"
+                                            variant="light"
+                                            onClick={() => openUnitAction("cancel", visibleOpenUnits)}
+                                          >
+                                            {translate("Cancel", "إلغاء")}
+                                          </Button>
+                                        ) : null}
                                       </div>
                                     ) : null}
                                   </div>
@@ -402,18 +432,17 @@ export default function BatchItemsModal({
                                       <Table.Thead>
                                         <Table.Tr>
                                           <Table.Th className="w-[24%]">{translate("Serial", "المسلسل")}</Table.Th>
-                                          <Table.Th className="w-[13%]">{translate("Status", "الحالة")}</Table.Th>
-                                          <Table.Th className="w-[18%]">{translate("Action", "الإجراء")}</Table.Th>
+                                          <Table.Th className="w-[22%]">{translate("Status", "الحالة")}</Table.Th>
                                           <Table.Th>{translate("Notes", "ملاحظات")}</Table.Th>
-                                          <Table.Th className="w-[17%]">
-                                            {translate("Clear finished", "مسح الانتهاء")}
-                                          </Table.Th>
+                                          <Table.Th className="w-[22%]">{translate("Action", "الإجراء")}</Table.Th>
                                         </Table.Tr>
                                       </Table.Thead>
                                       <Table.Tbody>
                                         {product.units.map((item) => {
                                           const draft = unitDrafts[item.id];
-                                          const editable = isOpen(item) && canUpdateItems;
+                                          const notesEditable = isOpen(item) && canUpdateItems && batchOpen;
+                                          const showUnitActions =
+                                            isOpen(item) && batchOpen && (canCompleteUnit || canCancelUnit);
                                           return (
                                             <Table.Tr
                                               key={item.id}
@@ -421,24 +450,11 @@ export default function BatchItemsModal({
                                             >
                                               <Table.Td className="font-mono">{item.serialNumber}</Table.Td>
                                               <Table.Td>{itemState(item, translate)}</Table.Td>
-                                              <Table.Td className={editable ? SELECT_CELL_CLASS_NAME : undefined}>
-                                                {editable ? (
-                                                  <ActionSelect
-                                                    className="w-full bg-transparent"
-                                                    label={translate(
-                                                      `Action for ${item.serialNumber}`,
-                                                      `إجراء ${item.serialNumber}`,
-                                                    )}
-                                                    value={draft?.action ?? ""}
-                                                    onChange={(action) => patchUnits([item.id], { action })}
-                                                  />
-                                                ) : null}
-                                              </Table.Td>
                                               <Table.Td
-                                                className={editable ? INPUT_CELL_CLASS_NAME : undefined}
-                                                onClick={editable ? focusCellInput : undefined}
+                                                className={notesEditable ? INPUT_CELL_CLASS_NAME : undefined}
+                                                onClick={notesEditable ? focusCellInput : undefined}
                                               >
-                                                {editable ? (
+                                                {notesEditable ? (
                                                   <TextInput
                                                     variant="unstyled"
                                                     radius={0}
@@ -458,18 +474,29 @@ export default function BatchItemsModal({
                                                 )}
                                               </Table.Td>
                                               <Table.Td>
-                                                {item.productionFinishedAt && canClearFinished ? (
-                                                  <Checkbox
-                                                    size="xs"
-                                                    color="haze"
-                                                    checked={draft?.clearFinished ?? false}
-                                                    onChange={(event) =>
-                                                      patchUnits([item.id], { clearFinished: event.currentTarget.checked })
-                                                    }
-                                                    label={translate("Clear", "مسح")}
-                                                  />
-                                                ) : item.productionFinishedAt ? (
-                                                  translate("Finished", "منتهٍ")
+                                                {showUnitActions ? (
+                                                  <div className="flex flex-wrap gap-1">
+                                                    {canCompleteUnit ? (
+                                                      <Button
+                                                        size="compact-xs"
+                                                        color="teal"
+                                                        variant="light"
+                                                        onClick={() => openUnitAction("complete", [item])}
+                                                      >
+                                                        {translate("Complete", "إكمال")}
+                                                      </Button>
+                                                    ) : null}
+                                                    {canCancelUnit ? (
+                                                      <Button
+                                                        size="compact-xs"
+                                                        color="clay"
+                                                        variant="light"
+                                                        onClick={() => openUnitAction("cancel", [item])}
+                                                      >
+                                                        {translate("Cancel", "إلغاء")}
+                                                      </Button>
+                                                    ) : null}
+                                                  </div>
                                                 ) : null}
                                               </Table.Td>
                                             </Table.Tr>
@@ -514,15 +541,15 @@ export default function BatchItemsModal({
                                     <Table.Th className="w-[30%]">{translate("Material", "المادة")}</Table.Th>
                                     <Table.Th className="w-[11%]">{translate("Planned", "المخطط")}</Table.Th>
                                     <Table.Th className="w-[15%]">{translate("Completed qty", "الكمية المكتملة")}</Table.Th>
-                                    <Table.Th className="w-[11%]">{translate("Status", "الحالة")}</Table.Th>
+                                    <Table.Th className="w-[16%]">{translate("Status", "الحالة")}</Table.Th>
                                     <Table.Th className="w-[16%]">{translate("Action", "الإجراء")}</Table.Th>
                                     <Table.Th>{translate("Notes", "ملاحظات")}</Table.Th>
                                   </Table.Tr>
                                 </Table.Thead>
                                 <Table.Tbody>
-                                  {category.lines.map((item) => {
+                                  {category.lines.map((item: ProductionPlanBatchMaterialItem) => {
                                     const draft = materialDrafts[item.id];
-                                    const editable = isOpen(item) && canUpdateItems;
+                                    const editable = isOpen(item) && canUpdateItems && batchOpen;
                                     return (
                                       <Table.Tr
                                         key={item.id}
@@ -652,6 +679,13 @@ export default function BatchItemsModal({
           setCancelOpened(false);
           onClose();
         }}
+      />
+      <ConfirmUnitActionModal
+        opened={!!unitActionTarget}
+        batch={batch ?? null}
+        target={unitActionTarget}
+        onClose={() => setUnitActionTarget(null)}
+        onCompleted={() => setUnitActionTarget(null)}
       />
     </>
   );

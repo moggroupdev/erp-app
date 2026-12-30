@@ -63,7 +63,9 @@ export type ProductionPlanBatchUnitItem = {
   categoryTitle: string;
   categoryLegacyCode: string;
   completedAt: string | null;
+  completedByUser: { id: string; name: string } | null;
   cancelledAt: string | null;
+  cancelledByUser: { id: string; name: string } | null;
   carriedOverAt: string | null;
   notes: string | null;
 };
@@ -81,7 +83,9 @@ export type ProductionPlanBatchMaterialItem = {
   completedQuantity: number | null;
   unitOfMeasurementSelected: MaterialUnit;
   completedAt: string | null;
+  completedByUser: { id: string; name: string } | null;
   cancelledAt: string | null;
+  cancelledByUser: { id: string; name: string } | null;
   carriedOverAt: string | null;
   notes: string | null;
 };
@@ -179,7 +183,6 @@ export type ProductionPlanItemAction = "complete" | "cancel";
 export type UpdateProductionPlanItemsDto = {
   items: {
     id: string;
-    action?: ProductionPlanItemAction | null;
     notes?: string | null;
   }[];
   materialItems: {
@@ -188,6 +191,10 @@ export type UpdateProductionPlanItemsDto = {
     completedQuantity?: number | null;
     notes?: string | null;
   }[];
+};
+
+export type ProductionPlanUnitItemIdsDto = {
+  itemIds: string[];
 };
 
 export type CarryOverProductionPlanBatchDto = {
