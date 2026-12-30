@@ -51,7 +51,7 @@ function PrintOptions({ contract, boq, selectedLines, defaultView, onClose }: Pr
       <Checkbox
         checked={showProducts}
         onChange={(event) => setShowProducts(event.currentTarget.checked)}
-        label={translate("Include selected products", "تضمين المنتجات المختارة")}
+        label={translate("Include target products", "تضمين المنتجات المستهدفة")}
         radius="md"
       />
 

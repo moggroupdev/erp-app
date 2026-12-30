@@ -97,7 +97,13 @@ function SelectedProductsPrintTable({
 
   return (
     <section className="flex flex-col gap-2">
-      <PrintSectionHeading title={translate("Selected products", "المنتجات المختارة")} />
+      <PrintSectionHeading
+        title={translate("Target products", "المنتجات المستهدفة")}
+        subtitle={translate(
+          "Products and quantities covered by this bill of quantities. The material requirements below are calculated from these quantities.",
+          "المنتجات والكميات التي يغطيها جدول الكميات هذا. حُسبت احتياجات المواد أدناه بناءً على هذه الكميات.",
+        )}
+      />
       <PrintTable
         headers={[
           "#",
@@ -130,7 +136,7 @@ function SelectedProductsPrintTable({
         monoColumnIndexes={[1]}
         wrapHeaders
         tableClassName={TABLE_CLASS_NAME}
-        emptyLabel={translate("No products selected", "لم يتم اختيار منتجات")}
+        emptyLabel={translate("No target products", "لا توجد منتجات مستهدفة")}
       />
     </section>
   );
@@ -200,7 +206,12 @@ export default function ContractBoqPrintDocument({
 
       <hr className="border-gray-300" />
 
-      {showProducts ? <SelectedProductsPrintTable lines={selectedLines} skipped={boq.skipped} /> : null}
+      {showProducts ? (
+        <>
+          <SelectedProductsPrintTable lines={selectedLines} skipped={boq.skipped} />
+          <hr className="border-gray-300" />
+        </>
+      ) : null}
 
       {view === "total" ? (
         <section className="flex flex-col gap-2">
