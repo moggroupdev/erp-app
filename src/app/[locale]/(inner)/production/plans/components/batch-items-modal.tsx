@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Checkbox, Menu, NumberInput, Table, TextInput } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { Ban, Forward } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import ErrorAlert from "@/components/ui/error-alert";
@@ -126,6 +127,7 @@ export default function BatchItemsModal({
   const canCarryOver = useHasPermission(PERMISSIONS.CARRY_OVER_PRODUCTION_PLAN_BATCH);
   const canCancel = useHasPermission(PERMISSIONS.CANCEL_PRODUCTION_PLAN_BATCH);
   const canClearFinished = useHasPermission(PERMISSIONS.CLEAR_PRODUCT_UNIT_PRODUCTION_FINISHED_AT);
+  const isLargeScreen = useMediaQuery("(min-width: 1024px)", true, { getInitialValueInEffect: false });
 
   const batchQuery = useQuery({
     queryKey: queryKeys.productionPlans.detail(target?.batchId ?? ""),
@@ -286,7 +288,7 @@ export default function BatchItemsModal({
             }
           />
         }
-        size="85%"
+        size={isLargeScreen ? "75%" : "90%"}
         fitViewport
       >
         {batchQuery.isFetching && !batch ? (
