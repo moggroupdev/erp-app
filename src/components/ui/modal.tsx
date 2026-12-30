@@ -50,7 +50,12 @@ export default function Modal({
       dir={translate(locale, "ltr", "rtl")}
       size={size}
       fullScreen={fullScreen}
-      styles={fullScreen ? { body: { height: "100%" } } : undefined}
+      styles={{
+        // The inner is width 100% with no left/right. Scroll lock adds a physical
+        // right margin, so in Arabic the inner sits 17px off the left edge.
+        inner: { left: 0, right: 0, width: "auto" },
+        ...(fullScreen ? { body: { height: "100%" } } : {}),
+      }}
     >
       <div className={fullScreen ? "flex h-full flex-col p-2.5" : "p-2.5"}>
         {headerAction ? (
