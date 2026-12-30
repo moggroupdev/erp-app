@@ -8,8 +8,10 @@ import type {
   ProductionPlanBoard,
   ProductionPlanContractLookup,
   ProductionPlanEligible,
-  UpdateProductionPlanBatchDto,
+  UpdateProductionPlanCurrentActionDto,
+  UpdateProductionPlanDeliveryDateDto,
   UpdateProductionPlanItemsDto,
+  UpdateProductionPlanNotesDto,
 } from "@/types/production-plan";
 import type { ProductionPlanBatchStatusFilter } from "@/lib/constants/enums/derived/production-plan-batch-statuses";
 import { toDayBoundary } from "@/lib/helpers/datetime-picker";
@@ -92,17 +94,49 @@ const productionPlansApi = {
     });
   },
 
-  async updateBatch({
+  async updateCurrentAction({
     privateRequest,
     id,
     dto,
   }: {
     privateRequest: PrivateRequest;
     id: string;
-    dto: UpdateProductionPlanBatchDto;
+    dto: UpdateProductionPlanCurrentActionDto;
   }) {
     return await privateRequest<{ id: string }>({
-      url: `production-plans/batches/${id}`,
+      url: `production-plans/batches/${id}/current-action`,
+      method: "PATCH",
+      data: dto,
+    });
+  },
+
+  async updateDeliveryDate({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: UpdateProductionPlanDeliveryDateDto;
+  }) {
+    return await privateRequest<{ id: string }>({
+      url: `production-plans/batches/${id}/delivery-date`,
+      method: "PATCH",
+      data: dto,
+    });
+  },
+
+  async updateNotes({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: UpdateProductionPlanNotesDto;
+  }) {
+    return await privateRequest<{ id: string }>({
+      url: `production-plans/batches/${id}/notes`,
       method: "PATCH",
       data: dto,
     });

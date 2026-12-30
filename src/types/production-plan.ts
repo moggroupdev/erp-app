@@ -156,10 +156,16 @@ export type CreateProductionPlanBatchDto = {
   }[];
 };
 
-export type UpdateProductionPlanBatchDto = {
-  plannedDeliveryDate?: string | null;
-  currentAction?: string | null;
-  notes?: string | null;
+export type UpdateProductionPlanCurrentActionDto = {
+  currentAction: string | null;
+};
+
+export type UpdateProductionPlanDeliveryDateDto = {
+  plannedDeliveryDate: string | null;
+};
+
+export type UpdateProductionPlanNotesDto = {
+  notes: string | null;
 };
 
 export type ProductionPlanItemAction = "complete" | "cancel";

@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { Table, Tooltip } from "@mantine/core";
 import ProtectedLink from "@/components/ui/protected-link";
+import useHasPermission from "@/hooks/use-has-permission";
 import {
   getProductionPlanBatchStatusFilterLabel,
   PRODUCTION_PLAN_BATCH_STATUS_FILTERS,
@@ -92,10 +93,19 @@ function TruncatedText({ text, className }: { text: string | null; className: st
   );
 }
 
+export type PlanBatchField = "currentAction" | "plannedDeliveryDate" | "notes";
+
 function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): PlanCellTarget | null {
   if (!cellProgress(row, column)) return null;
   if (column.kind === "category") return { batchId: row.id, group: column.group, categoryId: column.column.id };
   if (column.kind === "total") return { batchId: row.id, group: "all" };
+  return null;
+}
+
+function fieldTarget(column: PlanMatrixColumn): PlanBatchField | null {
+  if (column.kind === "identity" && column.key === "currentAction") return "currentAction";
+  if (column.kind === "meta" && column.key === "plannedDeliveryDate") return "plannedDeliveryDate";
+  if (column.kind === "meta" && column.key === "notes") return "notes";
   return null;
 }
 
@@ -131,13 +141,25 @@ export default function PlanBoardTable({
   data,
   showStatus,
   onCellClick,
+  onFieldClick,
 }: {
   data: ProductionPlanBoard;
   showStatus: boolean;
   onCellClick: (target: PlanCellTarget) => void;
+  onFieldClick: (field: PlanBatchField, row: ProductionPlanBoardRow) => void;
 }) {
   const { locale, translate } = useI18n();
+  const canUpdateCurrentAction = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_CURRENT_ACTION);
+  const canUpdateDeliveryDate = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_DELIVERY_DATE);
+  const canUpdateNotes = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_NOTES);
   const columns = buildPlanMatrixColumns(data, { showStatus });
+
+  function canEditField(row: ProductionPlanBoardRow, field: PlanBatchField) {
+    if (row.state === "cancelled") return false;
+    if (field === "currentAction") return canUpdateCurrentAction;
+    if (field === "plannedDeliveryDate") return canUpdateDeliveryDate;
+    return canUpdateNotes;
+  }
 
   return (
     <section className="overflow-hidden rounded-xl bg-white">
@@ -179,7 +201,9 @@ export default function PlanBoardTable({
               <Table.Tr key={row.id} className={`group ${row.overdue ? "text-ochre-800" : "text-gray-700"}`}>
                 {columns.map((column, index) => {
                   const target = clickTarget(row, column);
-                  const clickable = !!target;
+                  const field = fieldTarget(column);
+                  const fieldEditable = !!field && canEditField(row, field);
+                  const clickable = !!target || fieldEditable;
                   return (
                     <Table.Td
                       key={index}
@@ -190,7 +214,13 @@ export default function PlanBoardTable({
                       )} ${cellGridClass(index === 0)} ${stickyColumnClass(index, "body")} ${
                         clickable ? "cursor-pointer" : ""
                       } ${column.kind === "identity" && column.key === "currentAction" ? "w-32 max-w-32 min-w-32" : ""}`}
-                      onClick={clickable && target ? () => onCellClick(target) : undefined}
+                      onClick={
+                        target
+                          ? () => onCellClick(target)
+                          : fieldEditable && field
+                            ? () => onFieldClick(field, row)
+                            : undefined
+                      }
                     >
                       {column.kind === "identity" && column.key === "reviewNumber" ? (
                         <ProtectedLink

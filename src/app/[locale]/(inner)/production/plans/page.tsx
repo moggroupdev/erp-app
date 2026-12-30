@@ -25,12 +25,16 @@ import { staleTimes } from "@/lib/constants/stale-times";
 import { toDatePickerValue } from "@/lib/helpers/datetime-picker";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { useI18n } from "@/lib/i18n/hooks";
+import type { ProductionPlanBoardRow } from "@/types/production-plan";
 import AddBatchModal from "./components/add-batch-modal";
 import BatchItemsModal from "./components/batch-items-modal";
 import BoardFilters from "./components/board-filters";
 import DepartmentPicker from "./components/department-picker";
 import type { PlanCellTarget } from "./components/matrix-columns";
-import PlanBoardTable from "./components/plan-board-table";
+import PlanBoardTable, { type PlanBatchField } from "./components/plan-board-table";
+import UpdateCurrentActionModal from "./components/update-current-action-modal";
+import UpdateDeliveryDateModal from "./components/update-delivery-date-modal";
+import UpdateNotesModal from "./components/update-notes-modal";
 
 const PAGE_TITLE = { en: "Production plans", ar: "خطط الإنتاج" };
 const DEFAULT_STATUS = PRODUCTION_PLAN_BATCH_STATUS_FILTERS.OPEN;
@@ -56,6 +60,7 @@ export default function Page() {
 
   const [cellTarget, setCellTarget] = useState<PlanCellTarget | null>(null);
   const [addOpened, setAddOpened] = useState(false);
+  const [fieldTarget, setFieldTarget] = useState<{ field: PlanBatchField; batch: ProductionPlanBoardRow } | null>(null);
 
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
@@ -156,10 +161,26 @@ export default function Page() {
           data={boardQuery.data}
           showStatus={filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.ALL}
           onCellClick={setCellTarget}
+          onFieldClick={(field, batch) => setFieldTarget({ field, batch })}
         />
       ) : null}
 
       <BatchItemsModal opened={!!cellTarget} target={cellTarget} onClose={() => setCellTarget(null)} />
+      <UpdateCurrentActionModal
+        opened={fieldTarget?.field === "currentAction"}
+        batch={fieldTarget?.field === "currentAction" ? fieldTarget.batch : null}
+        onClose={() => setFieldTarget(null)}
+      />
+      <UpdateDeliveryDateModal
+        opened={fieldTarget?.field === "plannedDeliveryDate"}
+        batch={fieldTarget?.field === "plannedDeliveryDate" ? fieldTarget.batch : null}
+        onClose={() => setFieldTarget(null)}
+      />
+      <UpdateNotesModal
+        opened={fieldTarget?.field === "notes"}
+        batch={fieldTarget?.field === "notes" ? fieldTarget.batch : null}
+        onClose={() => setFieldTarget(null)}
+      />
       {department ? <AddBatchModal opened={addOpened} department={department} onClose={() => setAddOpened(false)} /> : null}
     </div>
   );
