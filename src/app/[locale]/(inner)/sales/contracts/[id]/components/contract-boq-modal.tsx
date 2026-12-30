@@ -3,13 +3,20 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ActionIcon, Badge, Button, CloseButton, NumberInput, SegmentedControl, Table, TextInput } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Checkbox,
+  CloseButton,
+  NumberInput,
+  SegmentedControl,
+  Table,
+  TextInput,
+} from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { ChevronDown, ChevronUp, Maximize2, Minimize2, Printer, Search } from "lucide-react";
-import type {
-  ContractBoqSelectedLine,
-  ContractBoqView,
-} from "@/components/documents/sales/contract-boq-print-document";
+import type { ContractBoqSelectedLine, ContractBoqView } from "@/components/documents/sales/contract-boq-print-document";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
 import ProtectedLink from "@/components/ui/protected-link";
@@ -177,6 +184,7 @@ function ContractBoqContent({
   const privateRequest = usePrivateRequest();
   const [quantities, setQuantities] = useState<Record<string, number | string>>({});
   const [search, setSearch] = useState("");
+  const [readyOnly, setReadyOnly] = useState(false);
   const [submitted, setSubmitted] = useState<ContractBoqItem[] | null>(null);
   const [view, setView] = useState<ContractBoqView>("department");
 
@@ -190,11 +198,11 @@ function ContractBoqContent({
   );
   const normalizedQuery = normalizeSearchText(search);
   const visibleLines = useMemo(
-    () => lines.filter(({ item }) => matchContractItemSearch(item, normalizedQuery)),
-    [lines, normalizedQuery],
+    () => lines.filter(({ item }) => (!readyOnly || isBomReady(item)) && matchContractItemSearch(item, normalizedQuery)),
+    [lines, normalizedQuery, readyOnly],
   );
   const unavailableCount = lines.filter(({ item }) => !isBomReady(item)).length;
-  // Built from every line so quantities hidden by the search are still included.
+  // Built from every line so quantities hidden by search or the ready-only filter are still included.
   const selection = lines.flatMap(({ item }): ContractBoqItem[] => {
     const quantity = Number(quantities[item.id] ?? 0);
     return isBomReady(item) && Number.isSafeInteger(quantity) && quantity > 0 && quantity <= item.quantity
@@ -204,8 +212,7 @@ function ContractBoqContent({
 
   const boqQuery = useQuery({
     queryKey: queryKeys.contracts.boq(contract.id, submitted ?? []),
-    queryFn: ({ signal }) =>
-      contractsApi.getBoq({ privateRequest, id: contract.id, items: submitted ?? [], signal }),
+    queryFn: ({ signal }) => contractsApi.getBoq({ privateRequest, id: contract.id, items: submitted ?? [], signal }),
     enabled: submitted !== null,
     staleTime: staleTimes.contracts,
   });
@@ -257,17 +264,16 @@ function ContractBoqContent({
         ) : boqQuery.error ? (
           <ErrorAlert error={getErrorMessage(locale, boqQuery.error)} />
         ) : boq ? (
-          <BoqResult
-            boq={boq}
-            selectedLines={selectedLines}
-            view={view}
-            onViewChange={setView}
-            fullScreen={fullScreen}
-          />
+          <BoqResult boq={boq} selectedLines={selectedLines} view={view} onViewChange={setView} fullScreen={fullScreen} />
         ) : null}
 
         <div className="flex shrink-0 gap-2">
-          <Button variant="light" color="dark" radius="md" fullWidth onClick={() => {
+          <Button
+            variant="light"
+            color="dark"
+            radius="md"
+            fullWidth
+            onClick={() => {
               onClosePrint();
               setSubmitted(null);
             }}
@@ -303,7 +309,7 @@ function ContractBoqContent({
         )}
       </p>
 
-      {unavailableCount > 0 ? (
+      {unavailableCount > 0 && !readyOnly ? (
         <p className="bg-ochre-50 text-ochre-700 rounded-lg px-3 py-2 text-sm">
           {translate(
             `${unavailableCount} of ${lines.length} lines are unavailable because their BOM is not ready.`,
@@ -313,21 +319,39 @@ function ContractBoqContent({
       ) : null}
 
       {lines.length > 0 ? (
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={translate("Search by name, code, or serial number", "ابحث بالاسم أو الكود أو الرقم المسلسل")}
-        />
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder={translate("Search by name, code, or serial number", "ابحث بالاسم أو الكود أو الرقم المسلسل")}
+            />
+          </div>
+          <Checkbox
+            className="shrink-0"
+            checked={readyOnly}
+            onChange={(event) => setReadyOnly(event.currentTarget.checked)}
+            label={translate("Ready BOMs only", "قوائم المواد الجاهزة فقط")}
+            radius="md"
+          />
+        </div>
       ) : null}
 
       {lines.length === 0 ? (
         <EmptySection
-          message={translate("No active product lines on this contract review", "لا توجد بنود منتجات نشطة في مراجعة العقد هذه")}
+          message={translate(
+            "No active product lines on this contract review",
+            "لا توجد بنود منتجات نشطة في مراجعة العقد هذه",
+          )}
         />
       ) : visibleLines.length === 0 ? (
-        <NoSearchResults keyword={search} onClear={() => setSearch("")} />
+        search.trim() ? (
+          <NoSearchResults keyword={search} onClear={() => setSearch("")} />
+        ) : (
+          <EmptySection message={translate("No lines with a ready BOM", "لا توجد بنود بقائمة مواد جاهزة")} />
+        )
       ) : (
-        <ul className={`${scrollClassName(fullScreen)} divide-y divide-gray-100 rounded-xl border border-gray-200`}>
+        <ul className={`${scrollClassName(fullScreen)} divide-y divide-gray-300 rounded-xl border border-gray-200`}>
           {visibleLines.map(({ item, number }) => {
             const ready = isBomReady(item);
             const { bomStatus } = item.productDimension;
@@ -336,9 +360,7 @@ function ContractBoqContent({
               <li key={item.id} className={`flex flex-col gap-1 px-3 py-2.5 ${ready ? "" : "bg-gray-50"}`}>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-xs font-semibold text-gray-500 tabular-nums">{number}.</span>
-                  <span className={`font-medium ${ready ? "text-gray-900" : "text-gray-500"}`}>
-                    {item.product.title}
-                  </span>
+                  <span className={`font-medium ${ready ? "text-gray-900" : "text-gray-500"}`}>{item.product.title}</span>
                   <span className="font-mono text-xs text-gray-500">{item.product.code}</span>
                   {bomStatus ? (
                     <Badge size="sm" variant="light" color={getProductBomStatusBadgeColor(bomStatus)} radius="md">
@@ -418,7 +440,7 @@ function SelectedLinesSummary({ lines }: { lines: ContractBoqSelectedLine[] }) {
         </span>
       </button>
       {expanded ? (
-        <ul className="max-h-36 divide-y divide-gray-100 overflow-y-auto border-t border-gray-200">
+        <ul className="max-h-36 divide-y divide-gray-200 overflow-y-auto border-t border-gray-200">
           {lines.map(({ item, number, quantity }) => (
             <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-gray-500">
@@ -487,9 +509,7 @@ function BoqResult({
       ) : null}
 
       {boq.totals.length === 0 ? (
-        <EmptySection
-          message={translate("No materials found for the selected lines", "لا توجد مواد للبنود المختارة")}
-        />
+        <EmptySection message={translate("No materials found for the selected lines", "لا توجد مواد للبنود المختارة")} />
       ) : (
         <>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -519,9 +539,7 @@ function BoqResult({
           {totals.length === 0 ? (
             <NoSearchResults keyword={search} onClear={() => setSearch("")} />
           ) : (
-            <div
-              className={`flex flex-col gap-5 ${fullScreen ? scrollClassName(true) : "max-h-[45vh] overflow-y-auto"}`}
-            >
+            <div className={`flex flex-col gap-5 ${fullScreen ? scrollClassName(true) : "max-h-[45vh] overflow-y-auto"}`}>
               {view === "total" ? (
                 <BoqTable lines={totals} />
               ) : (
