@@ -69,7 +69,14 @@ export default function InnerSidebar() {
           id="mobile-navigation-drawer"
           dir="ltr"
           styles={{
-            inner: { direction: "ltr", justifyContent: "flex-start" },
+            inner: {
+              direction: "ltr",
+              justifyContent: "flex-start",
+              // Scroll lock adds a physical right margin. In Arabic that shifts this fixed layer 17px off the left edge.
+              left: 0,
+              right: 0,
+              width: "auto",
+            },
             content: {
               height: "100dvh",
               maxHeight: "100dvh",

@@ -11,11 +11,11 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <KpiCard
-        label={translate("Total dimensions", "إجمالي الأبعاد")}
+        label={translate("Total dimensions", "إجمالي المقاسات")}
         value={overview.totalDimensions}
         hint={translate(
           "All manufactured dimensions matching the current filters",
-          "كل أبعاد المنتجات المصنّعة المطابقة لعوامل التصفية الحالية",
+          "كل مقاسات المنتجات المصنّعة المطابقة لعوامل التصفية الحالية",
         )}
         icon={<Boxes size={20} />}
       />
@@ -24,7 +24,7 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
         value={overview.draftCount}
         hint={translate(
           "Dimensions whose BOM has not entered review yet",
-          "أبعاد لم تدخل قائمة موادها مرحلة المراجعة بعد",
+          "مقاسات لم تدخل قائمة موادها مرحلة المراجعة بعد",
         )}
         icon={<FileEdit size={20} />}
       />
@@ -33,7 +33,7 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
         value={overview.inReviewCount}
         hint={translate(
           "Dimensions currently under BOM review",
-          "أبعاد قائمة موادها قيد المراجعة حالياً",
+          "مقاسات قائمة موادها قيد المراجعة حالياً",
         )}
         icon={<FileEdit size={20} />}
         valueClassName="text-ochre-700"
@@ -43,7 +43,7 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
         value={overview.readyCount}
         hint={translate(
           "Dimensions with a BOM approved as ready for use",
-          "أبعاد قائمة موادها معتمدة وجاهزة للاستخدام",
+          "مقاسات قائمة موادها معتمدة وجاهزة للاستخدام",
         )}
         icon={<CheckCircle2 size={20} />}
         valueClassName="text-teal-700"
@@ -53,7 +53,7 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
         value={`${overview.readyPercent}%`}
         hint={translate(
           "Share of filtered dimensions marked ready",
-          "نسبة الأبعاد المعلّمة كجاهزة ضمن نتائج التصفية",
+          "نسبة المقاسات المعلّمة كجاهزة ضمن نتائج التصفية",
         )}
         icon={<Percent size={20} />}
         valueClassName={reportTheme.kpi.value}
@@ -63,7 +63,7 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
         value={overview.emptyBomCount}
         hint={translate(
           "Dimensions with no active BOM lines yet",
-          "أبعاد بلا أي بنود فعّالة في قائمة المواد",
+          "مقاسات بلا أي بنود فعّالة في قائمة المواد",
         )}
         icon={<ListX size={20} />}
         valueClassName={overview.emptyBomCount > 0 ? "text-ochre-700" : reportTheme.kpi.neutral}
@@ -71,13 +71,13 @@ export default function OverviewStats({ overview }: { overview: ProductionBomFol
       <KpiCard
         label={translate("Standard", "نمطي")}
         value={overview.standardCount}
-        hint={translate("Standard (catalog) dimensions", "أبعاد نمطية (من الكتالوج)")}
+        hint={translate("Standard (catalog) dimensions", "مقاسات نمطية (من الكتالوج)")}
         icon={<Ruler size={20} />}
       />
       <KpiCard
         label={translate("Non-standard", "غير نمطي")}
         value={overview.nonStandardCount}
-        hint={translate("Custom (non-catalog) dimensions", "أبعاد غير نمطية (مخصّصة)")}
+        hint={translate("Custom (non-catalog) dimensions", "مقاسات غير نمطية (مخصّصة)")}
         icon={<Ruler size={20} />}
       />
     </div>

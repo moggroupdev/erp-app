@@ -15,7 +15,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
 import { staleTimes } from "@/lib/constants/stale-times";
-import { dateOnlyToTwoPmIso, toDatePickerValue } from "@/lib/helpers/datetime-picker";
+import { dateOnlyToTwoPmIso } from "@/lib/helpers/datetime-picker";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import getErrorMessage from "@/lib/helpers/get-error-message";
 import { normalizeSearchText } from "@/lib/helpers/normalize-search-text";
@@ -26,6 +26,7 @@ import type {
   UpdateProductionPlanItemsDto,
 } from "@/types/production-plan";
 import type { PlanCellTarget } from "./matrix-columns";
+import PlanModalHeading from "./plan-modal-heading";
 import {
   countGroupResults,
   filterMaterialGroups,
@@ -118,7 +119,6 @@ export default function BatchItemsModal({
   const privateRequest = usePrivateRequest();
   const queryClient = useQueryClient();
   const canUpdateItems = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_ITEMS);
-  const hasUpdateBatchPermission = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_BATCH);
   const canCarryOver = useHasPermission(PERMISSIONS.CARRY_OVER_PRODUCTION_PLAN_BATCH);
   const canCancel = useHasPermission(PERMISSIONS.CANCEL_PRODUCTION_PLAN_BATCH);
   const canClearFinished = useHasPermission(PERMISSIONS.CLEAR_PRODUCT_UNIT_PRODUCTION_FINISHED_AT);
@@ -130,14 +130,8 @@ export default function BatchItemsModal({
     staleTime: staleTimes.productionPlans,
   });
 
-  // The server rejects any change to a cancelled batch.
-  const canUpdateBatch = hasUpdateBatchPermission && !batchQuery.data?.cancelledAt;
-
   const [unitDrafts, setUnitDrafts] = useState<Record<string, UnitDraft>>({});
   const [materialDrafts, setMaterialDrafts] = useState<Record<string, MaterialDraft>>({});
-  const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
-  const [currentAction, setCurrentAction] = useState("");
-  const [batchNotes, setBatchNotes] = useState("");
   const [carryDate, setCarryDate] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [itemSearch, setItemSearch] = useState("");
@@ -164,9 +158,6 @@ export default function BatchItemsModal({
         ]),
       ),
     );
-    setDeliveryDate(batch.plannedDeliveryDate ? toDatePickerValue(batch.plannedDeliveryDate) : null);
-    setCurrentAction(batch.currentAction ?? "");
-    setBatchNotes(batch.notes ?? "");
     setCarryDate(null);
     setCancelReason("");
     setError("");
@@ -216,17 +207,6 @@ export default function BatchItemsModal({
     mutationFn: async () => {
       const batch = batchQuery.data;
       if (!target || !batch) return;
-      if (canUpdateBatch) {
-        await productionPlansApi.updateBatch({
-          privateRequest,
-          id: target.batchId,
-          dto: {
-            plannedDeliveryDate: dateOnlyToTwoPmIso(deliveryDate),
-            currentAction: currentAction.trim() || null,
-            notes: batchNotes.trim() || null,
-          },
-        });
-      }
       if (canUpdateItems) {
         // The server rejects changes to closed items, so only open ones are sent.
         const dto: UpdateProductionPlanItemsDto = {
@@ -315,13 +295,21 @@ export default function BatchItemsModal({
   const batch: ProductionPlanBatchDetailed | undefined = batchQuery.data;
   const hasOpenItems = !!batch && [...batch.items, ...batch.materialItems].some(isOpen);
   const canSave =
-    canUpdateBatch ||
-    (canUpdateItems && hasOpenItems) ||
-    (canClearFinished && !!batch?.items.some((item) => item.productionFinishedAt));
-  const title = batch ? `${batch.reviewNumber} · ${batch.customerName}` : translate("Batch items", "بنود الدفعة");
-
+    (canUpdateItems && hasOpenItems) || (canClearFinished && !!batch?.items.some((item) => item.productionFinishedAt));
   return (
-    <Modal opened={opened} onClose={onClose} title={title} size="xl">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={
+        <PlanModalHeading
+          title={translate("Batch items", "بنود الدفعة")}
+          reviewNumber={batch?.reviewNumber}
+          customerName={batch?.customerName}
+          categoryTitle={target?.categoryTitle}
+        />
+      }
+      size="85%"
+    >
       {batchQuery.isFetching && !batch ? (
         <LoadingSection />
       ) : batchQuery.error && !batch ? (
@@ -331,33 +319,6 @@ export default function BatchItemsModal({
           {error ? <ErrorAlert error={error} /> : null}
           {batch ? (
             <>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <DatePickerInput
-                  label={translate("Delivery date", "تاريخ التسليم")}
-                  placeholder={translate("Select date", "اختر التاريخ")}
-                  value={deliveryDate}
-                  onChange={setDeliveryDate}
-                  disabled={!canUpdateBatch}
-                  size="xs"
-                />
-                <TextInput
-                  label={translate("Current action", "الموقف الحالي")}
-                  placeholder={translate("Enter current action", "أدخل الموقف الحالي")}
-                  value={currentAction}
-                  onChange={(event) => setCurrentAction(event.currentTarget.value)}
-                  disabled={!canUpdateBatch}
-                  size="xs"
-                />
-                <TextInput
-                  label={translate("Notes", "ملاحظات")}
-                  placeholder={translate("Enter notes", "أدخل الملاحظات")}
-                  value={batchNotes}
-                  onChange={(event) => setBatchNotes(event.currentTarget.value)}
-                  disabled={!canUpdateBatch}
-                  size="xs"
-                />
-              </div>
-
               {hasItems ? (
                 <PlanItemSearch value={itemSearch} onChange={setItemSearch} resultCount={visibleResultCount} />
               ) : null}

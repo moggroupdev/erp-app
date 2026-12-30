@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDisclosure } from "@mantine/hooks";
 import { Button, Checkbox, CloseButton, Menu, Table, Tabs, Textarea, TextInput } from "@mantine/core";
-import { ArrowLeft, Ban, Pencil, Plus, Search } from "lucide-react";
+import { ArrowLeft, Ban, Pencil, Plus, Search, Table2 } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import LoadingSection from "@/components/ui/sections/loading";
 import ErrorSection from "@/components/ui/sections/error";
@@ -44,6 +44,7 @@ import { useI18n, useLocaleHref } from "@/lib/i18n/hooks";
 import type { Locale } from "@/lib/i18n/types";
 import type { ContractItem, ContractProductUnit } from "@/types/contract";
 import { isOpenLegacyContract, matchContractItemSearch, partitionContractItemsByKind } from "../helpers";
+import ContractBoqModal from "./components/contract-boq-modal";
 import ContractDetails from "./components/contract-details";
 import ContractReceptionsSection from "./components/contract-receptions-section";
 import ContractReturnsSection from "./components/contract-returns-section";
@@ -104,6 +105,7 @@ export default function Page() {
   const canUpdateLegacyContract = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT);
   const canUpdateLegacyContractItem = useHasPermission(PERMISSIONS.UPDATE_LEGACY_CONTRACT_ITEM);
   const canCancelContract = useHasPermission(PERMISSIONS.CANCEL_CONTRACT);
+  const hasBoqPermission = useHasPermission(PERMISSIONS.GENERATE_BOQ);
   const canReadReceptions = useHasPermission(PERMISSIONS.READ_CUSTOMER_RECEPTIONS);
   const canAddReception = useHasPermission(PERMISSIONS.ADD_CUSTOMER_RECEPTION);
   const canReadReturns = useHasPermission(PERMISSIONS.READ_CUSTOMER_RETURNS);
@@ -115,6 +117,7 @@ export default function Page() {
   const [cancelUnitsAndPlans, setCancelUnitsAndPlans] = useState(false);
   const [itemToUpdate, setItemToUpdate] = useState<ContractItem | null>(null);
   const [itemModalOpened, { open: openItemModal, close: closeItemModal }] = useDisclosure(false);
+  const [boqOpened, { open: openBoq, close: closeBoq }] = useDisclosure(false);
 
   const {
     data: contract,
@@ -201,6 +204,11 @@ export default function Page() {
   const canCreateReturn = !!contract && canAddReturn;
   const canCancelOpenContract = isOpenContract && canCancelContract;
   const hasWorkflowActions = canEditLegacyContract || canCreateReception || canCreateReturn;
+  const canGenerateBoq =
+    hasBoqPermission &&
+    !!contract &&
+    !contract.cancelledAt &&
+    contract.items.some((item) => item.itemType === LINE_ITEM_TYPES.PRODUCT && !item.cancelledAt);
 
   useDocumentTitle(
     contract
@@ -262,6 +270,11 @@ export default function Page() {
               >
                 <ContractReviewPrintDocument contract={contract} variant="units" />
               </PrintDocument>
+            )}
+            {canGenerateBoq && (
+              <Menu.Item leftSection={<Table2 size={14} />} onClick={openBoq}>
+                {translate("Generate BOQ", "توليد جدول الكميات")}
+              </Menu.Item>
             )}
             {contract && (hasWorkflowActions || canCancelOpenContract) && <Menu.Divider />}
             {canEditLegacyContract && contract && (
@@ -407,6 +420,10 @@ export default function Page() {
           radius="md"
         />
       </DeleteModal>
+
+      {canGenerateBoq && contract ? (
+        <ContractBoqModal opened={boqOpened} onClose={closeBoq} contract={contract} />
+      ) : null}
 
       {contract ? (
         <UpdateLegacyItemModal

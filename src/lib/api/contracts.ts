@@ -14,6 +14,7 @@ import type {
   ValidateLegacyContractUnitsDto,
   ValidateUpdateLegacyContractUnitsDto,
 } from "@/types/contract";
+import type { ContractBoq, ContractBoqItem } from "@/types/contract-boq";
 
 const contractsApi = {
   async list({
@@ -66,6 +67,24 @@ const contractsApi = {
 
   async get({ privateRequest, id, signal }: { privateRequest: PrivateRequest; id: string; signal?: AbortSignal }) {
     return await privateRequest<ContractDetailed>({ url: `contracts/${id}`, signal });
+  },
+
+  async getBoq({
+    privateRequest,
+    id,
+    items,
+    signal,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    items: ContractBoqItem[];
+    signal?: AbortSignal;
+  }) {
+    return await privateRequest<ContractBoq>({
+      url: `contracts/${id}/boq`,
+      params: { items: items.map((item) => `${item.contractItemId}:${item.quantity}`).join(",") },
+      signal,
+    });
   },
 
   async validateLegacyContract({ privateRequest, dto }: { privateRequest: PrivateRequest; dto: ValidateLegacyContractDto }) {

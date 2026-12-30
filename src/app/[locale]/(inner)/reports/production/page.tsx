@@ -44,7 +44,7 @@ export default function Page() {
                 label: { en: "Product BOM Follow-up", ar: "متابعة قوائم مواد المنتجات" },
                 description: {
                   en: "Track BOM status across manufactured product dimensions, with readiness stats and a filterable list.",
-                  ar: "متابعة حالات قوائم المواد عبر أبعاد المنتجات المصنّعة، مع إحصائيات الجاهزية وقائمة قابلة للتصفية.",
+                  ar: "متابعة حالات قوائم المواد عبر مقاسات المنتجات المصنّعة، مع إحصائيات الجاهزية وقائمة قابلة للتصفية.",
                 },
                 href: "/reports/production/bom-follow-up",
               }}

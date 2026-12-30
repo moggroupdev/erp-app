@@ -4,7 +4,8 @@ import { useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Checkbox, TextInput } from "@mantine/core";
-import { ClipboardList, Search, X } from "lucide-react";
+import { useDisclosure } from "@mantine/hooks";
+import { ClipboardList, Printer, Search, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/hooks";
 import useDocumentTitle from "@/hooks/use-document-title";
 import usePrivateRequest from "@/hooks/use-private-request";
@@ -22,16 +23,15 @@ import {
 import ErrorSection from "@/components/ui/sections/error";
 import RefetchButton from "@/components/ui/refetch-button";
 import ReportPageHeader from "@/components/ui/report-page-header";
-import PrintDocument from "@/components/ui/print-document";
 import SelectProductBomStatus from "@/components/global/selections/enum-based/select-product-bom-status";
 import SelectProductMain from "@/components/global/selections/reference-based/select-product-main";
 import SelectProductSub from "@/components/global/selections/reference-based/select-product-sub";
-import ProductionBomFollowUpPrintDocument from "@/components/documents/production/production-bom-follow-up-print-document";
 import ReportSkeleton from "../components/report-skeleton";
 import OverviewStats from "./components/overview-stats";
 import CategoryBreakdown from "./components/category-breakdown";
 import DimensionsTable from "./components/dimensions-table";
 import BomFollowUpEmpty from "./components/bom-follow-up-empty";
+import PrintBomFollowUpModal from "./components/print-bom-follow-up-modal";
 import {
   DEFAULT_BOM_FOLLOW_UP_SORT,
   getBomFollowUpSortLabel,
@@ -47,7 +47,7 @@ const PAGE_TITLE = {
 
 const PAGE_SUBTITLE = {
   en: "Monitor BOM readiness across manufactured product dimensions so planning and production can act on draft, in-review, and ready work.",
-  ar: "متابعة جاهزية قوائم المواد عبر أبعاد المنتجات المصنّعة، لتمكين التخطيط والإنتاج من متابعة المسودات وما قيد المراجعة وما أصبح جاهزاً.",
+  ar: "متابعة جاهزية قوائم المواد عبر مقاسات المنتجات المصنّعة، لتمكين التخطيط والإنتاج من متابعة المسودات وما قيد المراجعة وما أصبح جاهزاً.",
 };
 
 export default function Page() {
@@ -56,6 +56,7 @@ export default function Page() {
   const searchParams = useSearchParams();
   const privateRequest = usePrivateRequest();
   const { helpers: categoryHelpers } = useProductCategories();
+  const [printModalOpened, { open: openPrintModal, close: closePrintModal }] = useDisclosure(false);
 
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
@@ -248,15 +249,15 @@ export default function Page() {
           <div className="flex items-center gap-3 sm:gap-4">
             <RefetchButton isFetching={isFetching} onRefetch={() => refetch()} />
             {data && !isFetching && !errorMessage && data.overview.totalDimensions > 0 && (
-              <PrintDocument title={printTitle} buttonType="icon" paperWidth={297} paperHeight={210}>
-                <ProductionBomFollowUpPrintDocument
-                  title={reportTitle}
-                  overview={data.overview}
-                  byCategory={data.byCategory}
-                  dimensions={sortedDimensions}
-                  appliedFilters={appliedFilters}
-                />
-              </PrintDocument>
+              <button
+                type="button"
+                onClick={openPrintModal}
+                title={translate("Print", "طباعة")}
+                aria-label={translate("Print", "طباعة")}
+                className="text-gray-600 hover:text-gray-800"
+              >
+                <Printer size={14} />
+              </button>
             )}
           </div>
         }
@@ -376,6 +377,19 @@ export default function Page() {
             />
           </div>
         )
+      ) : null}
+
+      {data && data.overview.totalDimensions > 0 ? (
+        <PrintBomFollowUpModal
+          opened={printModalOpened}
+          close={closePrintModal}
+          printTitle={printTitle}
+          reportTitle={reportTitle}
+          overview={data.overview}
+          byCategory={data.byCategory}
+          dimensions={sortedDimensions}
+          appliedFilters={appliedFilters}
+        />
       ) : null}
     </div>
   );
