@@ -178,22 +178,7 @@ export type UpdateProductionPlanNotesDto = {
   notes: string | null;
 };
 
-export type ProductionPlanItemAction = "complete" | "cancel";
-
-export type UpdateProductionPlanItemsDto = {
-  items: {
-    id: string;
-    notes?: string | null;
-  }[];
-  materialItems: {
-    id: string;
-    action?: ProductionPlanItemAction | null;
-    completedQuantity?: number | null;
-    notes?: string | null;
-  }[];
-};
-
-export type ProductionPlanUnitItemIdsDto = {
+export type ProductionPlanItemIdsDto = {
   itemIds: string[];
 };
 

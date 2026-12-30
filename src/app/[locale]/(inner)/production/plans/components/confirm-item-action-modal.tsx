@@ -13,13 +13,14 @@ import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionPlanBatchDetailed } from "@/types/production-plan";
 import PlanModalHeading from "./plan-modal-heading";
 
-export type UnitActionTarget = {
+export type ItemActionTarget = {
+  kind: "unit" | "material";
   action: "complete" | "cancel";
   itemIds: string[];
   labels: string[];
 };
 
-export default function ConfirmUnitActionModal({
+export default function ConfirmItemActionModal({
   opened,
   batch,
   target,
@@ -28,7 +29,7 @@ export default function ConfirmUnitActionModal({
 }: {
   opened: boolean;
   batch: ProductionPlanBatchDetailed | null;
-  target: UnitActionTarget | null;
+  target: ItemActionTarget | null;
   onClose: () => void;
   onCompleted: () => void;
 }) {
@@ -37,7 +38,8 @@ export default function ConfirmUnitActionModal({
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
   const isCancel = target?.action === "cancel";
-  const count = target?.itemIds.length ?? 0;
+  const isMaterial = target?.kind === "material";
+  const label = target?.labels[0] ?? "";
 
   useEffect(() => {
     if (!opened) return;
@@ -47,7 +49,14 @@ export default function ConfirmUnitActionModal({
   const mutation = useMutation({
     mutationFn: async () => {
       if (!batch || !target || target.itemIds.length === 0) return;
-      const request = target.action === "complete" ? productionPlansApi.completeUnits : productionPlansApi.cancelUnits;
+      const request =
+        target.kind === "material"
+          ? target.action === "complete"
+            ? productionPlansApi.completeMaterials
+            : productionPlansApi.cancelMaterials
+          : target.action === "complete"
+            ? productionPlansApi.completeUnits
+            : productionPlansApi.cancelUnits;
       return await request({ privateRequest, id: batch.id, dto: { itemIds: target.itemIds } });
     },
     onSuccess: () => {
@@ -57,38 +66,26 @@ export default function ConfirmUnitActionModal({
     onError: (err) => setError(getErrorMessage(locale, err)),
   });
 
-  const title = isCancel
-    ? translate("Cancel product unit", "إلغاء وحدة المنتج")
-    : translate("Complete product unit", "إكمال وحدة المنتج");
-  const message =
-    count === 1
-      ? isCancel
-        ? translate(`This will cancel unit ${target?.labels[0] ?? ""}.`, `سيتم إلغاء الوحدة ${target?.labels[0] ?? ""}.`)
-        : translate(
-            `This will mark unit ${target?.labels[0] ?? ""} as completed.`,
-            `سيتم تعليم الوحدة ${target?.labels[0] ?? ""} كمكتملة.`,
-          )
-      : isCancel
-        ? translate(`This will cancel ${count} open units.`, `سيتم إلغاء ${count} وحدات مفتوحة.`)
-        : translate(`This will mark ${count} open units as completed.`, `سيتم تعليم ${count} وحدات مفتوحة كمكتملة.`);
+  const title = isMaterial
+    ? isCancel
+      ? translate("Cancel material item", "إلغاء بند المادة")
+      : translate("Complete material item", "إكمال بند المادة")
+    : isCancel
+      ? translate("Cancel product unit", "إلغاء وحدة المنتج")
+      : translate("Complete product unit", "إكمال وحدة المنتج");
+  const message = isMaterial
+    ? isCancel
+      ? translate(`This will cancel material item ${label}.`, `سيتم إلغاء بند المادة ${label}.`)
+      : translate(`This will mark material item ${label} as completed.`, `سيتم تعليم بند المادة ${label} كمكتمل.`)
+    : isCancel
+      ? translate(`This will cancel unit ${label}.`, `سيتم إلغاء الوحدة ${label}.`)
+      : translate(`This will mark unit ${label} as completed.`, `سيتم تعليم الوحدة ${label} كمكتملة.`);
 
   return (
     <Modal
       opened={opened}
       onClose={onClose}
-      title={
-        <PlanModalHeading
-          title={
-            count === 1
-              ? title
-              : isCancel
-                ? translate("Cancel product units", "إلغاء وحدات المنتج")
-                : translate("Complete product units", "إكمال وحدات المنتج")
-          }
-          reviewNumber={batch?.reviewNumber}
-          customerName={batch?.customerName}
-        />
-      }
+      title={<PlanModalHeading title={title} reviewNumber={batch?.reviewNumber} customerName={batch?.customerName} />}
       size="lg"
     >
       <form

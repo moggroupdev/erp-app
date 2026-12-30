@@ -19,12 +19,23 @@ export const PRODUCTION_DOMAIN = {
           ar: "تحديث تاريخ تسليم خطة الإنتاج",
         },
         update_production_plan_notes: { en: "Update production plan notes", ar: "تحديث ملاحظات خطة الإنتاج" },
-        update_production_plan_items: { en: "Update production plan items", ar: "تحديث بنود خطة الإنتاج" },
+        update_production_plan_item_notes: {
+          en: "Update production plan item notes",
+          ar: "تحديث ملاحظات بنود خطة الإنتاج",
+        },
         complete_production_plan_unit: {
           en: "Complete production plan unit",
           ar: "إكمال وحدة خطة الإنتاج",
         },
         cancel_production_plan_unit: { en: "Cancel production plan unit", ar: "إلغاء وحدة خطة الإنتاج" },
+        complete_production_plan_material_item: {
+          en: "Complete production plan material item",
+          ar: "إكمال بند مادة خطة الإنتاج",
+        },
+        cancel_production_plan_material_item: {
+          en: "Cancel production plan material item",
+          ar: "إلغاء بند مادة خطة الإنتاج",
+        },
         carry_over_production_plan_batch: {
           en: "Carry over production plan batch",
           ar: "ترحيل دفعة خطة الإنتاج",

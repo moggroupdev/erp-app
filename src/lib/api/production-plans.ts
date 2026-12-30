@@ -5,13 +5,12 @@ import type {
   CarryOverProductionPlanBatchDto,
   CreateProductionPlanBatchDto,
   ProductionPlanBatchDetailed,
-  ProductionPlanUnitItemIdsDto,
+  ProductionPlanItemIdsDto,
   ProductionPlanBoard,
   ProductionPlanContractLookup,
   ProductionPlanEligible,
   UpdateProductionPlanCurrentActionDto,
   UpdateProductionPlanDeliveryDateDto,
-  UpdateProductionPlanItemsDto,
   UpdateProductionPlanNotesDto,
 } from "@/types/production-plan";
 import type { ProductionPlanBatchStatusFilter } from "@/lib/constants/enums/derived/production-plan-batch-statuses";
@@ -143,22 +142,6 @@ const productionPlansApi = {
     });
   },
 
-  async updateItems({
-    privateRequest,
-    id,
-    dto,
-  }: {
-    privateRequest: PrivateRequest;
-    id: string;
-    dto: UpdateProductionPlanItemsDto;
-  }) {
-    return await privateRequest<ProductionPlanBatchDetailed>({
-      url: `production-plans/batches/${id}/items`,
-      method: "PATCH",
-      data: dto,
-    });
-  },
-
   async completeUnits({
     privateRequest,
     id,
@@ -166,7 +149,7 @@ const productionPlansApi = {
   }: {
     privateRequest: PrivateRequest;
     id: string;
-    dto: ProductionPlanUnitItemIdsDto;
+    dto: ProductionPlanItemIdsDto;
   }) {
     return await privateRequest<ProductionPlanBatchDetailed>({
       url: `production-plans/batches/${id}/units/complete`,
@@ -182,11 +165,79 @@ const productionPlansApi = {
   }: {
     privateRequest: PrivateRequest;
     id: string;
-    dto: ProductionPlanUnitItemIdsDto;
+    dto: ProductionPlanItemIdsDto;
   }) {
     return await privateRequest<ProductionPlanBatchDetailed>({
       url: `production-plans/batches/${id}/units/cancel`,
       method: "POST",
+      data: dto,
+    });
+  },
+
+  async updateUnitItemNotes({
+    privateRequest,
+    id,
+    itemId,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    itemId: string;
+    dto: UpdateProductionPlanNotesDto;
+  }) {
+    return await privateRequest<ProductionPlanBatchDetailed>({
+      url: `production-plans/batches/${id}/units/${itemId}/notes`,
+      method: "PATCH",
+      data: dto,
+    });
+  },
+
+  async completeMaterials({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: ProductionPlanItemIdsDto;
+  }) {
+    return await privateRequest<ProductionPlanBatchDetailed>({
+      url: `production-plans/batches/${id}/materials/complete`,
+      method: "POST",
+      data: dto,
+    });
+  },
+
+  async cancelMaterials({
+    privateRequest,
+    id,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    dto: ProductionPlanItemIdsDto;
+  }) {
+    return await privateRequest<ProductionPlanBatchDetailed>({
+      url: `production-plans/batches/${id}/materials/cancel`,
+      method: "POST",
+      data: dto,
+    });
+  },
+
+  async updateMaterialItemNotes({
+    privateRequest,
+    id,
+    itemId,
+    dto,
+  }: {
+    privateRequest: PrivateRequest;
+    id: string;
+    itemId: string;
+    dto: UpdateProductionPlanNotesDto;
+  }) {
+    return await privateRequest<ProductionPlanBatchDetailed>({
+      url: `production-plans/batches/${id}/materials/${itemId}/notes`,
+      method: "PATCH",
       data: dto,
     });
   },
