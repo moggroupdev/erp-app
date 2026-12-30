@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/helpers/date-formaters";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
 import { useI18n } from "@/lib/i18n/hooks";
 import type { ProductionPlanBoard, ProductionPlanBoardRow } from "@/types/production-plan";
+import BatchCancellationDetails from "./batch-cancellation-details";
 import { formatPlanProgress, isProgressComplete } from "./format-plan-qty";
 import { buildPlanMatrixColumns, type PlanCellTarget, type PlanMatrixColumn } from "./matrix-columns";
 
@@ -76,10 +77,33 @@ function BatchStatusText({ row }: { row: ProductionPlanBoardRow }) {
   const { locale } = useI18n();
   const status = row.overdue ? PRODUCTION_PLAN_BATCH_STATUS_FILTERS.OVERDUE : row.state;
   const { textClass } = getSemanticStatusColors(PRODUCTION_PLAN_BATCH_STATUS_SEMANTIC[status]);
-  return (
-    <span className={`font-semibold whitespace-nowrap ${textClass}`}>
+  const label = (
+    <span className={`inline-block font-semibold whitespace-nowrap ${textClass}`}>
       {getProductionPlanBatchStatusFilterLabel(status, locale)}
     </span>
+  );
+
+  if (!row.cancelledAt) return label;
+
+  return (
+    <Tooltip
+      label={
+        <BatchCancellationDetails
+          compact
+          cancellation={{
+            cancelledAt: row.cancelledAt,
+            cancellationReason: row.cancellationReason,
+            cancelledByUser: row.cancelledByUser,
+          }}
+        />
+      }
+      multiline
+      maw={320}
+      withArrow
+      position="top"
+    >
+      {label}
+    </Tooltip>
   );
 }
 

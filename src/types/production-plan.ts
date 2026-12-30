@@ -30,6 +30,9 @@ export type ProductionPlanBoardRow = {
   currentAction: string | null;
   state: ProductionPlanBatchState;
   overdue: boolean;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  cancelledByUser: { id: string; name: string } | null;
   products: Record<string, ProductionPlanProgressPart[]>;
   materials: Record<string, ProductionPlanProgressPart[]>;
   /** Counts plan rows (units and material lines), not material quantities. */
@@ -97,6 +100,7 @@ export type ProductionPlanBatchDetailed = {
   notes: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;
+  cancelledByUser: { id: string; name: string } | null;
   items: ProductionPlanBatchUnitItem[];
   materialItems: ProductionPlanBatchMaterialItem[];
 };

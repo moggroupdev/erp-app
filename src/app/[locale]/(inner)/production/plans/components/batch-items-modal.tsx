@@ -25,6 +25,7 @@ import type {
   ProductionPlanItemAction,
   UpdateProductionPlanItemsDto,
 } from "@/types/production-plan";
+import BatchCancellationDetails from "./batch-cancellation-details";
 import CancelBatchModal from "./cancel-batch-modal";
 import CarryOverBatchModal from "./carry-over-batch-modal";
 import type { PlanCellTarget } from "./matrix-columns";
@@ -295,6 +296,16 @@ export default function BatchItemsModal({
             {error ? <ErrorAlert error={error} /> : null}
             {batch ? (
               <>
+                {batch.cancelledAt ? (
+                  <BatchCancellationDetails
+                    cancellation={{
+                      cancelledAt: batch.cancelledAt,
+                      cancellationReason: batch.cancellationReason,
+                      cancelledByUser: batch.cancelledByUser,
+                    }}
+                  />
+                ) : null}
+
                 {hasItems ? (
                   <PlanItemSearch value={itemSearch} onChange={setItemSearch} resultCount={visibleResultCount} />
                 ) : null}

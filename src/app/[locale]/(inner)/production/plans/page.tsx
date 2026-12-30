@@ -159,7 +159,10 @@ export default function Page() {
       ) : boardQuery.data ? (
         <PlanBoardTable
           data={boardQuery.data}
-          showStatus={filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.ALL}
+          showStatus={
+            filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.ALL ||
+            filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.CANCELLED
+          }
           onCellClick={setCellTarget}
           onFieldClick={(field, batch) => setFieldTarget({ field, batch })}
         />
