@@ -206,6 +206,7 @@ export default function BatchItemsModal({
       action,
       itemIds: [item.id],
       labels: [item.serialNumber],
+      productTitle: item.productTitle,
     });
   }
 

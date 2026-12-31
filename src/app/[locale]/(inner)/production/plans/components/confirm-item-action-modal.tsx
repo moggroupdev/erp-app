@@ -18,6 +18,7 @@ export type ItemActionTarget = {
   action: "complete" | "cancel";
   itemIds: string[];
   labels: string[];
+  productTitle: string;
 };
 
 export default function ConfirmItemActionModal({
@@ -80,6 +81,7 @@ export default function ConfirmItemActionModal({
         }}
       >
         {error ? <ErrorAlert error={error} /> : null}
+        {target?.productTitle ? <p className="text-xs font-medium text-gray-800">{target.productTitle}</p> : null}
         <p className="text-xs text-gray-700">{message}</p>
         <div className="flex justify-end gap-2">
           <Button size="xs" variant="default" type="button" onClick={onClose}>
