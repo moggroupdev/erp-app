@@ -178,14 +178,14 @@ export default function BatchItemsModal({
         {canEdit ? (
           <button
             type="button"
-            className="block h-full min-h-7 w-full cursor-pointer px-2 py-1 text-start break-words hover:bg-gray-50"
+            className="block h-full min-h-7 w-full cursor-pointer px-2 py-1 text-start wrap-break-word hover:bg-gray-50"
             aria-label={translate("Update item notes", "تحديث ملاحظات البند")}
             onClick={() => setItemNotesTarget({ kind, itemId: item.id, label, notes: item.notes })}
           >
             {notesText ?? <span className="text-gray-400">{translate("Add notes", "أضف ملاحظات")}</span>}
           </button>
         ) : (
-          <span className="break-words">{item.notes}</span>
+          <span className="wrap-break-word">{item.notes}</span>
         )}
       </Table.Td>
     );
@@ -471,12 +471,19 @@ export default function BatchItemsModal({
                   ) : null}
                 </div>
 
-                <span className="block shrink-0 text-start text-xs text-gray-500">
-                  {translate(
-                    `This batch was created on ${formatDateAndTime(batch.createdAt, locale)} by ${batch.createdByUser?.name ?? "-"}.`,
-                    `تم إنشاء هذه الدفعة في ${formatDateAndTime(batch.createdAt, locale)} عن طريق ${batch.createdByUser?.name ?? "-"}.`,
-                  )}
-                </span>
+                <div className="flex shrink-0 flex-col gap-1">
+                  <span className="block text-start text-xs text-gray-500">
+                    {translate(
+                      `This batch was created on ${formatDateAndTime(batch.createdAt, locale)} by ${batch.createdByUser?.name ?? "-"}.`,
+                      `تم إنشاء هذه الدفعة في ${formatDateAndTime(batch.createdAt, locale)} عن طريق ${batch.createdByUser?.name ?? "-"}.`,
+                    )}
+                  </span>
+                  {batch.carriedOverFromBatch ? (
+                    <span className="block text-start text-xs text-gray-500">
+                      {translate("Carried over from another batch.", "تم الترحيل من دفعة أخرى.")}
+                    </span>
+                  ) : null}
+                </div>
 
                 <div className="flex shrink-0 justify-end gap-2">
                   <Button size="xs" variant="default" onClick={onClose}>

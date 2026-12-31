@@ -111,6 +111,7 @@ export type ProductionPlanBatchDetailed = {
   cancelledByUser: { id: string; name: string } | null;
   createdAt: string;
   createdByUser: { id: string; name: string } | null;
+  carriedOverFromBatch: { id: string; batchNumber: number } | null;
   items: ProductionPlanBatchUnitItem[];
   materialItems: ProductionPlanBatchMaterialItem[];
 };
