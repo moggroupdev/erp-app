@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@mantine/core";
-import { Plus } from "lucide-react";
+import { useDisclosure } from "@mantine/hooks";
+import { Plus, Printer } from "lucide-react";
 import SelectProductionSubDepartment from "@/components/global/selections/enum-based/select-production-sub-department";
 import PermissionGuard from "@/components/guards/permission";
 import RefetchButton from "@/components/ui/refetch-button";
@@ -20,7 +21,10 @@ import {
   PRODUCTION_PLAN_BATCH_STATUS_FILTERS,
 } from "@/lib/constants/enums/derived/production-plan-batch-statuses";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
-import { isValidProductionSubDepartment } from "@/lib/constants/enums/production-sub-departments";
+import {
+  getProductionSubDepartmentLabel,
+  isValidProductionSubDepartment,
+} from "@/lib/constants/enums/production-sub-departments";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { toDatePickerValue } from "@/lib/helpers/datetime-picker";
 import getErrorMessage from "@/lib/helpers/get-error-message";
@@ -32,6 +36,7 @@ import BoardFilters from "./components/board-filters";
 import DepartmentPicker from "./components/department-picker";
 import type { PlanCellTarget } from "./components/matrix-columns";
 import PlanBoardTable, { type PlanBatchField } from "./components/plan-board-table";
+import PrintPlanBoardModal from "./components/print-plan-board-modal";
 import UpdateCurrentActionModal from "./components/update-current-action-modal";
 import UpdateDeliveryDateModal from "./components/update-delivery-date-modal";
 import UpdateNotesModal from "./components/update-notes-modal";
@@ -61,6 +66,7 @@ export default function Page() {
   const [cellTarget, setCellTarget] = useState<PlanCellTarget | null>(null);
   const [addOpened, setAddOpened] = useState(false);
   const [fieldTarget, setFieldTarget] = useState<{ field: PlanBatchField; batch: ProductionPlanBoardRow } | null>(null);
+  const [printOpened, { open: openPrint, close: closePrint }] = useDisclosure(false);
 
   useDocumentTitle(translate(PAGE_TITLE.en, PAGE_TITLE.ar), "dashboard");
 
@@ -73,6 +79,12 @@ export default function Page() {
 
   const errorMessage = boardQuery.error ? getErrorMessage(locale, boardQuery.error) : "";
   const overdueCount = useMemo(() => boardQuery.data?.rows.filter((row) => row.overdue).length ?? 0, [boardQuery.data]);
+  const canPrint =
+    !!department && !!boardQuery.data && boardQuery.data.rows.length > 0 && !boardQuery.isFetching && !errorMessage;
+  const printDate = new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "long" });
+  const printTitle = department
+    ? `${translate("Production plan", "خطة الإنتاج")} - ${getProductionSubDepartmentLabel(department, locale)} - ${printDate}`
+    : `${translate("Production plan", "خطة الإنتاج")} - ${printDate}`;
 
   function updateParams(patch: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -116,6 +128,17 @@ export default function Page() {
               clearable
             />
             <RefetchButton isFetching={boardQuery.isFetching} onRefetch={() => boardQuery.refetch()} variant="light" />
+            {canPrint ? (
+              <Button
+                size="xs"
+                variant="light"
+                color="dark"
+                leftSection={<Printer size={14} />}
+                onClick={openPrint}
+              >
+                {translate("Print", "طباعة")}
+              </Button>
+            ) : null}
             <PermissionGuard permission={PERMISSIONS.ADD_PRODUCTION_PLAN_BATCH}>
               <Button size="xs" color="haze" leftSection={<Plus size={14} />} onClick={() => setAddOpened(true)}>
                 {translate("Add batch", "إضافة دفعة")}
@@ -181,6 +204,16 @@ export default function Page() {
         onClose={() => setFieldTarget(null)}
       />
       {department ? <AddBatchModal opened={addOpened} department={department} onClose={() => setAddOpened(false)} /> : null}
+      {department && boardQuery.data && boardQuery.data.rows.length > 0 ? (
+        <PrintPlanBoardModal
+          opened={printOpened}
+          close={closePrint}
+          printTitle={printTitle}
+          department={department}
+          filters={filters}
+          board={boardQuery.data}
+        />
+      ) : null}
     </div>
   );
 }
