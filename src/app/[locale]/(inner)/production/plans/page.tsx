@@ -133,6 +133,8 @@ export default function Page() {
                 buttonLabel={translate("Print", "طباعة")}
                 paperWidth={297}
                 paperHeight={210}
+                paperMarginTop={10}
+                paperMarginBottom={12}
                 renderTrigger={({ onClick, disabled, label, icon }) => (
                   <Button
                     size="xs"

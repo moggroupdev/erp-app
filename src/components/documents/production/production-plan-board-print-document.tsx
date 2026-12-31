@@ -98,6 +98,10 @@ function groupSpans(board: ProductionPlanBoard) {
   };
 }
 
+function categoryColumnCount(board: ProductionPlanBoard) {
+  return board.columns.products.length + board.columns.materials.length;
+}
+
 function sumProgressParts(partsLists: (ProductionPlanProgressPart[] | undefined)[]) {
   const totals = new Map<MaterialUnit, { completed: number; total: number }>();
   for (const parts of partsLists) {
@@ -157,6 +161,7 @@ export default function ProductionPlanBoardPrintDocument({
   const departmentLabel = getProductionSubDepartmentLabel(board.department, locale);
   const columns = buildPlanMatrixColumns(board);
   const spans = groupSpans(board);
+  const rotateCategoryHeaders = categoryColumnCount(board) > 4;
   const appliedFilters: { label: string; value: string }[] = [];
   if (filters.status !== PRODUCTION_PLAN_BATCH_STATUS_FILTERS.ALL) {
     appliedFilters.push({
@@ -198,7 +203,7 @@ export default function ProductionPlanBoardPrintDocument({
       {board.rows.length === 0 ? (
         <p className="py-2 text-[10px] text-gray-500">{translate("No batches to print.", "لا توجد دفعات للطباعة.")}</p>
       ) : (
-        <table className="w-full border-collapse text-[9px] leading-snug">
+        <table className="w-full border-collapse text-[8px] leading-snug">
           <thead className="break-inside-avoid break-after-avoid">
             <tr>
               <th colSpan={spans.batch} className={`${cellBorderClass} bg-gray-50 py-1.5 text-center font-semibold`}>
@@ -225,16 +230,28 @@ export default function ProductionPlanBoardPrintDocument({
               </th>
             </tr>
             <tr>
-              {columns.map((column, index) => (
-                <th
-                  key={index}
-                  className={`${cellBorderClass} bg-gray-50 text-center font-semibold whitespace-normal text-gray-700 ${
-                    column.kind === "total" ? "font-bold" : ""
-                  }`}
-                >
-                  {columnHeader(column, translate)}
-                </th>
-              ))}
+              {columns.map((column, index) => {
+                const rotateHeader = rotateCategoryHeaders && column.kind === "category";
+                return (
+                  <th
+                    key={index}
+                    className={`${cellBorderClass} bg-gray-50 text-center font-semibold text-gray-700 ${
+                      column.kind === "total" ? "font-bold" : ""
+                    } ${rotateHeader ? "w-6 px-0.5" : "whitespace-normal"}`}
+                  >
+                    {rotateHeader ? (
+                      <span
+                        className="mx-auto inline-block whitespace-nowrap"
+                        style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+                      >
+                        {columnHeader(column, translate)}
+                      </span>
+                    ) : (
+                      columnHeader(column, translate)
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -247,9 +264,11 @@ export default function ProductionPlanBoardPrintDocument({
                       key={index}
                       className={`${cellBorderClass} ${
                         isWrapColumn(column)
-                          ? "max-w-44 text-start wrap-break-word whitespace-normal"
+                          ? `${rotateCategoryHeaders ? "min-w-28" : "max-w-44"} text-start wrap-break-word whitespace-normal`
                           : "text-center whitespace-nowrap"
-                      } ${column.kind === "total" ? "font-bold" : ""} ${bodyCellBgClass(row, column)} ${
+                      } ${rotateCategoryHeaders && column.kind === "category" ? "px-0.5" : ""} ${
+                        column.kind === "total" ? "font-bold" : ""
+                      } ${bodyCellBgClass(row, column)} ${
                         column.kind === "identity" && column.key === "reviewNumber" ? "font-mono" : ""
                       } ${complete ? "text-teal-700" : ""}`}
                     >
@@ -267,7 +286,9 @@ export default function ProductionPlanBoardPrintDocument({
                   key={index}
                   className={`${cellBorderClass} bg-gray-200 py-1.5 font-bold wrap-break-word ${
                     column.kind === "identity" && column.key === "customerName" ? "text-start" : "text-center"
-                  } ${column.kind === "total" ? "bg-gray-300" : ""}`}
+                  } ${rotateCategoryHeaders && column.kind === "category" ? "px-0.5" : ""} ${
+                    column.kind === "total" ? "bg-gray-300" : ""
+                  }`}
                 >
                   {footerCellText(board, column, locale, batchCountLabel)}
                 </td>
