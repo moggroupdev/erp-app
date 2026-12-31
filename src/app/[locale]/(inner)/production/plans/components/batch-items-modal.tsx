@@ -33,6 +33,7 @@ import CarryOverBatchModal from "./carry-over-batch-modal";
 import ConfirmItemActionModal, { type ItemActionTarget } from "./confirm-item-action-modal";
 import type { PlanCellTarget } from "./matrix-columns";
 import PlanModalHeading from "./plan-modal-heading";
+import SetMaterialQuantityModal, { type MaterialQuantityTarget } from "./set-material-quantity-modal";
 import {
   countGroupResults,
   filterMaterialGroups,
@@ -51,7 +52,7 @@ type ClosedActorItem = ItemTimestamps & {
   carriedOverByUser: { id: string; name: string } | null;
 };
 
-const ITEMS_TABLE_CLASS_NAME = `${TABLE_CLASS_NAME} min-w-160`;
+const ITEMS_TABLE_CLASS_NAME = `${TABLE_CLASS_NAME} min-w-200`;
 
 function itemState(item: ClosedActorItem, translate: (en: string, ar: string) => string) {
   if (item.completedAt) {
@@ -71,6 +72,14 @@ function itemState(item: ClosedActorItem, translate: (en: string, ar: string) =>
 
 function isOpen(item: ItemTimestamps) {
   return !item.completedAt && !item.cancelledAt && !item.carriedOverAt;
+}
+
+function isMaterialOpen(item: ProductionPlanBatchMaterialItem) {
+  return item.remainingQuantity > 0;
+}
+
+function materialState(item: ProductionPlanBatchMaterialItem, translate: (en: string, ar: string) => string) {
+  return isMaterialOpen(item) ? translate("Open", "مفتوح") : translate("Closed", "مغلق");
 }
 
 export default function BatchItemsModal({
@@ -105,6 +114,7 @@ export default function BatchItemsModal({
   const [cancelOpened, setCancelOpened] = useState(false);
   const [itemActionTarget, setItemActionTarget] = useState<ItemActionTarget | null>(null);
   const [itemNotesTarget, setItemNotesTarget] = useState<ItemNotesTarget | null>(null);
+  const [materialQuantityTarget, setMaterialQuantityTarget] = useState<MaterialQuantityTarget | null>(null);
 
   useEffect(() => {
     if (!opened) {
@@ -113,6 +123,7 @@ export default function BatchItemsModal({
       setCancelOpened(false);
       setItemActionTarget(null);
       setItemNotesTarget(null);
+      setMaterialQuantityTarget(null);
     }
   }, [opened]);
 
@@ -150,28 +161,24 @@ export default function BatchItemsModal({
     });
   }
 
-  function openMaterialAction(action: ItemActionTarget["action"], item: ProductionPlanBatchMaterialItem) {
-    if (!isOpen(item)) return;
-    setItemActionTarget({
-      kind: "material",
-      action,
-      itemIds: [item.id],
-      labels: [item.materialTitle],
-    });
+  function openMaterialQuantity(field: MaterialQuantityTarget["field"], item: ProductionPlanBatchMaterialItem) {
+    if (!isMaterialOpen(item)) return;
+    setMaterialQuantityTarget({ field, item });
   }
 
   const batch: ProductionPlanBatchDetailed | undefined = batchQuery.data;
-  const hasOpenItems = !!batch && [...batch.items, ...batch.materialItems].some(isOpen);
-  const nestedOpened = carryOpened || cancelOpened || !!itemActionTarget || !!itemNotesTarget;
+  const hasOpenItems = !!batch && (batch.items.some(isOpen) || batch.materialItems.some(isMaterialOpen));
+  const nestedOpened = carryOpened || cancelOpened || !!itemActionTarget || !!itemNotesTarget || !!materialQuantityTarget;
   const showBatchActions = !!batch && hasOpenItems && (canCarryOver || canCancel);
   const batchOpen = !!batch && !batch.cancelledAt;
 
   function notesCell(
-    item: { id: string; notes: string | null } & ItemTimestamps,
+    item: { id: string; notes: string | null },
     kind: ItemNotesTarget["kind"],
     label: string,
+    open: boolean,
   ) {
-    const canEdit = isOpen(item) && canUpdateItemNotes && batchOpen;
+    const canEdit = open && canUpdateItemNotes && batchOpen;
     const notesText = item.notes?.trim() ? item.notes : null;
     return (
       <Table.Td className={canEdit ? "p-0!" : undefined}>
@@ -337,7 +344,7 @@ export default function BatchItemsModal({
                                             >
                                               <Table.Td className="font-mono">{item.serialNumber}</Table.Td>
                                               <Table.Td>{itemState(item, translate)}</Table.Td>
-                                              {notesCell(item, "unit", item.serialNumber)}
+                                              {notesCell(item, "unit", item.serialNumber, isOpen(item))}
                                               <Table.Td>
                                                 {showUnitActions ? (
                                                   <div className="flex flex-wrap gap-1">
@@ -382,7 +389,7 @@ export default function BatchItemsModal({
                   {visibleMaterialGroups.length > 0 ? (
                     <section className="flex flex-col gap-4">
                       {visibleMaterialGroups.map((category) => {
-                        const categoryOpenCount = category.lines.filter(isOpen).length;
+                        const categoryOpenCount = category.lines.filter(isMaterialOpen).length;
                         return (
                           <div key={category.categoryId} className="overflow-hidden rounded-lg border border-gray-100">
                             <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-2 py-1.5">
@@ -403,22 +410,25 @@ export default function BatchItemsModal({
                               >
                                 <Table.Thead>
                                   <Table.Tr>
-                                    <Table.Th className="w-[28%]">{translate("Material", "المادة")}</Table.Th>
-                                    <Table.Th className="w-[12%]">{translate("Planned", "المخطط")}</Table.Th>
-                                    <Table.Th className="w-[14%]">{translate("Completed qty", "الكمية المكتملة")}</Table.Th>
-                                    <Table.Th className="w-[16%]">{translate("Status", "الحالة")}</Table.Th>
+                                    <Table.Th className="w-[22%]">{translate("Material", "المادة")}</Table.Th>
+                                    <Table.Th className="w-[10%]">{translate("Planned", "المخطط")}</Table.Th>
+                                    <Table.Th className="w-[10%]">{translate("Completed", "المكتمل")}</Table.Th>
+                                    <Table.Th className="w-[10%]">{translate("Cancelled", "الملغى")}</Table.Th>
+                                    <Table.Th className="w-[10%]">{translate("Carried over", "المرحّل")}</Table.Th>
+                                    <Table.Th className="w-[10%]">{translate("Remaining", "المتبقي")}</Table.Th>
+                                    <Table.Th className="w-[10%]">{translate("Status", "الحالة")}</Table.Th>
                                     <Table.Th>{translate("Notes", "ملاحظات")}</Table.Th>
-                                    <Table.Th className="w-[18%]">{translate("Action", "الإجراء")}</Table.Th>
+                                    <Table.Th className="w-[16%]">{translate("Action", "الإجراء")}</Table.Th>
                                   </Table.Tr>
                                 </Table.Thead>
                                 <Table.Tbody>
                                   {category.lines.map((item) => {
                                     const showMaterialActions =
-                                      isOpen(item) && batchOpen && (canCompleteMaterial || canCancelMaterial);
+                                      isMaterialOpen(item) && batchOpen && (canCompleteMaterial || canCancelMaterial);
                                     return (
                                       <Table.Tr
                                         key={item.id}
-                                        className={isOpen(item) ? "text-gray-700" : "bg-gray-50/60 text-gray-500"}
+                                        className={isMaterialOpen(item) ? "text-gray-700" : "bg-gray-50/60 text-gray-500"}
                                       >
                                         <Table.Td>
                                           <PlanMaterialLabel line={item} />
@@ -427,11 +437,12 @@ export default function BatchItemsModal({
                                           {formatQuantity(item.quantity)}{" "}
                                           {getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}
                                         </Table.Td>
-                                        <Table.Td>
-                                          {item.completedQuantity != null ? formatQuantity(item.completedQuantity) : null}
-                                        </Table.Td>
-                                        <Table.Td>{itemState(item, translate)}</Table.Td>
-                                        {notesCell(item, "material", item.materialTitle)}
+                                        <Table.Td>{formatQuantity(item.completedQuantity)}</Table.Td>
+                                        <Table.Td>{formatQuantity(item.cancelledQuantity)}</Table.Td>
+                                        <Table.Td>{formatQuantity(item.carriedOverQuantity)}</Table.Td>
+                                        <Table.Td>{formatQuantity(item.remainingQuantity)}</Table.Td>
+                                        <Table.Td>{materialState(item, translate)}</Table.Td>
+                                        {notesCell(item, "material", item.materialTitle, isMaterialOpen(item))}
                                         <Table.Td>
                                           {showMaterialActions ? (
                                             <div className="flex flex-wrap gap-1">
@@ -440,9 +451,9 @@ export default function BatchItemsModal({
                                                   size="compact-xs"
                                                   color="teal"
                                                   variant="light"
-                                                  onClick={() => openMaterialAction("complete", item)}
+                                                  onClick={() => openMaterialQuantity("completed", item)}
                                                 >
-                                                  {translate("Complete", "إكمال")}
+                                                  {translate("Set completed", "تعيين المكتمل")}
                                                 </Button>
                                               ) : null}
                                               {canCancelMaterial ? (
@@ -450,9 +461,9 @@ export default function BatchItemsModal({
                                                   size="compact-xs"
                                                   color="clay"
                                                   variant="light"
-                                                  onClick={() => openMaterialAction("cancel", item)}
+                                                  onClick={() => openMaterialQuantity("cancelled", item)}
                                                 >
-                                                  {translate("Cancel", "إلغاء")}
+                                                  {translate("Set cancelled", "تعيين الملغى")}
                                                 </Button>
                                               ) : null}
                                             </div>
@@ -526,6 +537,13 @@ export default function BatchItemsModal({
         target={itemNotesTarget}
         onClose={() => setItemNotesTarget(null)}
         onCompleted={() => setItemNotesTarget(null)}
+      />
+      <SetMaterialQuantityModal
+        opened={!!materialQuantityTarget}
+        batch={batch ?? null}
+        target={materialQuantityTarget}
+        onClose={() => setMaterialQuantityTarget(null)}
+        onCompleted={() => setMaterialQuantityTarget(null)}
       />
     </>
   );

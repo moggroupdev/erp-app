@@ -11,6 +11,7 @@ import type {
   ProductionPlanEligible,
   UpdateProductionPlanCurrentActionDto,
   UpdateProductionPlanDeliveryDateDto,
+  UpdateProductionPlanMaterialQuantityDto,
   UpdateProductionPlanNotesDto,
 } from "@/types/production-plan";
 import type { ProductionPlanBatchStatusFilter } from "@/lib/constants/enums/derived/production-plan-batch-statuses";
@@ -192,34 +193,38 @@ const productionPlansApi = {
     });
   },
 
-  async completeMaterials({
+  async setMaterialCompletedQuantity({
     privateRequest,
     id,
+    itemId,
     dto,
   }: {
     privateRequest: PrivateRequest;
     id: string;
-    dto: ProductionPlanItemIdsDto;
+    itemId: string;
+    dto: UpdateProductionPlanMaterialQuantityDto;
   }) {
     return await privateRequest<ProductionPlanBatchDetailed>({
-      url: `production-plans/batches/${id}/materials/complete`,
-      method: "POST",
+      url: `production-plans/batches/${id}/materials/${itemId}/completed-quantity`,
+      method: "PATCH",
       data: dto,
     });
   },
 
-  async cancelMaterials({
+  async setMaterialCancelledQuantity({
     privateRequest,
     id,
+    itemId,
     dto,
   }: {
     privateRequest: PrivateRequest;
     id: string;
-    dto: ProductionPlanItemIdsDto;
+    itemId: string;
+    dto: UpdateProductionPlanMaterialQuantityDto;
   }) {
     return await privateRequest<ProductionPlanBatchDetailed>({
-      url: `production-plans/batches/${id}/materials/cancel`,
-      method: "POST",
+      url: `production-plans/batches/${id}/materials/${itemId}/cancelled-quantity`,
+      method: "PATCH",
       data: dto,
     });
   },

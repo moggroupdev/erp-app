@@ -14,7 +14,7 @@ import type { ProductionPlanBatchDetailed } from "@/types/production-plan";
 import PlanModalHeading from "./plan-modal-heading";
 
 export type ItemActionTarget = {
-  kind: "unit" | "material";
+  kind: "unit";
   action: "complete" | "cancel";
   itemIds: string[];
   labels: string[];
@@ -38,7 +38,6 @@ export default function ConfirmItemActionModal({
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
   const isCancel = target?.action === "cancel";
-  const isMaterial = target?.kind === "material";
   const label = target?.labels[0] ?? "";
 
   useEffect(() => {
@@ -49,14 +48,7 @@ export default function ConfirmItemActionModal({
   const mutation = useMutation({
     mutationFn: async () => {
       if (!batch || !target || target.itemIds.length === 0) return;
-      const request =
-        target.kind === "material"
-          ? target.action === "complete"
-            ? productionPlansApi.completeMaterials
-            : productionPlansApi.cancelMaterials
-          : target.action === "complete"
-            ? productionPlansApi.completeUnits
-            : productionPlansApi.cancelUnits;
+      const request = target.action === "complete" ? productionPlansApi.completeUnits : productionPlansApi.cancelUnits;
       return await request({ privateRequest, id: batch.id, dto: { itemIds: target.itemIds } });
     },
     onSuccess: () => {
@@ -66,20 +58,12 @@ export default function ConfirmItemActionModal({
     onError: (err) => setError(getErrorMessage(locale, err)),
   });
 
-  const title = isMaterial
-    ? isCancel
-      ? translate("Cancel material item", "إلغاء بند المادة")
-      : translate("Complete material item", "إكمال بند المادة")
-    : isCancel
-      ? translate("Cancel product unit", "إلغاء وحدة المنتج")
-      : translate("Complete product unit", "إكمال وحدة المنتج");
-  const message = isMaterial
-    ? isCancel
-      ? translate(`This will cancel material item ${label}.`, `سيتم إلغاء بند المادة ${label}.`)
-      : translate(`This will mark material item ${label} as completed.`, `سيتم تعليم بند المادة ${label} كمكتمل.`)
-    : isCancel
-      ? translate(`This will cancel unit ${label}.`, `سيتم إلغاء الوحدة ${label}.`)
-      : translate(`This will mark unit ${label} as completed.`, `سيتم تعليم الوحدة ${label} كمكتملة.`);
+  const title = isCancel
+    ? translate("Cancel product unit", "إلغاء وحدة المنتج")
+    : translate("Complete product unit", "إكمال وحدة المنتج");
+  const message = isCancel
+    ? translate(`This will cancel unit ${label}.`, `سيتم إلغاء الوحدة ${label}.`)
+    : translate(`This will mark unit ${label} as completed.`, `سيتم تعليم الوحدة ${label} كمكتملة.`);
 
   return (
     <Modal

@@ -83,14 +83,11 @@ export type ProductionPlanBatchMaterialItem = {
   categoryTitle: string;
   categoryLegacyCode: string;
   quantity: number;
-  completedQuantity: number | null;
+  completedQuantity: number;
+  cancelledQuantity: number;
+  carriedOverQuantity: number;
+  remainingQuantity: number;
   unitOfMeasurementSelected: MaterialUnit;
-  completedAt: string | null;
-  completedByUser: { id: string; name: string } | null;
-  cancelledAt: string | null;
-  cancelledByUser: { id: string; name: string } | null;
-  carriedOverAt: string | null;
-  carriedOverByUser: { id: string; name: string } | null;
   notes: string | null;
 };
 
@@ -190,7 +187,10 @@ export type ProductionPlanItemIdsDto = {
 export type CarryOverProductionPlanBatchDto = {
   plannedDeliveryDate: string | null;
   notes: string | null;
-  materialProgress?: { id: string; completedQuantity: number }[];
+};
+
+export type UpdateProductionPlanMaterialQuantityDto = {
+  quantity: number;
 };
 
 export type CancelProductionPlanBatchDto = {

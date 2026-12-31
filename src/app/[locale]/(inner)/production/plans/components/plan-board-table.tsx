@@ -72,13 +72,13 @@ const STATUS_HEADER_HELP: {
   },
   {
     status: "carried_over",
-    en: "Unfinished items were moved to a new batch, and no items were finished on this batch.",
-    ar: "نُقلت البنود غير المنجزة إلى دفعة جديدة، ولم يُنجز أي بند في هذه الدفعة.",
+    en: "Unfinished work was moved to a new batch, and no items were finished on this batch.",
+    ar: "نُقل العمل غير المنجز إلى دفعة جديدة، ولم يُنجز أي بند في هذه الدفعة.",
   },
   {
     status: "cancelled",
-    en: "The batch was cancelled, or every item on it was cancelled.",
-    ar: "أُلغيت الدفعة، أو أُلغي كل بند فيها.",
+    en: "The batch was cancelled, or every unit and material quantity on it was cancelled.",
+    ar: "أُلغيت الدفعة، أو أُلغيت كل الوحدات وكميات المواد فيها.",
   },
 ];
 
