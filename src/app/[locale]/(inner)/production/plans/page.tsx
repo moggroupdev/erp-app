@@ -99,7 +99,7 @@ export default function Page() {
   }
 
   return (
-    <div className="root-flex-1 flex min-h-full flex-col gap-3">
+    <div className="root-flex-1 flex h-[calc(100dvh-6rem-env(safe-area-inset-top))] min-h-0 flex-col gap-3 overflow-hidden sm:h-[calc(100dvh-7rem-env(safe-area-inset-top))] lg:h-[calc(100dvh-3rem)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-base font-semibold text-gray-800">{translate(PAGE_TITLE.en, PAGE_TITLE.ar)}</h1>

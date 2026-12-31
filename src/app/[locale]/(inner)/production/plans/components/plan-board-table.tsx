@@ -333,8 +333,8 @@ export default function PlanBoardTable({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl bg-white">
-      <div className="max-h-[78vh] overflow-auto">
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-white">
+      <div className="min-h-0 flex-1 overflow-auto">
         <Table
           className="min-w-max border-separate border-spacing-0 text-xs leading-snug"
           style={{ borderCollapse: "separate", borderSpacing: 0 }}
