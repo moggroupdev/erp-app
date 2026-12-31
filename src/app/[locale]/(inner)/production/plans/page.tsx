@@ -161,7 +161,9 @@ export default function Page() {
           data={boardQuery.data}
           showStatus={
             filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.ALL ||
-            filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.CANCELLED
+            filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.CANCELLED ||
+            filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.COMPLETED ||
+            filters.status === PRODUCTION_PLAN_BATCH_STATUS_FILTERS.CARRIED_OVER
           }
           onCellClick={setCellTarget}
           onFieldClick={(field, batch) => setFieldTarget({ field, batch })}

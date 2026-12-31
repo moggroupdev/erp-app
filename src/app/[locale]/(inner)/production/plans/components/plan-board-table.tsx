@@ -140,11 +140,71 @@ function stickyColumnClass(index: number, layer: "header" | "body") {
   return "";
 }
 
-/** Progress behind a category or total cell. Undefined when the batch has nothing in it. */
+function rowHasBoardItems(row: ProductionPlanBoardRow) {
+  return Object.keys(row.products).length > 0 || Object.keys(row.materials).length > 0;
+}
+
+/** Progress behind a category or total cell. Undefined when the batch has nothing counted in that cell. */
 function cellProgress(row: ProductionPlanBoardRow, column: PlanMatrixColumn) {
   if (column.kind === "category") return (column.group === "products" ? row.products : row.materials)[column.column.id];
   if (column.kind === "total" && row.grandTotal.total > 0) return [row.grandTotal];
   return undefined;
+}
+
+function carriedOverMessage(row: ProductionPlanBoardRow, translate: (en: string, ar: string) => string) {
+  const units = row.carriedOverUnitCount;
+  const materials = row.carriedOverMaterialCount;
+  const unitText = units === 1 ? "1 unit" : `${units} units`;
+  const materialText = materials === 1 ? "1 material line" : `${materials} material lines`;
+  const unitTextAr = units === 1 ? "وحدة واحدة" : `${units} وحدات`;
+  const materialTextAr = materials === 1 ? "بند مادة واحد" : `${materials} بنود مواد`;
+
+  if (units > 0 && materials > 0) {
+    return translate(
+      `${unitText} and ${materialText} were carried over to a new batch.`,
+      `نُقلت ${unitTextAr} و${materialTextAr} إلى دفعة جديدة.`,
+    );
+  }
+  if (units > 0) {
+    return translate(
+      `${unitText} ${units === 1 ? "was" : "were"} carried over to a new batch.`,
+      `نُقلت ${unitTextAr} إلى دفعة جديدة.`,
+    );
+  }
+  return translate(
+    `${materialText} ${materials === 1 ? "was" : "were"} carried over to a new batch.`,
+    `نُقل ${materialTextAr} إلى دفعة جديدة.`,
+  );
+}
+
+function CarriedOverInfo({ row }: { row: ProductionPlanBoardRow }) {
+  const { translate } = useI18n();
+  if (row.carriedOverUnitCount === 0 && row.carriedOverMaterialCount === 0) return null;
+
+  return (
+    <Tooltip
+      multiline
+      maw={280}
+      withArrow
+      position="top"
+      events={{ hover: true, focus: true, touch: true }}
+      styles={{ tooltip: { color: "white", fontSize: 11, fontWeight: 400, lineHeight: 1.35 } }}
+      label={
+        <span className="block max-w-64 text-start text-[11px] leading-snug font-normal text-white">
+          {carriedOverMessage(row, translate)}
+        </span>
+      }
+    >
+      <button
+        type="button"
+        className="inline-flex rounded-full text-gray-400 hover:text-gray-600"
+        aria-label={translate("Carried-over items", "البنود المرحّلة")}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Info size={13} strokeWidth={2} />
+      </button>
+    </Tooltip>
+  );
 }
 
 function BatchStatusText({ row }: { row: ProductionPlanBoardRow }) {
@@ -157,9 +217,9 @@ function BatchStatusText({ row }: { row: ProductionPlanBoardRow }) {
     </span>
   );
 
-  if (!row.cancelledAt) return label;
-
-  return (
+  const statusLabel = !row.cancelledAt ? (
+    label
+  ) : (
     <Tooltip
       label={
         <BatchCancellationDetails
@@ -179,6 +239,13 @@ function BatchStatusText({ row }: { row: ProductionPlanBoardRow }) {
       {label}
     </Tooltip>
   );
+
+  return (
+    <span className="inline-flex items-center justify-center gap-1">
+      {statusLabel}
+      <CarriedOverInfo row={row} />
+    </span>
+  );
 }
 
 /** One-line text cut to the column width, with the full text in a tooltip. */
@@ -194,6 +261,7 @@ function TruncatedText({ text, className }: { text: string | null; className: st
 export type PlanBatchField = "currentAction" | "plannedDeliveryDate" | "notes";
 
 function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): PlanCellTarget | null {
+  if (column.kind === "total") return rowHasBoardItems(row) ? { batchId: row.id, group: "all" } : null;
   if (!cellProgress(row, column)) return null;
   if (column.kind === "category") {
     return {
@@ -203,7 +271,6 @@ function clickTarget(row: ProductionPlanBoardRow, column: PlanMatrixColumn): Pla
       categoryTitle: column.column.title,
     };
   }
-  if (column.kind === "total") return { batchId: row.id, group: "all" };
   return null;
 }
 
@@ -231,6 +298,7 @@ function cellText(row: ProductionPlanBoardRow, column: PlanMatrixColumn, locale:
     return formatPlanProgress(cells[column.column.id], locale);
   }
   if (column.kind === "total") {
+    if (row.grandTotal.total === 0) return "";
     return `${formatQuantity(row.grandTotal.completed)}/${formatQuantity(row.grandTotal.total)}`;
   }
   if (column.kind === "meta") {

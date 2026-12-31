@@ -33,6 +33,8 @@ export type ProductionPlanBoardRow = {
   cancelledAt: string | null;
   cancellationReason: string | null;
   cancelledByUser: { id: string; name: string } | null;
+  carriedOverUnitCount: number;
+  carriedOverMaterialCount: number;
   products: Record<string, ProductionPlanProgressPart[]>;
   materials: Record<string, ProductionPlanProgressPart[]>;
   /** Counts plan rows (units and material lines), not material quantities. */
