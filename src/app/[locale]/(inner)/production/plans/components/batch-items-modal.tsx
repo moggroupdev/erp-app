@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Button, Menu, Table } from "@mantine/core";
+import { Badge, Button, Divider, Menu, Table } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Ban, Forward } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
@@ -198,6 +198,36 @@ export default function BatchItemsModal({
     );
   }
 
+  function materialQuantityCell(
+    item: ProductionPlanBatchMaterialItem,
+    field: MaterialQuantityTarget["field"],
+  ) {
+    const value = field === "cancelled" ? item.cancelledQuantity : item.completedQuantity;
+    const canEdit =
+      isMaterialOpen(item) && batchOpen && (field === "cancelled" ? canCancelMaterial : canCompleteMaterial);
+    const formatted = formatQuantity(value);
+    return (
+      <Table.Td className={canEdit ? "p-0!" : undefined}>
+        {canEdit ? (
+          <button
+            type="button"
+            className="block h-full min-h-7 w-full cursor-pointer px-2 py-1 text-start tabular-nums hover:bg-gray-50"
+            aria-label={
+              field === "cancelled"
+                ? translate("Set cancelled quantity", "تعيين الكمية الملغاة")
+                : translate("Set completed quantity", "تعيين الكمية المكتملة")
+            }
+            onClick={() => openMaterialQuantity(field, item)}
+          >
+            {formatted}
+          </button>
+        ) : (
+          formatted
+        )}
+      </Table.Td>
+    );
+  }
+
   return (
     <>
       <Modal
@@ -388,6 +418,15 @@ export default function BatchItemsModal({
 
                   {visibleMaterialGroups.length > 0 ? (
                     <section className="flex flex-col gap-4">
+                      <Divider
+                        variant="dashed"
+                        labelPosition="center"
+                        label={
+                          <span className="text-xs text-gray-500">
+                            {translate("Manufactured materials", "المواد المصنعة")}
+                          </span>
+                        }
+                      />
                       {visibleMaterialGroups.map((category) => {
                         const categoryOpenCount = category.lines.filter(isMaterialOpen).length;
                         return (
@@ -418,60 +457,29 @@ export default function BatchItemsModal({
                                     <Table.Th className="w-[10%]">{translate("Remaining", "المتبقي")}</Table.Th>
                                     <Table.Th className="w-[10%]">{translate("Status", "الحالة")}</Table.Th>
                                     <Table.Th>{translate("Notes", "ملاحظات")}</Table.Th>
-                                    <Table.Th className="w-[16%]">{translate("Action", "الإجراء")}</Table.Th>
                                   </Table.Tr>
                                 </Table.Thead>
                                 <Table.Tbody>
-                                  {category.lines.map((item) => {
-                                    const showMaterialActions =
-                                      isMaterialOpen(item) && batchOpen && (canCompleteMaterial || canCancelMaterial);
-                                    return (
-                                      <Table.Tr
-                                        key={item.id}
-                                        className={isMaterialOpen(item) ? "text-gray-700" : "bg-gray-50/60 text-gray-500"}
-                                      >
-                                        <Table.Td>
-                                          <PlanMaterialLabel line={item} />
-                                        </Table.Td>
-                                        <Table.Td>
-                                          {formatQuantity(item.quantity)}{" "}
-                                          {getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}
-                                        </Table.Td>
-                                        <Table.Td>{formatQuantity(item.completedQuantity)}</Table.Td>
-                                        <Table.Td>{formatQuantity(item.cancelledQuantity)}</Table.Td>
-                                        <Table.Td>{formatQuantity(item.carriedOverQuantity)}</Table.Td>
-                                        <Table.Td>{formatQuantity(item.remainingQuantity)}</Table.Td>
-                                        <Table.Td>{materialState(item, translate)}</Table.Td>
-                                        {notesCell(item, "material", item.materialTitle, isMaterialOpen(item))}
-                                        <Table.Td>
-                                          {showMaterialActions ? (
-                                            <div className="flex flex-wrap gap-1">
-                                              {canCompleteMaterial ? (
-                                                <Button
-                                                  size="compact-xs"
-                                                  color="teal"
-                                                  variant="light"
-                                                  onClick={() => openMaterialQuantity("completed", item)}
-                                                >
-                                                  {translate("Set completed", "تعيين المكتمل")}
-                                                </Button>
-                                              ) : null}
-                                              {canCancelMaterial ? (
-                                                <Button
-                                                  size="compact-xs"
-                                                  color="clay"
-                                                  variant="light"
-                                                  onClick={() => openMaterialQuantity("cancelled", item)}
-                                                >
-                                                  {translate("Set cancelled", "تعيين الملغى")}
-                                                </Button>
-                                              ) : null}
-                                            </div>
-                                          ) : null}
-                                        </Table.Td>
-                                      </Table.Tr>
-                                    );
-                                  })}
+                                  {category.lines.map((item) => (
+                                    <Table.Tr
+                                      key={item.id}
+                                      className={isMaterialOpen(item) ? "text-gray-700" : "bg-gray-50/60 text-gray-500"}
+                                    >
+                                      <Table.Td>
+                                        <PlanMaterialLabel line={item} />
+                                      </Table.Td>
+                                      <Table.Td>
+                                        {formatQuantity(item.quantity)}{" "}
+                                        {getMaterialUnitLabel(item.unitOfMeasurementSelected, locale)}
+                                      </Table.Td>
+                                      {materialQuantityCell(item, "completed")}
+                                      {materialQuantityCell(item, "cancelled")}
+                                      <Table.Td>{formatQuantity(item.carriedOverQuantity)}</Table.Td>
+                                      <Table.Td>{formatQuantity(item.remainingQuantity)}</Table.Td>
+                                      <Table.Td>{materialState(item, translate)}</Table.Td>
+                                      {notesCell(item, "material", item.materialTitle, isMaterialOpen(item))}
+                                    </Table.Tr>
+                                  ))}
                                 </Table.Tbody>
                               </Table>
                             </div>
