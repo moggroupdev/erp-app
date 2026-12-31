@@ -312,12 +312,10 @@ function cellText(row: ProductionPlanBoardRow, column: PlanMatrixColumn, locale:
 
 export default function PlanBoardTable({
   data,
-  showStatus,
   onCellClick,
   onFieldClick,
 }: {
   data: ProductionPlanBoard;
-  showStatus: boolean;
   onCellClick: (target: PlanCellTarget) => void;
   onFieldClick: (field: PlanBatchField, row: ProductionPlanBoardRow) => void;
 }) {
@@ -325,7 +323,7 @@ export default function PlanBoardTable({
   const canUpdateCurrentAction = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_CURRENT_ACTION);
   const canUpdateDeliveryDate = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_DELIVERY_DATE);
   const canUpdateNotes = useHasPermission(PERMISSIONS.UPDATE_PRODUCTION_PLAN_NOTES);
-  const columns = buildPlanMatrixColumns(data, { showStatus });
+  const columns = buildPlanMatrixColumns(data);
 
   function canEditField(row: ProductionPlanBoardRow, field: PlanBatchField) {
     if (row.state === "cancelled") return false;

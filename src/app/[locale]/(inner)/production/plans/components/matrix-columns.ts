@@ -13,14 +13,11 @@ export type PlanCellTarget = {
   categoryTitle?: string;
 };
 
-export function buildPlanMatrixColumns(
-  data: ProductionPlanBoard,
-  { showStatus }: { showStatus: boolean },
-): PlanMatrixColumn[] {
+export function buildPlanMatrixColumns(data: ProductionPlanBoard): PlanMatrixColumn[] {
   return [
     { kind: "identity", key: "reviewNumber" },
     { kind: "identity", key: "customerName" },
-    ...(showStatus ? [{ kind: "meta" as const, key: "status" as const }] : []),
+    { kind: "meta", key: "status" },
     { kind: "identity", key: "currentAction" },
     ...data.columns.products.map((column) => ({ kind: "category" as const, group: "products" as const, column })),
     ...data.columns.materials.map((column) => ({ kind: "category" as const, group: "materials" as const, column })),
