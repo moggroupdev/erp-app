@@ -2,12 +2,14 @@
 
 import type { CSSProperties } from "react";
 import { Table, Tooltip } from "@mantine/core";
+import { Info } from "lucide-react";
 import ProtectedLink from "@/components/ui/protected-link";
 import useHasPermission from "@/hooks/use-has-permission";
 import {
   getProductionPlanBatchStatusFilterLabel,
   PRODUCTION_PLAN_BATCH_STATUS_FILTERS,
   PRODUCTION_PLAN_BATCH_STATUS_SEMANTIC,
+  type ProductionPlanBatchState,
 } from "@/lib/constants/enums/derived/production-plan-batch-statuses";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getSemanticStatusColors } from "@/lib/constants/status-colors";
@@ -28,10 +30,11 @@ function identityLabel(
   return translate("Current action", "الموقف الحالي");
 }
 
-function metaLabel(key: Extract<PlanMatrixColumn, { kind: "meta" }>["key"], translate: (en: string, ar: string) => string) {
+function metaLabel(
+  key: Exclude<Extract<PlanMatrixColumn, { kind: "meta" }>["key"], "status">,
+  translate: (en: string, ar: string) => string,
+) {
   switch (key) {
-    case "status":
-      return translate("Status", "الحالة");
     case "plannedDeliveryDate":
       return translate("Delivery", "التسليم");
     case "weekNumber":
@@ -45,6 +48,77 @@ function metaLabel(key: Extract<PlanMatrixColumn, { kind: "meta" }>["key"], tran
 
 function headerAlignStyle(): CSSProperties {
   return { textAlign: "center", verticalAlign: "middle" };
+}
+
+const STATUS_HEADER_HELP: {
+  status: ProductionPlanBatchState | "overdue";
+  en: string;
+  ar: string;
+}[] = [
+  {
+    status: "open",
+    en: "Work on this batch is still in progress, and the batch is not late.",
+    ar: "العمل في هذه الدفعة ما زال جارياً، والدفعة ليست متأخرة.",
+  },
+  {
+    status: "overdue",
+    en: "Some items are still unfinished, and the planned delivery date is before today.",
+    ar: "ما زالت هناك بنود غير منجزة، وتاريخ التسليم المخطط قد مرّ.",
+  },
+  {
+    status: "completed",
+    en: "At least one item was finished, and nothing is left unfinished on this batch.",
+    ar: "أُنجز بند واحد على الأقل، ولم يبق عمل غير منجز في هذه الدفعة.",
+  },
+  {
+    status: "carried_over",
+    en: "Unfinished items were moved to a new batch, and no items were finished on this batch.",
+    ar: "نُقلت البنود غير المنجزة إلى دفعة جديدة، ولم يُنجز أي بند في هذه الدفعة.",
+  },
+  {
+    status: "cancelled",
+    en: "The batch was cancelled, or every item on it was cancelled.",
+    ar: "أُلغيت الدفعة، أو أُلغي كل بند فيها.",
+  },
+];
+
+function StatusColumnHeader() {
+  const { locale, translate } = useI18n();
+
+  return (
+    <span className="flex items-center justify-center gap-1.5">
+      {translate("Status", "الحالة")}
+      <Tooltip
+        multiline
+        maw={275}
+        withArrow
+        position="bottom"
+        events={{ hover: true, focus: true, touch: true }}
+        styles={{ tooltip: { color: "white", fontSize: 11, fontWeight: 400, lineHeight: 1.35 } }}
+        label={
+          <div className="flex flex-col gap-2 p-1.5 text-start text-[11px] leading-snug font-normal text-white">
+            {STATUS_HEADER_HELP.map((row) => (
+              <div key={row.status} className="text-[11px] leading-snug text-white">
+                <span className="font-semibold text-white">
+                  {getProductionPlanBatchStatusFilterLabel(row.status, locale)}
+                </span>
+                {": "}
+                {translate(row.en, row.ar)}
+              </div>
+            ))}
+          </div>
+        }
+      >
+        <button
+          type="button"
+          className="inline-flex rounded-full text-gray-400 hover:text-gray-600"
+          aria-label={translate("Explain batch statuses", "شرح حالات الدفعة")}
+        >
+          <Info size={13} strokeWidth={2} />
+        </button>
+      </Tooltip>
+    </span>
+  );
 }
 
 function isStartAligned(column: PlanMatrixColumn) {
@@ -216,13 +290,17 @@ export default function PlanBoardTable({
                     column.kind === "identity" && column.key === "currentAction" ? "w-32 max-w-32 min-w-32" : ""
                   }`}
                 >
-                  {column.kind === "identity"
-                    ? identityLabel(column.key, translate)
-                    : column.kind === "category"
-                      ? column.column.title
-                      : column.kind === "total"
-                        ? translate("Total", "الإجمالي")
-                        : metaLabel(column.key, translate)}
+                  {column.kind === "identity" ? (
+                    identityLabel(column.key, translate)
+                  ) : column.kind === "category" ? (
+                    column.column.title
+                  ) : column.kind === "total" ? (
+                    translate("Total", "الإجمالي")
+                  ) : column.key === "status" ? (
+                    <StatusColumnHeader />
+                  ) : (
+                    metaLabel(column.key, translate)
+                  )}
                 </Table.Th>
               ))}
             </Table.Tr>
