@@ -48,6 +48,7 @@ type ItemTimestamps = { completedAt: string | null; cancelledAt: string | null; 
 type ClosedActorItem = ItemTimestamps & {
   completedByUser: { id: string; name: string } | null;
   cancelledByUser: { id: string; name: string } | null;
+  carriedOverByUser: { id: string; name: string } | null;
 };
 
 const ITEMS_TABLE_CLASS_NAME = `${TABLE_CLASS_NAME} min-w-160`;
@@ -61,7 +62,10 @@ function itemState(item: ClosedActorItem, translate: (en: string, ar: string) =>
     const person = item.cancelledByUser?.name;
     return person ? translate(`Cancelled by ${person}`, `ملغى عن طريق ${person}`) : translate("Cancelled", "ملغى");
   }
-  if (item.carriedOverAt) return translate("Carried over", "مرحّل");
+  if (item.carriedOverAt) {
+    const person = item.carriedOverByUser?.name;
+    return person ? translate(`Carried over by ${person}`, `مرحّل عن طريق ${person}`) : translate("Carried over", "مرحّل");
+  }
   return translate("Open", "مفتوح");
 }
 

@@ -67,6 +67,7 @@ export type ProductionPlanBatchUnitItem = {
   cancelledAt: string | null;
   cancelledByUser: { id: string; name: string } | null;
   carriedOverAt: string | null;
+  carriedOverByUser: { id: string; name: string } | null;
   notes: string | null;
 };
 
@@ -87,6 +88,7 @@ export type ProductionPlanBatchMaterialItem = {
   cancelledAt: string | null;
   cancelledByUser: { id: string; name: string } | null;
   carriedOverAt: string | null;
+  carriedOverByUser: { id: string; name: string } | null;
   notes: string | null;
 };
 
