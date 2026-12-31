@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Button, Divider, Menu, Table } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { Ban, Forward } from "lucide-react";
+import { Ban, CheckCircle2, CircleDot, Forward, Lock, XCircle, type LucideIcon } from "lucide-react";
 import ActionsMenu from "@/components/ui/actions-menu";
 import ErrorAlert from "@/components/ui/error-alert";
 import Modal from "@/components/ui/modal";
@@ -16,6 +16,7 @@ import productionPlansApi from "@/lib/api/production-plans";
 import { queryKeys } from "@/lib/api/query-keys";
 import { PERMISSIONS } from "@/lib/constants/enums/permissions";
 import { getMaterialUnitLabel } from "@/lib/constants/enums/material-units";
+import { getSemanticStatusColors, type SemanticStatus } from "@/lib/constants/status-colors";
 import { staleTimes } from "@/lib/constants/stale-times";
 import { formatDateAndTime } from "@/lib/helpers/date-formaters";
 import { formatQuantity } from "@/lib/helpers/format-quantity";
@@ -54,20 +55,40 @@ type ClosedActorItem = ItemTimestamps & {
 
 const ITEMS_TABLE_CLASS_NAME = `${TABLE_CLASS_NAME} min-w-200`;
 
-function itemState(item: ClosedActorItem, translate: (en: string, ar: string) => string) {
+type PlanItemStatusView = {
+  label: string;
+  semantic: SemanticStatus | null;
+  Icon: LucideIcon;
+};
+
+function unitStatus(item: ClosedActorItem, translate: (en: string, ar: string) => string): PlanItemStatusView {
   if (item.completedAt) {
     const person = item.completedByUser?.name;
-    return person ? translate(`Completed by ${person}`, `مكتمل عن طريق ${person}`) : translate("Completed", "مكتمل");
+    return {
+      label: person ? translate(`Completed by ${person}`, `مكتمل عن طريق ${person}`) : translate("Completed", "مكتمل"),
+      semantic: "success",
+      Icon: CheckCircle2,
+    };
   }
   if (item.cancelledAt) {
     const person = item.cancelledByUser?.name;
-    return person ? translate(`Cancelled by ${person}`, `ملغى عن طريق ${person}`) : translate("Cancelled", "ملغى");
+    return {
+      label: person ? translate(`Cancelled by ${person}`, `ملغى عن طريق ${person}`) : translate("Cancelled", "ملغى"),
+      semantic: "danger",
+      Icon: XCircle,
+    };
   }
   if (item.carriedOverAt) {
     const person = item.carriedOverByUser?.name;
-    return person ? translate(`Carried over by ${person}`, `مرحّل عن طريق ${person}`) : translate("Carried over", "مرحّل");
+    return {
+      label: person
+        ? translate(`Carried over by ${person}`, `مرحّل عن طريق ${person}`)
+        : translate("Carried over", "مرحّل"),
+      semantic: "accent",
+      Icon: Forward,
+    };
   }
-  return translate("Open", "مفتوح");
+  return { label: translate("Open", "مفتوح"), semantic: "info", Icon: CircleDot };
 }
 
 function isOpen(item: ItemTimestamps) {
@@ -78,8 +99,35 @@ function isMaterialOpen(item: ProductionPlanBatchMaterialItem) {
   return item.remainingQuantity > 0;
 }
 
-function materialState(item: ProductionPlanBatchMaterialItem, translate: (en: string, ar: string) => string) {
-  return isMaterialOpen(item) ? translate("Open", "مفتوح") : translate("Closed", "مغلق");
+function materialStatus(
+  item: ProductionPlanBatchMaterialItem,
+  translate: (en: string, ar: string) => string,
+): PlanItemStatusView {
+  return isMaterialOpen(item)
+    ? { label: translate("Open", "مفتوح"), semantic: "info", Icon: CircleDot }
+    : { label: translate("Closed", "مغلق"), semantic: null, Icon: Lock };
+}
+
+function PlanItemStatus({ status }: { status: PlanItemStatusView }) {
+  const { Icon } = status;
+  if (!status.semantic) {
+    return (
+      <span className="inline-flex max-w-full items-start gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">
+        <Icon size={13} className="mt-0.5 shrink-0" />
+        <span className="leading-snug wrap-break-word">{status.label}</span>
+      </span>
+    );
+  }
+
+  const colors = getSemanticStatusColors(status.semantic);
+  return (
+    <span
+      className={`inline-flex max-w-full items-start gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${colors.surfaceClass} ${colors.textClass}`}
+    >
+      <Icon size={13} className="mt-0.5 shrink-0" />
+      <span className="leading-snug wrap-break-word">{status.label}</span>
+    </span>
+  );
 }
 
 export default function BatchItemsModal({
@@ -343,7 +391,13 @@ export default function BatchItemsModal({
                                       }
                                     />
                                     {closed ? (
-                                      <Badge size="xs" variant="light" color="gray" className="normal-case">
+                                      <Badge
+                                        size="xs"
+                                        variant="light"
+                                        color="gray"
+                                        leftSection={<Lock size={11} />}
+                                        className="normal-case"
+                                      >
                                         {translate("Closed", "مغلق")}
                                       </Badge>
                                     ) : null}
@@ -373,7 +427,9 @@ export default function BatchItemsModal({
                                               className={isOpen(item) ? "text-gray-700" : "bg-gray-50/60 text-gray-500"}
                                             >
                                               <Table.Td className="font-mono">{item.serialNumber}</Table.Td>
-                                              <Table.Td>{itemState(item, translate)}</Table.Td>
+                                              <Table.Td>
+                                                <PlanItemStatus status={unitStatus(item, translate)} />
+                                              </Table.Td>
                                               {notesCell(item, "unit", item.serialNumber, isOpen(item))}
                                               <Table.Td>
                                                 {showUnitActions ? (
@@ -455,7 +511,7 @@ export default function BatchItemsModal({
                                     <Table.Th className="w-[10%]">{translate("Cancelled", "الملغى")}</Table.Th>
                                     <Table.Th className="w-[10%]">{translate("Carried over", "المرحّل")}</Table.Th>
                                     <Table.Th className="w-[10%]">{translate("Remaining", "المتبقي")}</Table.Th>
-                                    <Table.Th className="w-[10%]">{translate("Status", "الحالة")}</Table.Th>
+                                    <Table.Th className="w-[12%]">{translate("Status", "الحالة")}</Table.Th>
                                     <Table.Th>{translate("Notes", "ملاحظات")}</Table.Th>
                                   </Table.Tr>
                                 </Table.Thead>
@@ -476,7 +532,9 @@ export default function BatchItemsModal({
                                       {materialQuantityCell(item, "cancelled")}
                                       <Table.Td>{formatQuantity(item.carriedOverQuantity)}</Table.Td>
                                       <Table.Td>{formatQuantity(item.remainingQuantity)}</Table.Td>
-                                      <Table.Td>{materialState(item, translate)}</Table.Td>
+                                      <Table.Td>
+                                        <PlanItemStatus status={materialStatus(item, translate)} />
+                                      </Table.Td>
                                       {notesCell(item, "material", item.materialTitle, isMaterialOpen(item))}
                                     </Table.Tr>
                                   ))}
